@@ -36,7 +36,7 @@ var siteRoot embed.FS
 //go:embed menu-fallback.json
 var fallbackMenu []byte
 
-const version = "3.6.3"
+const version = "3.6.4"
 
 var (
 	site    fs.FS

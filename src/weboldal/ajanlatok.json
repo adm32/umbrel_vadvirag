@@ -908,6 +908,175 @@
      }
     }
    ]
+  },
+  {
+   "show_from": "2026-11-27 15:00",
+   "from": "2026-11-30",
+   "to": "2026-12-04",
+   "two": 2400,
+   "three": 3100,
+   "days": [
+    {
+     "date": "2026-11-30",
+     "soups": [
+      {
+       "hu": "Húsleves finommetélttel",
+       "en": "Meat broth with fine noodles",
+       "de": "Fleischbrühe mit Fadennudeln"
+      },
+      {
+       "hu": "Édesburgonya-krémleves, szalámichips",
+       "en": "Sweet potato cream soup with salami chips",
+       "de": "Süßkartoffelcremesuppe mit Salami-Chips"
+      }
+     ],
+     "mains": [
+      {
+       "hu": "Mátrai borzas szelet, fokhagymás tejföl, párolt rizs",
+       "en": "Mátra-style “borzas” schnitzel in potato-garlic batter, garlic sour cream, steamed rice",
+       "de": "„Borzas“-Schnitzel nach Mátra-Art (in Kartoffel-Knoblauch-Panade), Knoblauch-Sauerrahm, gedünsteter Reis"
+      },
+      {
+       "hu": "Disznótoros: házi töltésű kolbász és hurka, párolt káposzta, hagymás törtburgonya",
+       "en": "Pig-feast plate: homemade sausage and black pudding, braised cabbage, crushed potatoes with onion",
+       "de": "Schlachtplatte: hausgemachte Brat- und Blutwurst, Sauerkraut, Zwiebel-Kartoffelstampf"
+      }
+     ],
+     "dessert": {
+      "hu": "Mákos guba, vaníliasodó",
+      "en": "Poppy-seed bread pudding (mákos guba) with vanilla sauce",
+      "de": "Mohn-Brotauflauf (Mákos guba) mit Vanillesauce"
+     }
+    },
+    {
+     "date": "2026-12-01",
+     "soups": [
+      {
+       "hu": "Húsleves finommetélttel",
+       "en": "Meat broth with fine noodles",
+       "de": "Fleischbrühe mit Fadennudeln"
+      },
+      {
+       "hu": "Frankfurti leves",
+       "en": "Frankfurter sausage soup",
+       "de": "Frankfurter Würstchensuppe"
+      }
+     ],
+     "mains": [
+      {
+       "hu": "Őrségi csirkemell (gombával, sajttal töltve, rántva), házi steakburgonya",
+       "en": "Őrség-style chicken breast (stuffed with mushrooms and cheese, breaded), homemade steak fries",
+       "de": "Hähnchenbrust nach Őrség-Art (mit Pilzen und Käse gefüllt, paniert), hausgemachte Steakkartoffeln"
+      },
+      {
+       "hu": "Bolognai spagetti, reszelt sajt",
+       "en": "Spaghetti bolognese with grated cheese",
+       "de": "Spaghetti Bolognese mit geriebenem Käse"
+      }
+     ],
+     "dessert": {
+      "hu": "Rizsfelfújt, házi csokoládéöntet",
+      "en": "Rice soufflé with homemade chocolate sauce",
+      "de": "Reisauflauf mit hausgemachter Schokoladensauce"
+     }
+    },
+    {
+     "date": "2026-12-02",
+     "soups": [
+      {
+       "hu": "Húsleves finommetélttel",
+       "en": "Meat broth with fine noodles",
+       "de": "Fleischbrühe mit Fadennudeln"
+      },
+      {
+       "hu": "Sajtkrémleves, pirított fűszeres zsemlekocka",
+       "en": "Cheese cream soup with toasted spiced croutons",
+       "de": "Käsecremesuppe mit gerösteten Gewürzcroutons"
+      }
+     ],
+     "mains": [
+      {
+       "hu": "Szezámos csirkemellszalag, majonézes kukoricasaláta, rizs",
+       "en": "Sesame chicken strips, corn salad with mayonnaise, rice",
+       "de": "Sesam-Hähnchenstreifen, Maissalat mit Mayonnaise, Reis"
+      },
+      {
+       "hu": "Sertéspörkölt, galuska",
+       "en": "Pork stew (pörkölt) with Hungarian dumplings",
+       "de": "Schweinegulasch (Pörkölt) mit Nockerln"
+      }
+     ],
+     "dessert": {
+      "hu": "Almás kelt palacsinta, fahéjas porcukor",
+      "en": "Apple yeast pancakes with cinnamon sugar",
+      "de": "Apfel-Hefepfannkuchen mit Zimtzucker"
+     }
+    },
+    {
+     "date": "2026-12-03",
+     "soups": [
+      {
+       "hu": "Húsleves finommetélttel",
+       "en": "Meat broth with fine noodles",
+       "de": "Fleischbrühe mit Fadennudeln"
+      },
+      {
+       "hu": "Lebbencsleves",
+       "en": "Lebbencs soup (potato soup with pasta squares)",
+       "de": "Lebbencs-Suppe (Kartoffelsuppe mit Teigflecken)"
+      }
+     ],
+     "mains": [
+      {
+       "hu": "Vadas sertésszelet, spagetti",
+       "en": "Pork cutlet in vadas sauce (root-vegetable cream sauce), spaghetti",
+       "de": "Schweineschnitzel in Vadas-Rahmsauce (Wurzelgemüse), Spaghetti"
+      },
+      {
+       "hu": "Rakott zöldbab gazdagon darálthússal, tejföllel",
+       "en": "Layered green bean bake with plenty of minced meat and sour cream",
+       "de": "Grüne-Bohnen-Auflauf mit reichlich Hackfleisch und Sauerrahm"
+      }
+     ],
+     "dessert": {
+      "hu": "Somlói galuska",
+      "en": "Somlói trifle",
+      "de": "Somlói Nockerl"
+     }
+    },
+    {
+     "date": "2026-12-04",
+     "soups": [
+      {
+       "hu": "Húsleves finommetélttel",
+       "en": "Meat broth with fine noodles",
+       "de": "Fleischbrühe mit Fadennudeln"
+      },
+      {
+       "hu": "Lencsegulyás, csipetke",
+       "en": "Lentil goulash with pinched noodles",
+       "de": "Linsengulasch mit Zupfnockerln"
+      }
+     ],
+     "mains": [
+      {
+       "hu": "Fűszeres sült tarja, tócsni, tejföl",
+       "en": "Spiced roast pork neck, potato pancake, sour cream",
+       "de": "Würziger Schweinekammbraten, Reibekuchen, Sauerrahm"
+      },
+      {
+       "hu": "Házi kemencés langalló",
+       "en": "Homemade wood-oven langalló (flatbread)",
+       "de": "Hausgemachter Langalló (Fladenbrot) aus dem Holzofen"
+      }
+     ],
+     "dessert": {
+      "hu": "Rizsfelfújt, vaníliasodó",
+      "en": "Rice soufflé with vanilla sauce",
+      "de": "Reisauflauf mit Vanillesauce"
+     }
+    }
+   ]
   }
  ],
  "events": [

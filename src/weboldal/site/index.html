@@ -88,6 +88,7 @@
       <a class="hero-pre" id="heroPre" href="#elorendeles" hidden></a>
       <a class="hero-pre hero-ev" id="heroEv" href="#esemenyek" hidden></a>
       <a class="hero-pre hero-gw" id="heroGw" href="#nyeremeny" hidden></a>
+      <button type="button" class="hero-more" id="heroMore" hidden></button>
       <p class="hero-quick"><a href="/rendeles#leiras" data-t="quickOrder">Egyszerűbb leírni, mit kérsz? Írd le itt, mi összerakjuk ›</a></p>
       <nav class="quick" aria-label="Gyors elérés">
         <a href="#etlap"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3Z"/><path d="M9 9h6M9 13h6"/></svg><span data-t="navMenu">Étlap</span></a>
@@ -111,6 +112,7 @@
     <h2 data-t="offersTitle">Ajánlataink</h2>
     <p class="sec-sub" data-t="offersSub">Napi, hétvégi és alkalmi ajánlataink – rendeld meg vagy foglald le pár koppintással.</p>
   </div>
+  <div class="weekly" id="offWeekly" hidden></div>
   <article class="xmoff" id="karacsony" hidden></article>
   <article class="pzoff" id="pizzaAkcio" hidden></article>
   <article class="preoff" id="offPre" hidden></article>
@@ -130,25 +132,6 @@
         <p class="kocs-note" data-t="kocsNote">A doboz díját (150 / 200 Ft) a kosárban látod.</p>
       </div>
     </article>
-  </div>
-  <div class="weekly" id="offWeekly" hidden></div>
-</section>
-
-<!-- ============ RÓLUNK ============ -->
-<section class="about wrap" id="rolunk">
-  <div class="about-pics">
-    <img class="arch pic-a unveil" src="/img/terem-nappal-s.webp" srcset="/img/terem-nappal-s.webp 800w, /img/terem-nappal.webp 1600w" sizes="(max-width:760px) 70vw, 30vw" alt="A nagyterem ünnepi terítéssel" data-ta="altHall" loading="lazy" width="800" height="597">
-    <img class="pic-b unveil" src="/img/teritek-piros-s.webp" alt="Piros szalvéták és rózsa az asztalon" data-ta="altTable" loading="lazy" width="597" height="800">
-  </div>
-  <div class="about-text">
-    <h2 data-t="aboutTitle">Üdvözlünk a Vadvirágban</h2>
-    <p data-t="aboutP1">Hangulatos, tágas, fűtött teraszunkon házias ízekkel és jó hangulattal várunk. Főzünk magyar klasszikusokat, sütünk pizzát és burgert, és szívesen adunk helyet családi ebédnek, születésnapnak vagy céges évzárónak.</p>
-    <p data-t="aboutP2">Ha inkább otthon ennél, rendelj online vagy telefonon, és kiszállítjuk a környék településeire.</p>
-    <ul class="facts">
-      <li><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-t="factHours">Minden nap 11:00–22:00</span></li>
-      <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg><span id="factDelivery" data-t="factDelivery">Kiszállítás a környékre</span></li>
-      <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10l-1 6a4 4 0 0 1-8 0Z"/></svg><span data-t="factEvents">Rendezvények nagy társaságnak is</span></li>
-    </ul>
   </div>
 </section>
 
@@ -226,6 +209,24 @@
   </div>
 </section>
 
+<!-- ============ RÓLUNK ============ -->
+<section class="about wrap" id="rolunk">
+  <div class="about-pics">
+    <img class="arch pic-a unveil" src="/img/terem-nappal-s.webp" srcset="/img/terem-nappal-s.webp 800w, /img/terem-nappal.webp 1600w" sizes="(max-width:760px) 70vw, 30vw" alt="A nagyterem ünnepi terítéssel" data-ta="altHall" loading="lazy" width="800" height="597">
+    <img class="pic-b unveil" src="/img/teritek-piros-s.webp" alt="Piros szalvéták és rózsa az asztalon" data-ta="altTable" loading="lazy" width="597" height="800">
+  </div>
+  <div class="about-text">
+    <h2 data-t="aboutTitle">Üdvözlünk a Vadvirágban</h2>
+    <p data-t="aboutP1">Hangulatos, tágas, fűtött teraszunkon házias ízekkel és jó hangulattal várunk. Főzünk magyar klasszikusokat, sütünk pizzát és burgert, és szívesen adunk helyet családi ebédnek, születésnapnak vagy céges évzárónak.</p>
+    <p data-t="aboutP2">Ha inkább otthon ennél, rendelj online vagy telefonon, és kiszállítjuk a környék településeire.</p>
+    <ul class="facts">
+      <li><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-t="factHours">Minden nap 11:00–22:00</span></li>
+      <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg><span id="factDelivery" data-t="factDelivery">Kiszállítás a környékre</span></li>
+      <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10l-1 6a4 4 0 0 1-8 0Z"/></svg><span data-t="factEvents">Rendezvények nagy társaságnak is</span></li>
+    </ul>
+  </div>
+</section>
+
 <!-- ============ GALÉRIA ============ -->
 <section class="gallery wrap" id="galeria">
   <div class="sec-head"><h2 data-t="galTitle">Galéria</h2></div>
@@ -287,6 +288,11 @@
   </div>
 </section>
 </main>
+<!-- telefonon: a fő gomb mindig kéznél, amikor a nyitó rész már nem látszik -->
+<div class="mbar" id="mbar" hidden>
+  <a class="btn btn-red" href="/rendeles" data-t="orderOnline">Rendelés online</a>
+  <a class="btn btn-ghost mbar-call" href="tel:+36203395099" aria-label="Hívás: 06 20 339 5099" data-ta="call"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6.6 3h3l1.5 4.5-2 1.4a12 12 0 0 0 6 6l1.4-2 4.5 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.4 5.2 2 2 0 0 1 6.6 3Z"/></svg></a>
+</div>
 
 <footer class="foot">
   <div class="wrap foot-in">

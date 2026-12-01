@@ -730,7 +730,8 @@ type beacon struct {
 
 var allowedEvents = map[string]bool{"add": true, "wheel": true, "wheel_order": true, "town": true, "form": true, "lang": true, "call": true,
 	"route": true, "fb": true, "order_sent": true, "order_page": true, "order_btn": true, "consent_yes": true, "consent_no": true, "drinks": true, "search": true, "gallery": true, "alg": true, "quick": true,
-	"quick_open": true, "weekend_order": true, "weekly_order": true, "pre_open": true, "pre_sent": true}
+	"quick_open": true, "weekend_order": true, "weekly_order": true, "pre_open": true, "pre_sent": true,
+	"disco_hero": true, "disco_poster": true, "disco_video": true, "burger_hero": true, "hero_more": true, "bar_order": true, "bar_call": true}
 var allowedSections = map[string]bool{"hero": true, "ajanlat": true, "rolunk": true, "etlap": true, "rendezvenyek": true, "kiszallitas": true, "galeria": true, "kapcsolat": true}
 
 func campaignOf(q string) string {

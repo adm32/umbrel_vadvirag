@@ -240,6 +240,8 @@ function xmPlatter(p, small) {
 function renderHoliday() {
   const h = OFF && OFF.holiday, el = $('karacsony'), hp = $('heroXm');
   el.hidden = hp.hidden = !h; if (!h) return;
+  // a karácsonyi tálakat időben kell megrendelni: a nyitó részen egy héttel a nap előtt számít
+  if (h.until) { const d = isoDay(h.until); d.setDate(d.getDate() - 8); hp.dataset.when = d.toISOString().slice(0, 10); }
   hp.innerHTML = `<span class="gi">${XM_STAR}</span><span><b>${esc(L10(h.title))}</b><small>${esc(T('xmHeroSub'))}</small></span><span class="go">›</span>`;
   const call = `<div class="xm-cta"><a class="btn btn-gold btn-lg" href="tel:+36203395099" aria-label="${esc(T('xmCall'))}: 06 20 339 5099">${XM_PHONE}<span><span class="xm-cl">${esc(T('xmCall'))}: </span>06 20 339 5099</span></a><small>${esc(T('xmInPerson'))}</small></div>`;
   const sp = h.special;
@@ -278,6 +280,7 @@ function renderDisco() {
   const d = OFF && OFF.disco, el = $('disco'), hp = $('heroDc');
   el.hidden = hp.hidden = !d; if (!d) return;
   const ps = d.parties || [];
+  hp.dataset.when = (ps[0] && ps[0].date) || '';
   hp.innerHTML = `<span class="gi"><img src="/img/disco/pipacs-xs.webp" alt="" width="44" height="44"></span><span><b>${esc(L10(d.title))}</b><small>${esc(ps.map(p => `${evDay(p.date, { month: 'short', day: 'numeric' })} ${p.star}`).join(' · '))}</small></span><span class="go">›</span>`;
   const card = (p, i) => {
     const left = p.days_left <= 0 ? T('evToday') : p.days_left === 1 ? T('evTomorrow') : T('evDays', { n: p.days_left });
@@ -285,7 +288,7 @@ function renderDisco() {
       <a class="dc-post" href="${esc(p.poster_full)}" target="_blank" rel="noopener" aria-label="${esc(T('dcPoster'))}: ${esc(p.star)}"><img src="${esc(p.poster)}" alt="${esc(p.star)} – ${esc(L10(p.title))}" width="720" height="900" loading="lazy" decoding="async"><span class="dc-zoom">${esc(T('dcPoster'))}</span></a>
       <div class="dc-meta"><p class="dc-k">${esc(T('dcStar', { n: p.n }))}<span>${esc(left)}</span></p>
         <h3>${esc(p.star)}</h3><p class="dc-t">${esc(L10(p.title))}</p><p class="dc-d">${esc(cap(evWhen(p)))}</p>
-        <div class="dc-cta"><a class="btn btn-light" href="tel:+36203395099"><span>${esc(T('dcInfo'))}: 06 20 339 5099</span></a></div></div></article>`;
+        <div class="dc-cta"><a class="btn btn-light" href="tel:+36203395099"><span>${esc(T('dcInfo'))}<span class="dc-num">: 06 20 339 5099</span></span></a></div></div></article>`;
   };
   el.innerHTML = `<div class="dc">
     <div class="dc-head"><img class="dc-logo" src="/img/disco/logo.webp" alt="${esc(L10(d.title))}" width="760" height="345" loading="lazy" decoding="async"><p class="dc-tag">${esc(L10(d.tagline))}</p></div>
@@ -299,6 +302,38 @@ $('disco').addEventListener('click', ev => {
   if (tgt(ev)?.closest('.dc-post')) track('ev', { n: 'disco_poster' });
 });
 $('heroDc').addEventListener('click', () => track('ev', { n: 'disco_hero' }));
+// A nyitó részen legfeljebb két kiemelés látszik (a legközelebbi dátumúak) – a többi egy koppintásra előjön.
+// Hick: kevesebb választás; a „hidden” jelzést a megjelenítők kezelik, mi csak a „cut” osztályt tesszük rá.
+function tidyHero() {
+  const more = $('heroMore'), all = $$('.hero-pre').filter(a => !a.hidden);
+  if (more.dataset.open) { all.forEach(a => a.classList.remove('cut')); more.hidden = true; return; }
+  const vis = all.sort((a, b) => (a.dataset.when || '9999').localeCompare(b.dataset.when || '9999'));
+  vis.forEach(a => more.before(a));
+  vis.forEach((a, i) => a.classList.toggle('cut', i >= 2));
+  more.hidden = vis.length <= 2;
+  if (vis.length > 2) more.textContent = T('heroMore', { n: vis.length - 2 });
+}
+let tidyQ = 0;
+new MutationObserver(() => { if (!tidyQ) tidyQ = requestAnimationFrame(() => { tidyQ = 0; tidyHero(); }); })
+  .observe($('hero'), { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+$('heroMore').addEventListener('click', () => { $('heroMore').dataset.open = '1'; tidyHero(); track('ev', { n: 'hero_more' }); });
+/* ---- telefonon: a „Rendelés online” sáv alul, amint a nyitó rész gombja kigördült (Fitts: hüvelykujjnyira) */
+(() => {
+  const bar = $('mbar'), cta = document.querySelector('.hero-cta'), foot = document.querySelector('footer');
+  if (!bar || !cta) return;
+  let ctaOut = false, footIn = false;
+  const phone = matchMedia('(max-width:760px)');
+  const upd = () => {
+    const show = ctaOut && !footIn && $('consent').hidden && $('drawer').hidden && phone.matches;
+    if (show) bar.hidden = false;
+    bar.classList.toggle('show', show);
+  };
+  new IntersectionObserver(([e]) => { ctaOut = !e.isIntersecting && e.boundingClientRect.top < 0; upd(); }).observe(cta);
+  if (foot) new IntersectionObserver(([e]) => { footIn = e.isIntersecting; upd(); }).observe(foot);
+  [$('consent'), $('drawer')].forEach(el => el && new MutationObserver(upd).observe(el, { attributes: true, attributeFilter: ['hidden'] }));
+  phone.addEventListener('change', upd);
+  bar.addEventListener('click', e => { const a = tgt(e)?.closest('a'); if (a) track('ev', { n: a.classList.contains('mbar-call') ? 'bar_call' : 'bar_order' }); });
+})();
 addEventListener('hashchange', () => { if (location.hash === '#disco' && !$('disco').hidden) $('disco').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); });
 function renderEvents() {
   const evs = (OFF && OFF.events) || [], box = $('esemenyek'), hp = $('heroEv');
@@ -306,6 +341,7 @@ function renderEvents() {
   $$('a[href="#rendezvenyek"]').forEach(a => a.classList.toggle('has-ev', !!evs.length));
   if (!evs.length) return;
   const e0 = evs[0];
+  hp.dataset.when = e0.date || '';
   hp.innerHTML = `<span class="gi">${e0.icon ? `<img src="${esc(e0.icon)}" alt="" width="40" height="40">` : EV_ICON.music}</span><span><b>${esc(L10(e0.title))}</b><small>${esc(evTxt(e0.hero_sub, 'evHeroSub', { date: evWhen(e0) }))}</small></span><span class="go">›</span>`;
   evShown = evShown || !!box.querySelector('.ev-card.in');
   box.innerHTML = evs.map((e, i) => {

@@ -1168,3 +1168,40 @@ p a[href^="tel:"]{padding-block:11px}
   .dc-vid{order:3;max-width:340px;width:100%;justify-self:center}
 }
 @media (min-width:600px) and (max-width:900px){.dc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dc-vid{grid-column:1/-1}}
+
+/* ---- nyitó rész: legfeljebb két kiemelés, a többi a „+ még” gombbal; telefonon alul rendelés-sáv */
+.hero-pre.cut{display:none}
+.hero-more{display:inline-flex;align-items:center;min-height:44px;margin-top:4px;padding:0 2px;border:0;background:none;color:var(--ink2);font:600 15px/1 var(--sans);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.hero-more[hidden]{display:none}
+.mbar{display:none}
+@media (max-width:760px){
+  .hero-pre{margin-top:12px;padding:8px 12px 8px 8px;border-radius:16px}
+  .hero-pre .gi{width:38px;height:38px;border-radius:10px}
+  .hero-pre b{font-size:16.5px}
+  .hero-pre small{font-size:13px}
+  .hero-hint{display:none}
+  .mbar{position:fixed;z-index:40;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;
+    transform:translateY(calc(100% + 30px));transition:transform .24s var(--e-out);pointer-events:none}
+  .mbar.show{transform:none;pointer-events:auto}
+  .mbar[hidden]{display:none}
+  .mbar .btn-red{flex:1;min-height:54px;font-size:17px;box-shadow:0 14px 30px -10px #8f0f07aa}
+  .mbar-call{flex:none;width:54px;min-height:54px;padding:0;background:var(--card);box-shadow:0 10px 26px -12px #0006}
+  .mbar-call svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
+  /* rendezvények: a nagy illusztráció telefonon kisebb */
+  .ev-art{min-height:0}
+  .ev-art.tall img{max-height:300px}
+}
+@media (max-width:599px){
+  /* Disco: a két plakát egymás mellett, a videó alattuk keskenyebben */
+  .dc-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .dc-grid.one{grid-template-columns:minmax(0,1fr)}
+  .dc-vid{grid-column:1/-1;max-width:250px}
+  .dc-meta{padding:10px 12px 12px}
+  .dc-k{flex-direction:column;gap:2px;font-size:11px;letter-spacing:.08em}
+  .dc-meta h3{font-size:24px}
+  .dc-t{font-size:15px}.dc-d{font-size:13px}
+  .dc-cta .btn{min-height:44px;padding:0 10px;font-size:14.5px}
+  .dc-num{display:none}
+  .dc-tag{font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){.mbar{transition:none}}

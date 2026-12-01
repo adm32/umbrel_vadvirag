@@ -36,7 +36,7 @@ var siteRoot embed.FS
 //go:embed menu-fallback.json
 var fallbackMenu []byte
 
-const version = "3.6.7"
+const version = "3.6.8"
 
 var (
 	site    fs.FS
@@ -357,6 +357,7 @@ func orderProxy() http.Handler {
 		r.URL.Scheme, r.URL.Host = u.Scheme, u.Host
 		r.Host = u.Host
 		r.Header.Set("X-Forwarded-Host", host)
+		r.Header.Set("X-Vadvirag-Client", clientIP(r)) // a vendég valódi címe (a rendeléskezelő ebből korlátoz)
 		r.Header.Del("Tailscale-Funnel-Request")
 		if _, ok := r.Header["User-Agent"]; !ok {
 			r.Header.Set("User-Agent", "")

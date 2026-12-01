@@ -86,8 +86,13 @@ main{max-width:1240px;margin:0 auto;padding:8px 20px 120px}
 .items{margin:14px 18px 0;font-size:17px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
 .items .lbl{display:block;font-size:13px;color:var(--label2);text-transform:uppercase;letter-spacing:.02em;margin-bottom:4px;font-weight:500}
 .note{margin:10px 18px 0;font-size:15px;color:var(--label2)}
+.calc{margin:8px 18px 0;font-size:14px;color:var(--label2)}
+.calc summary{cursor:pointer;padding:8px 0;min-height:44px;display:flex;align-items:center;color:var(--blue);font-weight:500;list-style:none}
+.calc summary::-webkit-details-marker{display:none}
+.calc div{padding:2px 0 2px 10px;border-left:2px solid var(--sep,rgba(128,128,128,.25))}
 .mail{margin:12px 18px 0;font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--label2)}
 .mail.ok{color:var(--green)}.mail.bad{color:var(--red)}
+.msg .mail{margin:8px 0 0}
 .mail .lnk{color:var(--blue);font-weight:500}
 .acts{display:flex;gap:10px;padding:16px 18px 18px}
 .rmv{margin:-6px 18px 14px;font-size:14px}.rmv .lnk{color:var(--label2);font-weight:500;text-decoration:underline;text-underline-offset:3px}
@@ -313,6 +318,8 @@ dialog[open] .sheet{animation:sheet .38s cubic-bezier(.2,.9,.25,1) both}
     <div class="hint">Átkerül a Lezárt fülre, a vendég nem kap értesítést. Ha a rendelést már átadtátok, ezt válaszd.</div>
     <button class="bigbtn red" style="margin-top:14px" onclick="doRemove('delete')">Végleges törlés</button>
     <div class="hint">Teljesen eltűnik (a statisztikából és a nyereményjátékból is). Duplikált vagy hibás rendelésnél használd. Nem vonható vissza.</div>
+    <button class="bigbtn red" style="margin-top:14px" onclick="doBlock()">Kéretlen rendelés – letiltás</button>
+    <div class="hint">Ha valaki szórakozik: ez és az összes többi várakozó rendelése egyszerre eltűnik (e-mail nélkül, a statisztikából is), és 30 napig nem tud online rendelni vagy üzenni. A „Továbbiak” menüben feloldható.</div>
   </div>
 </div></div></dialog>
 <dialog id="dReject"><div class="dwrap" onclick="if(event.target===this)dReject.close()"><div class="sheet">
@@ -481,6 +488,9 @@ function card(o){
   const priceLbl=(o.total>0&&o.total_est?'Becsült végösszeg':'Végösszeg')+(pay?` · <b style="font-weight:600">${esc(pay[1])}</b>`:'');
   const priceSub=o.total>0?(o.total_est?'a leírás alapján – koppints a pontos összeghez':o.total_manual?'kézzel megadva':'étel + doboz + szállítás'):'nincs ár – koppints a megadásához';
   rows.push(row(I.card,o.total_est||!o.total?'var(--orange)':'var(--green)',`${priceLbl}<small>${priceSub}</small>`,o.total>0?(o.total_est?'kb. ':'')+huf(o.total)+' Ft':'–',o.total_est||!o.total?'warn':'').replace('<div class="r">',`<div class="r" style="cursor:pointer" role="button" tabindex="0" onclick="setTotal(${o.id})">`));
+  // szövegből számolt ár: hogyan jött ki, és mi nincs az étlapon
+  if(!o.total_manual&&(o.unknown||[]).length)rows.push(row(I.info,'var(--orange)',`Nincs az étlapon: ${esc(o.unknown.join(' · '))}<small>ezt nem tudtuk beárazni – koppints a végösszegre, és add meg a pontosat</small>`,'','warn'));
+  const calc=!o.total_manual&&(o.calc||[]).length&&!/^\d+× .+ – [\d ]+ Ft$/m.test(o.items)?`<details class="calc"><summary>Hogyan jött ki az ár?</summary>${o.calc.map(l=>`<div>${esc(l)}</div>`).join('')}${o.delivery_fee>0&&!o.free_delivery?`<div>Szállítás – ${huf(o.delivery_fee)} Ft</div>`:''}</details>`:'';
   let mail='';
   if(o.status==='preparing'||o.status==='rejected'){
     const st=o.email_state;
@@ -500,7 +510,7 @@ function card(o){
   <div class="ch">${avatar(o.name)}<div class="who"><div class="nm">${esc(o.name)||'Névtelen'}</div><div class="meta">#${o.id} · ${fmtDay(o.created)} ${fmtTime(o.created)} · ${ago(o.created)}${o.source==='manual'?' · telefonos':o.source==='web'?' · weboldal':''}</div></div><span class="pill ${o.status}">${esc(status)}</span></div>
   <div class="items"><span class="lbl">Rendelés</span>${esc(o.items)}</div>
   ${o.note?`<div class="note">${esc(o.note)}</div>`:''}
-  <div class="grp">${rows.join('')}</div>
+  <div class="grp">${rows.join('')}</div>${calc}
   ${o.status==='rejected'&&o.reason?`<div class="note">Elutasítás oka: ${esc(o.reason)}</div>`:''}
   ${mail}
   <div class="acts">${acts}<button class="btn tint sq" title="Nyomtatás" onclick="printOrder(${o.id})">${I.print}</button></div>
@@ -513,6 +523,7 @@ function mailto(o){
 }
 let rmID=0;
 function askRemove(id){rmID=id;const o=orders.find(x=>x.id===id);$('rmHint').textContent=o?`#${o.id} · ${o.name||'Névtelen'} – a vendég nem kap e-mailt.`:'';dRemove.showModal()}
+async function doBlock(){if(!confirm('Letiltod ezt a vendéget 30 napra, és eltünteted az összes várakozó rendelését?'))return;try{const r=await api(`/api/orders/${rmID}/block`,{});dRemove.close();toast(`Letiltva – ${r.closed} rendelés eltűnt`);load()}catch(e){toast(e.message)}}
 async function doRemove(how){if(how==='delete'&&!confirm('Biztosan véglegesen törlöd ezt a rendelést?'))return;try{await api(`/api/orders/${rmID}/remove`,{how});dRemove.close();toast(how==='delete'?'Törölve':'Lezárva, e-mail nélkül');load()}catch(e){toast(e.message)}}
 async function act(id,what){try{await api(`/api/orders/${id}/${what}`,{});toast(what==='done'?'Lezárva':what==='reopen'?'Visszaállítva':'Kész');load()}catch(e){toast(e.message)}}
 async function resend(id){await act(id,'resend');toast('Újraküldés…')}
@@ -707,9 +718,13 @@ function renderMore(){
     r(I.bell,'var(--red)','Értesítések a böngészőben',N.on?'Bekapcsolva ezen az eszközön':'Ezen az eszközön nincs bekapcsolva','dMore.close();openNotif()')+
     r(soundOn?I.spk:I.spkoff,'var(--blue)','Hangjelzés',soundOn?'Bekapcsolva – csipog, ha új rendelés jön':'Kikapcsolva','toggleSound();renderMore()')+`</div><div class="mgroup">`+
     r(I.gift,'var(--purple)','Nyereményjáték sorsolás','Facebook- vagy weboldalas játék sorsolása','dMore.close();openRaffle()')+
-    r(I.gear,'#8e8e93','Beállítások','ntfy értesítés, e-mail, jelszó, mentés','dMore.close();openSettings()')+`</div><div class="mgroup">`+
+    r(I.gear,'#8e8e93','Beállítások','ntfy értesítés, e-mail, jelszó, mentés','dMore.close();openSettings()')+
+    r(I.x,'#8e8e93','Letiltott vendégek','Kéretlen rendelők – itt oldhatod fel őket','openBlocks()')+`</div><div class="mgroup">`+
     r(I.out,'#8e8e93','Kilépés','','location.href=\'/logout\'')+`</div>`;
 }
+async function openBlocks(){$('moreBody').innerHTML='<div class="hint">Betöltés…</div>';try{const bs=await api('/api/blocks');
+  $('moreBody').innerHTML=`<button class="lnk" style="padding:8px 0;min-height:44px" onclick="renderMore()">‹ Vissza</button>`+(bs.length?`<div class="hint" style="padding-top:2px">Ők 30 napig nem tudnak online rendelni vagy üzenni (telefonszám, e-mail és eszköz alapján). Telefonon továbbra is rendelhetnek.</div>`+bs.map(b=>`<div class="msg"><div class="mh"><span class="mn">${esc(b.label)}</span><span class="mt">${new Date(b.until).toLocaleDateString('hu-HU',{month:'long',day:'numeric'})}-ig</span></div><div class="ma">${b.tel?`<span>${I.phone}${esc(b.tel)}</span>`:''}${b.mail?`<span>${I.mail}${esc(b.mail)}</span>`:''}<button style="margin-left:auto;color:var(--blue)" onclick='unblock(${JSON.stringify(b.label).replace(/'/g,"&#39;")})'>Feloldás</button></div></div>`).join(''):'<div class="hint" style="padding-top:2px">Nincs letiltott vendég.</div>')}catch(e){$('moreBody').innerHTML=`<div class="hint">${esc(e.message)}</div>`}}
+async function unblock(label){try{await api('/api/blocks/remove',{label});toast('Feloldva');openBlocks()}catch(e){toast(e.message)}}
 // ---- Üzenetek a weboldalról (asztalfoglalás, rendezvény, kérdés)
 const MK={asztal:'Asztalfoglalás',rendezveny:'Rendezvény',egyeb:'Kérdés'};
 let MSGS=[],lastMsgN=-1;
@@ -717,14 +732,27 @@ function msgBadge(){const n=info.messages||0;if(lastMsgN>=0&&n>lastMsgN)toast('�
 async function openMsgs(){dMsg.showModal();$('msgBody').innerHTML='<div class="hint">Betöltés…</div>';try{MSGS=await api('/api/messages');renderMsgs()}catch(e){$('msgBody').innerHTML=`<div class="hint">${esc(e.message)}</div>`}}
 function renderMsgs(){
   if(!MSGS.length){$('msgBody').innerHTML='<div class="hint" style="padding-top:2px">Még nincs üzenet. Ide érkeznek a weboldal „Kapcsolat” és „Rendezvények” részén küldött asztalfoglalások, ajánlatkérések és kérdések.</div>';return}
-  $('msgBody').innerHTML='<div class="hint" style="padding:2px 2px 0">A weboldalról érkezett üzenetek. Ha válaszoltál, jelöld „Kész”-nek.</div>'+MSGS.map(m=>{
+  $('msgBody').innerHTML='<div class="hint" style="padding:2px 2px 0">A weboldalról érkezett üzenetek. Asztalfoglalásnál és jelentkezésnél (pl. Mikulás) a „Visszaigazolom” e-mailt küld a vendégnek; a többit jelöld „Kész”-nek, ha válaszoltál.</div>'+MSGS.map(m=>{
     const d=[m.date&&new Date(m.date+'T12:00').toLocaleDateString('hu-HU',{year:'numeric',month:'long',day:'numeric',weekday:'long'}),m.time,m.guests?m.guests+' fő':''].filter(Boolean).join(' · ');
     const lang=m.lang&&m.lang!=='hu'?` <span class="mk">${esc(m.lang.toUpperCase())}</span>`:'';
     return `<div class="msg${m.done?' done':''}"><div class="mh"><span class="mk ${esc(m.kind)}">${MK[m.kind]||'Üzenet'}</span>${lang}<span class="mn">${esc(m.name)}</span><span class="mt">${fmtDay(m.at)} ${fmtTime(m.at)}</span></div>
     ${d?`<div class="md">${esc(d)}</div>`:''}${m.text?`<div class="mx">${esc(m.text)}</div>`:''}
-    <div class="ma">${m.phone?`<a href="tel:${esc(m.phone.replace(/[^0-9+]/g,''))}">${I.phone}${esc(m.phone)}</a>`:''}${m.email?`<a href="mailto:${esc(m.email)}?subject=${encodeURIComponent('Vadvirág Étterem – '+(MK[m.kind]||'Üzenet'))}">${I.mail}${esc(m.email)}</a>`:''}<button onclick="msgDone(${m.id},${!m.done})" style="margin-left:auto;color:${m.done?'var(--label2)':'var(--green)'}">${m.done?I.undo+'Visszaállít':I.check+'Kész'}</button></div></div>`}).join('');
+    <div class="ma">${m.phone?`<a href="tel:${esc(m.phone.replace(/[^0-9+]/g,''))}">${I.phone}${esc(m.phone)}</a>`:''}${m.email?`<a href="mailto:${esc(m.email)}?subject=${encodeURIComponent('Vadvirág Étterem – '+(MK[m.kind]||'Üzenet'))}">${I.mail}${esc(m.email)}</a>`:''}${!m.done?`<button onclick="msgBlock(${m.id})" style="color:var(--label2);font-weight:400" title="Kéretlen üzenet: eltüntetés és letiltás 30 napra">Kéretlen</button>`:''}${m.done?`<button onclick="msgDone(${m.id},false)" style="margin-left:auto;color:var(--label2)">${I.undo}Visszaállít</button>`:`<button onclick="msgDone(${m.id},true,${canConf(m)})" style="margin-left:auto;color:var(--green)">${I.check}${canConf(m)?'Visszaigazolom':'Kész'}</button>`}</div>${msgMailState(m)}</div>`}).join('');
 }
-async function msgDone(id,done){try{await api('/api/messages/'+id+'/done',{done});const m=MSGS.find(x=>x.id===id);if(m)m.done=done;info.messages=MSGS.filter(x=>!x.done).length;msgBadge();renderMsgs()}catch(e){alert(e.message)}}
+async function msgBlock(id){if(!confirm('Kéretlen üzenet? Eltűnik (a küldő többi várakozó üzenetével együtt), és a küldő 30 napig nem tud üzenni vagy online rendelni.'))return;try{const r=await api('/api/messages/'+id+'/block',{});MSGS=await api('/api/messages');info.messages=MSGS.filter(x=>!x.done).length;msgBadge();renderMsgs();toast(`Letiltva – ${r.removed} üzenet eltűnt`)}catch(e){alert(e.message)}}
+const canConf=m=>m.kind==='asztal'&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m.email||'');
+function msgMailState(m){
+  if(m.kind!=='asztal')return'';
+  if(!canConf(m))return m.done?'<div class="mail bad">Nincs e-mail cím – telefonon jelezz vissza.</div>':'';
+  const st=m.conf_state;
+  if(st==='sent')return`<div class="mail ok">✓ Visszaigazolva e-mailben · ${fmtTime(m.conf_at)}</div>`;
+  if(st==='sending')return'<div class="mail">Visszaigazoló e-mail küldése…</div>';
+  if(st==='failed')return`<div class="mail bad">Az e-mail nem ment el. <button class="lnk" onclick="msgDone(${m.id},true,true)">Újraküldés</button></div>`;
+  if(st==='none')return`<div class="mail bad">${esc(m.conf_err||'Nincs elküldve')} – telefonon jelezz vissza.</div>`;
+  return m.done?`<div class="mail">Nem kapott még visszaigazolást. <button class="lnk" onclick="msgDone(${m.id},true,true)">Visszaigazoló e-mail küldése</button></div>`:(m.ack_state==='sent'?'<div class="mail">A vendég automatikus „megkaptuk” e-mailt kapott.</div>':'');
+}
+async function msgDone(id,done,confirm){try{const r=await api('/api/messages/'+id+'/done',{done,confirm:!!confirm});const i=MSGS.findIndex(x=>x.id===id);if(i>=0)MSGS[i]=r;info.messages=MSGS.filter(x=>!x.done).length;msgBadge();renderMsgs();
+  if(confirm){toast('Visszaigazolva – e-mail megy a vendégnek');setTimeout(async()=>{try{MSGS=await api('/api/messages');renderMsgs()}catch(e){}},2500)}}catch(e){alert(e.message)}}
 if(location.hash==='#uzenetek')setTimeout(openMsgs,600);
 
 // ---- Előrendelések (alkalmi ajánlat, pl. Márton-nap): napok szerint, a konyhának összesítve.

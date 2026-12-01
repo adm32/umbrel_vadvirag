@@ -78,6 +78,9 @@ func (a *App) migrateOrders() {
 		priced, est, none := 0, 0, 0
 		for _, o := range a.st.Orders {
 			applyPrice(o)
+			if _, ok := o.Extra["Végösszeg"]; ok && (o.Source != "web" || strings.HasPrefix(o.Items, quickPrefix)) {
+				o.Extra["Végösszeg"] = totalText(o)
+			}
 			switch {
 			case o.Total == 0:
 				none++

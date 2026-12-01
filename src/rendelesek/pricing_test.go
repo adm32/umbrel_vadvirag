@@ -9,7 +9,7 @@ func TestPriceText(t *testing.T) {
 		exact    bool
 		found    bool
 	}{
-		// weboldali kosár: pontos
+		// weboldali kosár: pontos (a weboldal ajánlat-szövegei is: bennük van a fix ár)
 		{"2× Pizza Margherita 50 cm – 9 000 Ft\n1× Gulyásleves csipetkével – 2 190 Ft\nCsomagolás (elviteles dobozok) – 1 100 Ft", 11190, 1100, true, true},
 		// szabadon leírt
 		{"Szabadon leírt rendelés:\n2 gulyásleves, 1 nagy Vadvirág pizza, 2 rántott szelet hasábbal", 2*2190 + 5000 + 2*3290 + 950, 2*200 + 450 + 2*200, false, true},
@@ -18,8 +18,8 @@ func TestPriceText(t *testing.T) {
 		{"két hasábburgonya", 1900, 400, false, true},
 		{"Udvarnok tál 4 fős", 23200, 550, false, true},
 		{"1 Rántott csirkemáj, tartármártással", 3190, 200, false, true},
-		{"Hétvégi ajánlat: Sajtkrémleves + Dijoni töltött karaj bundában (3 990 Ft)\n+ desszert: Almás kelt palacsinta (1 290 Ft)", 5280, 550, false, true},
-		{"Heti menü – szerda (okt. 28.), háromfogásos (3 100 Ft)\nLeves: Burgonyakrémleves levesgyönggyel\nFőétel: B) Bolognai spagetti, reszelt sajt\nDesszert: a háromfogásos menü desszertje", 3100, 550, false, true},
+		{"Hétvégi ajánlat: Sajtkrémleves + Dijoni töltött karaj bundában (3 990 Ft)\n+ desszert: Almás kelt palacsinta (1 290 Ft)", 5280, 550, true, true},
+		{"Heti menü – szerda (okt. 28.), háromfogásos (3 100 Ft)\nLeves: Burgonyakrémleves levesgyönggyel\nFőétel: B) Bolognai spagetti, reszelt sajt\nDesszert: a háromfogásos menü desszertje", 3100, 550, true, true},
 		{"valami amit nem ismerünk", 0, 0, false, false},
 		{"Házi kocsonya nagy", 1800, 200, false, true},
 		{"2 Coca-Cola", 900, 0, false, true},

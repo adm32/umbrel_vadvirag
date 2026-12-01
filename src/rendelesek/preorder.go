@@ -355,6 +355,16 @@ func (a *App) handlePublicPreorderPost(w http.ResponseWriter, r *http.Request) {
 	}
 	key := norm(p.Phone + "|" + p.Date + "|" + p.Time + "|" + fmt.Sprint(p.Lines))
 	preMu.Lock()
+	if t, ok := preRecent[key]; ok && now.Sub(t) < 5*time.Minute { // dupla kattintás: már megvan
+		preMu.Unlock()
+		writeJSON(w, 200, map[string]any{"ok": true})
+		return
+	}
+	preMu.Unlock()
+	if !a.admit(w, "pre", keysOf(p.Phone, p.Email, clientKey(r), visitorKey(r))) {
+		return
+	}
+	preMu.Lock()
 	keep := preTimes[:0]
 	for _, t := range preTimes {
 		if now.Sub(t) < 10*time.Minute {

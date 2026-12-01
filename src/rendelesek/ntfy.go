@@ -66,7 +66,7 @@ func (a *App) ntfyNotify(kind, title, msg string, prio int, tags ...string) {
 	if strings.TrimSpace(n.Topic) == "" {
 		return
 	}
-	on := map[string]bool{"order": n.Orders, "message": n.Messages, "preorder": n.Preorders}[kind]
+	on := map[string]bool{"order": n.Orders, "message": n.Messages, "preorder": n.Preorders, "alert": true}[kind]
 	if !on {
 		return
 	}

@@ -646,7 +646,7 @@ function renderStatus(o,stale){
   else h=`<div class="ic no">${SVG.x}</div><h3>Sajnos most nem tudjuk teljesíteni</h3><p>Rendelésszám: <b>#${o.id}</b></p>${track(o)}${o.reason?`<p><b>${esc(o.reason)}</b></p>`:''}<p>Elnézést kérünk! Nem kell fizetned semmit. Hívj minket, és megoldjuk:</p>`;
   if(stale)h+=`<div class="nudge">Most nem érjük el a rendszert, az állapot pár perce frissült utoljára. Próbálkozunk tovább…</div>`;
   const fee=o.delivery_fee>0?`\nSzállítás – ${huf(o.delivery_fee)} Ft`:deliv&&o.delivery_fee<0?'\nSzállítás – telefonon egyeztetjük':'';
-  const sum=o.quick?`${o.items.replace(/^Szabadon leírt rendelés:\n/,'')}${fee}\n\nA végösszeget visszaigazoláskor közöljük.`:`${o.items}${fee}\n\nVégösszeg: ${huf(o.total)} Ft${deliv&&o.delivery_fee<0?' + szállítás':''}`;
+  const sum=o.quick&&!o.exact?`${o.items.replace(/^Szabadon leírt rendelés:\n/,'')}${fee}\n\nA végösszeget visszaigazoláskor közöljük.`:`${o.items.replace(/^Szabadon leírt rendelés:\n/,'')}${fee}\n\nVégösszeg: ${huf(o.total)} Ft${deliv&&o.delivery_fee<0?' + szállítás':''}`;
   $('stBody').innerHTML=h+`<div class="box recap">${esc(sum)}</div>${call}<br><button class="btn2" style="color:var(--ink2)" onclick="backToMenu()">${o.status==='rejected'?'Új rendelés':'Vissza az étlapra'}</button>${o.status!=='rejected'?appCard('status'):''}`;
 }
 function backToMenu(){clearInterval(poll);$('status').classList.remove('open');document.body.style.overflow='';history.replaceState(null,'',location.pathname);updateCart();active=null;renderNotices();checkActive()}

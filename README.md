@@ -73,9 +73,10 @@ release note, run `./check.sh`, commit and push. Then press Update on both Umbre
 | `store.go` | `orders.json`: the Order type and storage |
 | `app.go` | The running app and taking in a new order |
 | `public.go` + `web/rendeles.html` | The guest's order page `/rendeles` and its API (menu, cart, live status) |
-| `pricing.go`, `packaging.go`, `fees.go` | Order price, take-away boxes, delivery fees and travel times |
+| `pricing.go`, `packaging.go`, `fees.go` | Order price (free text and daily/weekend offers too, old prices by date), take-away boxes, delivery fees and travel times. Real orders as tests: `pricing_real_test.go` |
 | `akcio.go`, `preorder.go`, `giveaway.go`, `raffle.go` | Weekly promotion, pre-orders, giveaway, raffle |
-| `messages.go` | Table booking, event inquiries and questions from the website |
+| `messages.go` | Table booking, event sign-ups (e.g. Mikulás), inquiries and questions from the website, and their e-mails ("megkaptuk" at once, confirmation on "Visszaigazolom") |
+| `guard.go` | Flood protection: per-guest limits (phone, e-mail, browser, IP), blocking unwanted guests, ntfy alert |
 | `http.go` + `web/index.html` | The kitchen's app: login, order list, accept/reject, API routes |
 | `settings.go` + `web/setup.html` | First setup, settings menu, backup and migration |
 | `push.go`, `ntfy.go`, `mail.go` | Web push, ntfy and e-mail notifications |

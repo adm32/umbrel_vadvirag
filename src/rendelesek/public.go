@@ -190,11 +190,12 @@ func (a *App) handlePublicQuick(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	itemsText := quickPrefix + "\n" + in.Text
-	if a.rateGate(w, norm(in.Phone)+"|"+itemsText) {
+	g := keysOf(in.Phone, in.Email, clientKey(r), visitorKey(r))
+	if a.rateGate(w, r, norm(in.Phone)+"|"+itemsText, g) {
 		return
 	}
 	o := &Order{
-		Source: "web", Visitor: visitorKey(r), Name: in.Name, Phone: in.Phone, Email: in.Email, Mode: mode,
+		Source: "web", Visitor: g.visitor, Client: g.client, Name: in.Name, Phone: in.Phone, Email: in.Email, Mode: mode,
 		Items: itemsText, Note: in.Note, Payment: payment,
 		Token: randStr(22, "abcdefghjkmnpqrstuvwxyz23456789"),
 		Extra: map[string]string{"Fizetés módja": payment, "Végösszeg": "az árat egyeztetni kell (szabadon leírt rendelés)"},
@@ -210,7 +211,7 @@ func (a *App) handlePublicQuick(w http.ResponseWriter, r *http.Request) {
 	a.ingest(o)
 	a.st.mu.Lock()
 	if x := a.find(o.ID); x != nil && x.Total > 0 {
-		x.Extra["Végösszeg"] = "kb. " + formatHUF(x.Total) + " Ft (becslés a leírás alapján – egyeztetni)"
+		x.Extra["Végösszeg"] = totalText(x)
 		a.st.saveLocked()
 	}
 	a.st.mu.Unlock()
@@ -318,13 +319,14 @@ func (a *App) handlePublicOrder(w http.ResponseWriter, r *http.Request) {
 	}
 	itemsText := strings.Join(lines, "\n")
 
-	// védelem: túl sok rendelés rövid idő alatt, illetve dupla küldés
-	if a.rateGate(w, norm(in.Phone)+"|"+itemsText) {
+	// védelem: dupla küldés, túl sok rendelés ugyanattól a vendégtől, letiltott vendég
+	g := keysOf(in.Phone, in.Email, clientKey(r), visitorKey(r))
+	if a.rateGate(w, r, norm(in.Phone)+"|"+itemsText, g) {
 		return
 	}
 
 	o := &Order{
-		Source: "web", Visitor: visitorKey(r), Name: in.Name, Phone: in.Phone, Email: in.Email, Mode: mode,
+		Source: "web", Visitor: g.visitor, Client: g.client, Name: in.Name, Phone: in.Phone, Email: in.Email, Mode: mode,
 		Items: itemsText, Note: in.Note, Payment: payment,
 		Token: randStr(22, "abcdefghjkmnpqrstuvwxyz23456789"),
 		Extra: map[string]string{"Fizetés módja": payment},
@@ -361,9 +363,25 @@ func (a *App) handlePublicOrder(w http.ResponseWriter, r *http.Request) {
 }
 
 // rateGate: dupla küldés és túl sok rendelés elleni védelem. true = a választ már megírta, ne folytasd.
-func (a *App) rateGate(w http.ResponseWriter, key string) bool {
+// Előbb a dupla küldést nézzük (az nem számít új rendelésnek), aztán a vendég korlátait (guard.go),
+// végül a végső biztosítékot: 10 percen belül összesen 40 rendelés.
+func (a *App) rateGate(w http.ResponseWriter, r *http.Request, key string, g guestKeys) bool {
 	rlMu.Lock()
 	now := time.Now()
+	if t, ok := rlRecent[key]; ok && now.Sub(t) < 3*time.Minute {
+		rlMu.Unlock()
+		if o := a.findByKey(key); o != nil {
+			writeJSON(w, 200, map[string]any{"ok": true, "id": o.ID, "token": o.Token})
+			return true
+		}
+		publicErr(w, 429, "Ezt a rendelést már megkaptuk.")
+		return true
+	}
+	rlMu.Unlock()
+	if !a.admit(w, "order", g) {
+		return true
+	}
+	rlMu.Lock()
 	keep := rlTimes[:0]
 	for _, t := range rlTimes {
 		if now.Sub(t) < 10*time.Minute {
@@ -380,7 +398,7 @@ func (a *App) rateGate(w http.ResponseWriter, key string) bool {
 		publicErr(w, 429, "Ezt a rendelést már megkaptuk.")
 		return true
 	}
-	if len(rlTimes) >= 30 {
+	if len(rlTimes) >= 40 {
 		rlMu.Unlock()
 		publicErr(w, 429, "Most nagyon sok rendelés érkezik – kérjük, hívj minket telefonon!")
 		return true
@@ -437,6 +455,7 @@ func (a *App) handlePublicStatus(w http.ResponseWriter, r *http.Request) {
 				"status_at": at, "created": o.Created, "mode": o.Mode,
 				"total": o.Total, "delivery_fee": o.DeliveryFee, "items": o.Items, "payment": o.Payment,
 				"quick": strings.HasPrefix(o.Items, quickPrefix),
+				"exact": o.Total > 0 && !o.TotalEst, // pl. a napi ajánlat fix ára: a vendég is láthatja
 			})
 			return
 		}

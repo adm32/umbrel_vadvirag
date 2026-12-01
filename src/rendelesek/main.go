@@ -127,7 +127,9 @@ func main() {
 	fmt.Println("==================================================")
 
 	app.startDash()
-	srv := &http.Server{Handler: app.routes(), ReadHeaderTimeout: 10 * time.Second}
+	// időkorlátok: lassan csöpögtetett kérésekkel se lehessen lekötni a programot
+	srv := &http.Server{Handler: app.routes(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: time.Minute,
+		IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 64 << 10}
 	// Újraindításkor a régi példány még pár pillanatig foglalhatja a portot.
 	var ln net.Listener
 	for i := 0; ; i++ {

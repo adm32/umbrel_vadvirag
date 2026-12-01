@@ -63,7 +63,15 @@ func (a *App) draft(o *Order) *MailDraft {
 		if o.ETA > 0 {
 			body += fmt.Sprintf("Várható elkészülési idő: kb. %d perc.\n", o.ETA)
 		}
-		body += "\n" + a.addressLine(o) + "\n\nAz Ön rendelése:\n" + o.Items + "\n\nKöszönjük, hogy minket választott!\n"
+		body += "\n" + a.addressLine(o) + "\n\nAz Ön rendelése:\n" + strings.TrimPrefix(o.Items, quickPrefix+"\n") + "\n"
+		if o.Total > 0 && !o.TotalEst { // pontos (kosár, napi ajánlat, vagy a személyzet megadta)
+			body += "\nVégösszeg: " + formatHUF(o.Total) + " Ft"
+			if o.Mode == modeDelivery && o.DeliveryFee < 0 {
+				body += " + szállítás"
+			}
+			body += "\n"
+		}
+		body += "\nKöszönjük, hogy minket választott!\n"
 	} else {
 		subj = fmt.Sprintf("%s – a rendelését sajnos nem tudjuk teljesíteni (#%d)", a.conf().EtteremNeve, o.ID)
 		body = fmt.Sprintf("Kedves %s!\n\nSajnáljuk, de a rendelését most nem tudjuk teljesíteni.\n", name)

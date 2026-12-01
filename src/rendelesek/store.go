@@ -50,11 +50,14 @@ type Order struct {
 	Payment      string            `json:"payment,omitempty"` // Készpénz | Kártya
 	Token        string            `json:"token,omitempty"`   // a vendég ezzel követi a rendelése állapotát
 	Visitor      string            `json:"visitor,omitempty"` // a weboldal sütijének hash-e (csak ha a vendég elfogadta) – az irányítópult ebből látja, honnan jött
+	Client       string            `json:"client,omitempty"`  // a vendég eszközének (IP) hash-e – a kéretlen rendelők letiltásához
 	// Ár részletei (lásd pricing.go): Total = Food + Pack + szállítás
-	Food        int  `json:"food,omitempty"`
-	Pack        int  `json:"pack,omitempty"`
-	TotalEst    bool `json:"total_est,omitempty"`    // a szövegből becsült ár
-	TotalManual bool `json:"total_manual,omitempty"` // a személyzet adta meg – nem számoljuk újra
+	Food        int      `json:"food,omitempty"`
+	Pack        int      `json:"pack,omitempty"`
+	TotalEst    bool     `json:"total_est,omitempty"`    // a szövegből becsült ár
+	TotalManual bool     `json:"total_manual,omitempty"` // a személyzet adta meg – nem számoljuk újra
+	Calc        []string `json:"calc,omitempty"`         // a számolás sorai (szövegből számolt árnál)
+	Unknown     []string `json:"unknown,omitempty"`      // amit nem tudtunk beárazni – a személyzetnek jelezzük
 	// Teszt / saját rendelés: a statisztikákból kimarad
 	Test        bool `json:"test,omitempty"`
 	TestAuto    bool `json:"test_auto,omitempty"`    // automatikusan jelölve (pl. „teszt” a névben)

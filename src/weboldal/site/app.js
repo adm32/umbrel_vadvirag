@@ -6,6 +6,8 @@ const $ = id => document.getElementById(id);
 // Az esemény célpontja elemként (szöveg csomópontnál a szülője; ablak/dokumentum esetén null)
 const tgt = e => { let t = e && e.target; if (t && t.nodeType === 3) t = t.parentNode; return t && t.nodeType === 1 ? t : null; };
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+// a /season.js a fejlécben már elindítja ezeket a kéréseket: az első betöltés azt használja
+const early = u => { const p = window.vvPre && vvPre[u]; if (p) { delete vvPre[u]; return p; } return fetch(u, { cache: 'no-store' }); };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const huf = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -47,7 +49,7 @@ function setLang(l, push) {
   $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
   if (push) { const path = lang === 'hu' ? '/' : '/' + lang; history.replaceState(null, '', path + location.hash); }
   renderStatus(); renderHours(); renderFacts(); setKind(kind);
-  if (M) { renderChips(); renderFood(); renderFees(); checkTown(); renderHeroBurger(); }
+  if (M) { renderChips(); renderFood(); renderFees(); checkTown(); }
   renderDrinks(); renderAlg(); renderOffers(); renderPz(); renderPre(); renderGw(); renderSeason();
 }
 $$('[data-lang]').forEach(b => b.addEventListener('click', () => { setLang(b.dataset.lang, true); closeDrawer(); hideLangHint(); track('ev', { n: 'lang', v: b.dataset.lang }); }));
@@ -76,18 +78,7 @@ function offerLang() {
 
 /* ---------------------------------------------------------------- fejléc, menü */
 const top = $('top');
-let lastY = scrollY, typing = false;
-const onScroll = () => {
-  const y = scrollY, down = y > lastY + 4, up = y < lastY - 4;
-  top.classList.toggle('scrolled', y > 40);
-  const dock = $('dock');
-  if (y < innerHeight * 0.7 || typing) dock.classList.remove('show');
-  else if (up) { dock.classList.add('show'); if (!dock._seen) { dock._seen = 1; setTimeout(() => dock.classList.add('seen'), 600); } }
-  else if (down) dock.classList.remove('show');
-  if (down || up) lastY = y;
-};
-document.addEventListener('focusin', e => { if (tgt(e)?.matches('input,textarea,select')) { typing = true; $('dock').classList.remove('show'); } });
-document.addEventListener('focusout', () => { typing = false; });
+const onScroll = () => top.classList.toggle('scrolled', scrollY > 40);
 addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
 const burger = $('burger'), drawer = $('drawer');
@@ -107,8 +98,9 @@ const spy = new IntersectionObserver(es => es.forEach(en => {
 ['ajanlat', 'etlap', 'rendezvenyek', 'kiszallitas', 'galeria', 'kapcsolat'].forEach(id => spy.observe($(id)));
 
 /* ---------------------------------------------------------------- nyitvatartás */
+const BUD = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Budapest', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 function budapestNow() {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Budapest', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  const p = Object.fromEntries(BUD.formatToParts(new Date()).map(x => [x.type, x.value]));
   const wd = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].indexOf(p.weekday);
   return { wd, min: (+p.hour) * 60 + (+p.minute) };
 }
@@ -151,7 +143,7 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const fmtDay = (iso, opts, loc) => cap(isoDay(iso).toLocaleDateString(loc || LOC(), opts));
 const quickHref = text => '/rendeles?leiras=' + encodeURIComponent(text);
 async function loadOffers() {
-  try { const r = await fetch('/api/ajanlat', { cache: 'no-store' }); if (!r.ok) throw 0; OFF = await r.json(); OFF._t = Date.now(); } catch (e) { OFF = {}; }
+  try { const r = await early('/api/ajanlat'); if (!r.ok) throw 0; OFF = await r.json(); OFF._t = Date.now(); } catch (e) { OFF = {}; }
   renderOffers();
 }
 let wkeMain = 0; // hétvégi ajánlat: melyik főételt választotta (ha több van)
@@ -187,7 +179,7 @@ $('offWeekend').addEventListener('click', e => { const b = e.target.closest('[da
 // A szabályt a rendeléskezelő ellenőrzi; itt csak bemutatjuk. A játék után a sorsolás napjáig a „lezárult” szöveg látszik.
 let GW = null;
 async function loadGw() {
-  try { const r = await fetch('/api/public/giveaway', { cache: 'no-store' }); if (!r.ok) throw 0; const d = await r.json(); GW = d.active ? d : null; } catch (e) { GW = null; }
+  try { const r = await early('/api/public/giveaway'); if (!r.ok) throw 0; const d = await r.json(); GW = d.active ? d : null; } catch (e) { GW = null; }
   renderGw();
 }
 function renderGw() {
@@ -293,8 +285,12 @@ function renderDisco() {
   el.innerHTML = `<div class="dc">
     <div class="dc-head"><img class="dc-logo" src="/img/disco/logo.webp" alt="${esc(L10(d.title))}" width="760" height="345" loading="lazy" decoding="async"><p class="dc-tag">${esc(L10(d.tagline))}</p></div>
     <div class="dc-grid${ps.length === 1 ? ' one' : ''}">${ps.map((p, i) => card(p, i)).join('')}
-      ${d.video ? `<figure class="dc-vid"><video controls playsinline preload="none" poster="${esc(d.video_poster || '')}" src="${esc(d.video)}"></video><figcaption>${esc(T('dcVideo'))}</figcaption></figure>` : ''}</div></div>`;
+      ${d.video ? `<figure class="dc-vid"><video controls playsinline preload="none" data-poster="${esc(d.video_poster || '')}" src="${esc(d.video)}"></video><figcaption>${esc(T('dcVideo'))}</figcaption></figure>` : ''}</div></div>`;
   requestAnimationFrame(() => { if (!el.classList.contains('in')) seenIO ? seenIO.observe(el) : el.classList.add('in'); });
+  // a videó előnézeti képe csak akkor töltődik le, ha a látogató a közelébe görget
+  const v = el.querySelector('video[data-poster]');
+  if (v && 'IntersectionObserver' in window) { const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { v.poster = v.dataset.poster; io.disconnect(); } }, { rootMargin: '600px 0px' }); io.observe(v); }
+  else if (v) v.poster = v.dataset.poster;
   if (location.hash === '#disco' && !renderDisco.done) { renderDisco.done = true; setTimeout(() => el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }), 250); }
 }
 $('disco').addEventListener('click', ev => {
@@ -321,10 +317,10 @@ $('heroMore').addEventListener('click', () => { $('heroMore').dataset.open = '1'
 (() => {
   const bar = $('mbar'), cta = document.querySelector('.hero-cta'), foot = document.querySelector('footer');
   if (!bar || !cta) return;
-  let ctaOut = false, footIn = false;
+  let ctaOut = false, footIn = false, typing = false;
   const phone = matchMedia('(max-width:760px)');
   const upd = () => {
-    const show = ctaOut && !footIn && $('consent').hidden && $('drawer').hidden && phone.matches;
+    const show = ctaOut && !footIn && !typing && $('consent').hidden && $('drawer').hidden && phone.matches;
     if (show) bar.hidden = false;
     bar.classList.toggle('show', show);
   };
@@ -332,6 +328,9 @@ $('heroMore').addEventListener('click', () => { $('heroMore').dataset.open = '1'
   if (foot) new IntersectionObserver(([e]) => { footIn = e.isIntersecting; upd(); }).observe(foot);
   [$('consent'), $('drawer')].forEach(el => el && new MutationObserver(upd).observe(el, { attributes: true, attributeFilter: ['hidden'] }));
   phone.addEventListener('change', upd);
+  // gépelés közben (nyitott billentyűzetnél) ne takarja a mezőket
+  document.addEventListener('focusin', e => { typing = !!tgt(e)?.matches('input,textarea,select'); upd(); });
+  document.addEventListener('focusout', () => { typing = false; upd(); });
   bar.addEventListener('click', e => { const a = tgt(e)?.closest('a'); if (a) track('ev', { n: a.classList.contains('mbar-call') ? 'bar_call' : 'bar_order' }); });
 })();
 addEventListener('hashchange', () => { if (location.hash === '#disco' && !$('disco').hidden) $('disco').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); });
@@ -386,7 +385,7 @@ addEventListener('hashchange', () => { evFromHash.done = false; evFromHash(); })
 // A kosárban a rendeléskezelő adja hozzá az ajándékot; itt csak bemutatjuk.
 let PZ = null;
 async function loadPz() {
-  try { const r = await fetch('/api/public/promo', { cache: 'no-store' }); if (!r.ok) throw 0; const d = await r.json(); PZ = d.active ? d : null; } catch (e) { PZ = null; }
+  try { const r = await early('/api/public/promo'); if (!r.ok) throw 0; const d = await r.json(); PZ = d.active ? d : null; } catch (e) { PZ = null; }
   renderPz();
 }
 function pzRange(p) {
@@ -413,7 +412,7 @@ function renderPz() {
 // ételeket, majd helyben (asztalfoglalás), elvitelre vagy kiszállítással kéri egy későbbi napra.
 let PRE = null, preQty = {}, preMode = 'helyben', prePay = 'Készpénz', preBuilt = false;
 async function loadPre() {
-  try { const r = await fetch('/api/public/preorder', { cache: 'no-store' }); if (!r.ok) throw 0; const d = await r.json(); PRE = d.open ? d : null; } catch (e) { PRE = null; }
+  try { const r = await early('/api/public/preorder'); if (!r.ok) throw 0; const d = await r.json(); PRE = d.open ? d : null; } catch (e) { PRE = null; }
   renderPre();
   preFromHash();
 }
@@ -659,7 +658,7 @@ $('offWeekend').addEventListener('click', e => { if (tgt(e)?.closest('a')) track
 async function loadMenu() {
   try {
     const [m, tr, dr] = await Promise.all([
-      fetch('/api/menu', { cache: 'no-store' }).then(r => { if (!r.ok) throw 0; return r.json(); }),
+      early('/api/menu').then(r => { if (!r.ok) throw 0; return r.json(); }),
       fetch('/data/menu-i18n.json').then(r => r.json()).catch(() => ({ sections:{}, items:{} })),
       fetch('/data/drinks.json').then(r => r.json()).catch(() => [])
     ]);
@@ -667,7 +666,7 @@ async function loadMenu() {
     M = m; TR = tr; DR = dr;
     $('kocsonya').hidden = !M.sections.some(s => s.id === 'kocsonya'); // csak ha a rendeléskezelőben be van kapcsolva (nem fogyott el)
   } catch (e) { $('food').innerHTML = `<p class="empty">${esc(T('menuError'))}</p>`; return; }
-  renderChips(); renderFood(); renderDrinks(); renderFees(); renderFacts(); renderStatus(); buildWheelFilters(); renderHeroBurger();
+  renderChips(); renderFood(); renderDrinks(); renderFees(); renderFacts(); renderStatus(); buildWheelFilters();
   if (location.hash === '#burgerek') setTimeout(openBurgers, 300);
   const opts = [...M.fees].sort((a, b) => a.name.localeCompare(b.name, 'hu')).map(f => `<option value="${esc(f.name)}">`).join(''); $('towns').innerHTML = opts;
 }
@@ -725,20 +724,12 @@ function pager(list, cur, nameOf, prefix) {
   const i = list.findIndex(x => x.id === cur), nx = list[i + 1], pv = list[i - 1];
   return `<div class="pager">${pv ? `<button class="btn btn-ghost" data-go="${prefix}${pv.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>${esc(nameOf(pv))}</button>` : '<span></span>'}${nx ? `<button class="btn btn-ghost" data-go="${prefix}${nx.id}">${esc(nameOf(nx))}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>` : ''}</div>`;
 }
-// Új burgerek kiemelése: amíg a burgerek között van „új” címkés étel, a főoldalon kiemelés,
+// Új burgerek kiemelése: amíg a burgerek között van „új” címkés étel,
 // az étlapon a Burgerek fül „Új” jelet és egy fotós szalagot kap. A címkék levételével magától eltűnik.
 const hasNew = s => s.items.some(it => it.badge);
 const minPrice = s => Math.min(...s.items.flatMap(it => variants(it).map(v => v.price)));
 function newBanner(s) {
   return `<div class="nb-ban"><img src="/img/burger-uj.webp" alt="" width="320" height="239" loading="lazy" decoding="async"><div class="tx"><span class="k">${esc(T('nbKick'))}</span><b>${esc(T('nbTitle'))}</b><ul><li>${esc(T('nbBeef'))}</li><li>${esc(T('nbPork'))}</li><li>${esc(T('nbOnly'))}</li></ul><span class="fr">${esc(T('nbFrom', { p: huf(minPrice(s)) }))}</span></div></div>`;
-}
-function renderHeroBurger() {
-  const el = $('heroBg'), s = M && M.sections.find(x => x.id === 'burger-boxok');
-  // A főoldalon már nem hirdetjük az új burgereket (az étlapon továbbra is „Új” jelzéssel látszanak)
-  el.hidden = true; return;
-  if (!s || !hasNew(s)) { el.hidden = true; return; }
-  el.innerHTML = `<span class="gi gi-img"><img src="/img/burger-uj-xs.webp" alt="" width="64" height="48"></span><span><b>${esc(T('nbHero'))}</b><small>${esc(T('nbHeroSub', { p: huf(minPrice(s)) }))}</small></span><span class="go">${esc(T('nbGo'))} ›</span>`;
-  el.hidden = false;
 }
 function openBurgers() {
   if (!M || !M.sections.some(x => x.id === 'burger-boxok')) return;
@@ -747,7 +738,6 @@ function openBurgers() {
   const t = $('etlap').querySelector('.chips-bar') || $('etlap'), y = t.getBoundingClientRect().top + scrollY - top.offsetHeight;
   scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
 }
-$('heroBg').addEventListener('click', e => { e.preventDefault(); track('ev', { n: 'burger_hero' }); openBurgers(); });
 addEventListener('hashchange', () => { if (location.hash === '#burgerek') openBurgers(); });
 function renderFood() {
   if (!M) return;
@@ -1269,7 +1259,7 @@ $$('.unveil').forEach((el, i) => el.style.setProperty('--i', i % 6));
 // kosárba: a gomb „átrepül” a rendelés gombhoz, aztán megyünk a rendelési oldalra
 function flyToCart(from) {
   if (reduced || !from.animate) return 0;
-  const target = [document.querySelector('.dock.show .btn-red'), document.querySelector('.btn-order')].find(e => e && e.getBoundingClientRect().width);
+  const target = [document.querySelector('.mbar.show .btn-red'), document.querySelector('.btn-order')].find(e => e && e.getBoundingClientRect().width);
   const a = from.getBoundingClientRect(), b = target ? target.getBoundingClientRect() : { left: innerWidth / 2 - 15, top: innerHeight - 46, width: 30, height: 30 };
   const sx = a.left + a.width / 2 - 15, sy = a.top + a.height / 2 - 15, ex = b.left + b.width / 2 - 15, ey = b.top + b.height / 2 - 15, peak = Math.min(sy, ey) - 90, D = 420;
   // ív: az x egyenletesen halad, az y előbb emelkedik, aztán esik – így valódi görbe, nem két egyenes.

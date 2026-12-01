@@ -141,11 +141,15 @@ func seasonChanges(now time.Time, n int) []seasonChange {
 
 // GET /season.js – minden oldalbetöltéskor: beállítja a <html data-season> értékét, mielőtt az oldal
 // megjelenik. Előnézet: ?tema=osz|tel|karacsony|karacsony2|szilveszter|alap
+// Az „intro” osztállyal a nyitó rész rejtve indul, és az app.js úsztatja be; lassú kapcsolatnál
+// (0,6 mp után) azonnal látszik, így nem villan fel, majd tűnik el újra.
+// A friss adatok (ajánlatok, étlap, akciók) letöltését is már itt elindítja, így mire az app.js
+// lefut, többnyire megérkeznek, és a nyitó rész kiemelései nem tolják le utólag a tartalmat.
 func handleSeasonJS(w http.ResponseWriter, r *http.Request) {
 	s, _, _ := currentSeason(time.Now())
 	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache, max-age=0")
-	fmt.Fprintf(w, `(function(){var s=%q,k={alap:"base",tavasz:"base",nyar:"base",osz:"autumn",tel:"winter",karacsony:"christmas",karacsony2:"christmas2",szilveszter:"newyear",ujev:"newyear",base:"base",autumn:"autumn",winter:"winter",christmas:"christmas",christmas2:"christmas2",newyear:"newyear"},m=/[?&]tema=([a-z0-9]+)/.exec(location.search);if(m&&k[m[1]])s=k[m[1]];document.documentElement.setAttribute("data-season",s)})();`, s)
+	fmt.Fprintf(w, `(function(){var s=%q,k={alap:"base",tavasz:"base",nyar:"base",osz:"autumn",tel:"winter",karacsony:"christmas",karacsony2:"christmas2",szilveszter:"newyear",ujev:"newyear",base:"base",autumn:"autumn",winter:"winter",christmas:"christmas",christmas2:"christmas2",newyear:"newyear"},m=/[?&]tema=([a-z0-9]+)/.exec(location.search);if(m&&k[m[1]])s=k[m[1]];var d=document.documentElement;d.setAttribute("data-season",s);d.classList.add("intro");setTimeout(function(){d.classList.add("ready")},Math.max(0,600-performance.now()));var p=window.vvPre={};if(window.fetch)["/api/ajanlat","/api/menu","/api/public/promo","/api/public/preorder","/api/public/giveaway"].forEach(function(u){p[u]=fetch(u,{cache:"no-store"})})})();`, s)
 }
 
 // ---------------------------------------------------------------- irányítópult (belső port)

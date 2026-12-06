@@ -169,6 +169,27 @@ func TestMenuOff(t *testing.T) {
 	if menuIdx["kocsonya-hazi-kocsonya"] == nil {
 		t.Error("a régi rendelések árához meg kell maradnia")
 	}
+	// 2026. dec.: levett ételek (brokkolis ételek, Zalai zöldarany, kemencés csirkecomb)
+	gone := []string{"levese-brokkolikremleves-krutonnal", "szarny-csirkemell-brokkolival-sajttal-csoben-sut",
+		"szarny-kemences-csirkecombfile-parasztos-raguval", "teszta-tejszines-brokkolis-csirkemellcsikok-spag", "szoszo-zalai-zoldarany"}
+	for _, id := range gone {
+		if !menuOff[id] || menuIdx[id] == nil {
+			t.Error("levett étel:", id)
+		}
+		for _, s := range publicMenu {
+			for _, it := range s.Items {
+				if it.ID == id {
+					t.Error("levett étel a vendég étlapján:", id)
+				}
+			}
+		}
+	}
+	if menuOff["pizzak-pizza-vadvirag"] {
+		t.Error("a Vadvirág pizza maradt")
+	}
+	if food, _, _, found := priceText("1x Brokkolikrémleves krutonnal"); !found || food != 1650 {
+		t.Errorf("a régi rendelés ára megmarad: %d", food)
+	}
 }
 
 func TestPreorder(t *testing.T) {

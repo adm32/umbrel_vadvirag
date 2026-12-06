@@ -509,7 +509,8 @@
      "desc": "",
      "alg": "1, 7, 9",
      "price": 1650,
-     "id": "levese-brokkolikremleves-krutonnal"
+     "id": "levese-brokkolikremleves-krutonnal",
+     "off": true
     },
     {
      "name": "Gulyásleves csipetkével",
@@ -588,14 +589,16 @@
      "desc": "",
      "alg": "1, 7",
      "price": 3490,
-     "id": "szarny-csirkemell-brokkolival-sajttal-csoben-sut"
+     "id": "szarny-csirkemell-brokkolival-sajttal-csoben-sut",
+     "off": true
     },
     {
      "name": "Kemencés csirkecombfilé, parasztos raguval",
      "desc": "szalonnás-hagymás",
      "alg": "",
      "price": 3690,
-     "id": "szarny-kemences-csirkecombfile-parasztos-raguval"
+     "id": "szarny-kemences-csirkecombfile-parasztos-raguval",
+     "off": true
     },
     {
      "name": "Rántott vagy grillezett csirkemellfilé",
@@ -763,7 +766,8 @@
      "desc": "",
      "alg": "1, 7",
      "price": 3990,
-     "id": "teszta-tejszines-brokkolis-csirkemellcsikok-spag"
+     "id": "teszta-tejszines-brokkolis-csirkemellcsikok-spag",
+     "off": true
     },
     {
      "name": "Bolognai spagetti",
@@ -1071,7 +1075,8 @@
      "desc": "tökmagolajos, majonézes tartármártás",
      "alg": "3, 10",
      "price": 400,
-     "id": "szoszo-zalai-zoldarany"
+     "id": "szoszo-zalai-zoldarany",
+     "off": true
     },
     {
      "name": "Marinara szósz",

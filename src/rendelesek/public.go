@@ -38,6 +38,7 @@ type MenuItem struct {
 	Pack     int           `json:"pack"`            // csomagolás díja darabonként (a szerver tölti ki)
 	Role     string        `json:"role,omitempty"`  // "main": köretre szoruló főétel, "side": köret (közös doboz)
 	Badge    string        `json:"badge,omitempty"` // "new" = új étel, "recipe" = új recept (a weboldal címkét tesz mellé)
+	Off      bool          `json:"off,omitempty"`   // levett étel: nem látszik és nem rendelhető, de az ára megmarad a régi rendelésekhez
 }
 
 type MenuSection struct {
@@ -50,7 +51,7 @@ type MenuSection struct {
 
 var (
 	menuSections []MenuSection // a teljes étlap (az árbecslés ezt használja)
-	publicMenu   []MenuSection // amit a vendég lát: a kikapcsolt részek nélkül
+	publicMenu   []MenuSection // amit a vendég lát: a kikapcsolt részek és levett ételek nélkül
 	menuIdx      = map[string]*MenuItem{}
 	menuOff      = map[string]bool{} // a kikapcsolt részek ételei
 )
@@ -72,12 +73,22 @@ func init() {
 				it.Variants[vi].Pack = packFor(menuSections[si].ID, it, it.Variants[vi].Label)
 			}
 			menuIdx[it.ID] = it
-			if menuSections[si].Off {
+			if menuSections[si].Off || it.Off {
 				menuOff[it.ID] = true
 			}
 		}
-		if !menuSections[si].Off {
-			publicMenu = append(publicMenu, menuSections[si])
+		if menuSections[si].Off {
+			continue
+		}
+		s := menuSections[si]
+		s.Items = nil
+		for _, it := range menuSections[si].Items {
+			if !it.Off {
+				s.Items = append(s.Items, it)
+			}
+		}
+		if len(s.Items) > 0 {
+			publicMenu = append(publicMenu, s)
 		}
 	}
 }

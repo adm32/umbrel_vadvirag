@@ -68,6 +68,14 @@ func (a *App) startDash() {
 	started := time.Now()
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /dash/advent", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, a.adventDash()) })
+	mux.HandleFunc("GET /dash/advent/preview", func(w http.ResponseWriter, r *http.Request) {
+		if advent == nil {
+			writeJSON(w, 404, map[string]string{"error": "nincs adventi naptár"})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"token": newPreviewToken(), "from": advent.ShowFrom, "first": advent.Days[0].Date,
+			"last": advent.Days[len(advent.Days)-1].Date})
+	})
 	mux.HandleFunc("GET /dash/info", func(w http.ResponseWriter, r *http.Request) {
 		c := a.conf()
 		a.st.mu.Lock()

@@ -36,7 +36,7 @@ var siteRoot embed.FS
 //go:embed menu-fallback.json
 var fallbackMenu []byte
 
-const version = "3.8.0"
+const version = "3.9.0"
 
 var (
 	site    fs.FS
@@ -183,6 +183,15 @@ func serveStatic(w http.ResponseWriter, r *http.Request) {
 	if langPages[p] || langPages[strings.TrimSuffix(p, "/")] {
 		// a Chrome/Edge/Samsung böngészők ezután megmondják a telefon pontos típusát és a rendszer verzióját
 		w.Header().Set("Accept-CH", "Sec-CH-UA-Model, Sec-CH-UA-Platform-Version")
+		if r.URL.Query().Get("elonezet") != "" {
+			// az Irányítópult előnézete: beágyazható, nem kerül keresőbe és gyorsítótárba
+			h := w.Header()
+			h.Del("X-Frame-Options")
+			h.Set("Content-Security-Policy", strings.Replace(h.Get("Content-Security-Policy"), "frame-ancestors 'self'", "frame-ancestors *", 1))
+			h.Set("X-Robots-Tag", "noindex")
+			sendFile(w, r, "index.html", "no-store")
+			return
+		}
 		sendFile(w, r, "index.html", "no-cache")
 		return
 	}

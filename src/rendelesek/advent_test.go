@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -413,5 +414,43 @@ func TestAdventPracticeAndSummary(t *testing.T) {
 	b, _ := json.Marshal(a.adventDash())
 	if strings.Contains(string(b), "444 000") || strings.Contains(string(b), "Kiss") {
 		t.Errorf("személyes adat az Irányítópultnak: %s", b)
+	}
+}
+
+// Előnézet: csak érvényes kulccsal látszik a jövő, és semmi nem mentődik.
+func TestAdventPreview(t *testing.T) {
+	a := adventApp(t, "2026-12-07 10:00")
+	get := func(q string) map[string]any {
+		r := httptest.NewRequest("GET", "/api/public/advent"+q, nil)
+		w := httptest.NewRecorder()
+		a.handlePublicAdvent(w, r)
+		var out map[string]any
+		json.Unmarshal(w.Body.Bytes(), &out)
+		return out
+	}
+	if out := get("?elonezet=NEMJOKULCS12345&nap=2026-12-18"); out["active"] != false {
+		t.Fatalf("rossz kulccsal: %v", out)
+	}
+	tok := newPreviewToken()
+	out := get("?elonezet=" + tok + "&nap=2026-12-16")
+	if out["active"] != true || out["today"] != "2026-12-16" || out["preview"] == nil {
+		t.Fatalf("előnézet: %v", out)
+	}
+	for _, d := range out["days"].([]any) {
+		m := d.(map[string]any)
+		if (m["date"].(string) <= "2026-12-16") != (m["gift"] != nil) {
+			t.Errorf("a %s ajándéka: %v", m["date"], m["gift"])
+		}
+	}
+	r := httptest.NewRequest("POST", "/api/public/advent/open?elonezet="+tok+"&nap=2026-12-16", strings.NewReader(`{"name":"Teszt","phone":"06301234567","email":"t@example.com"}`))
+	w := httptest.NewRecorder()
+	a.handlePublicAdventOpen(w, r)
+	var op map[string]any
+	json.Unmarshal(w.Body.Bytes(), &op)
+	if w.Code != 200 || op["code"] == nil || len(op["opened"].([]any)) != 3 || !codeShapeRe.MatchString(op["code"].(string)) {
+		t.Errorf("előnézeti nyitás: %d %v", w.Code, op)
+	}
+	if _, err := os.Stat(a.adventPath()); err == nil {
+		t.Error("az előnézet nem menthet")
 	}
 }

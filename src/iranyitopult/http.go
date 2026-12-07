@@ -15,6 +15,23 @@ import (
 
 // ---------------------------------------------------------------- HTTP
 
+// GET /api/advent-preview – rövid életű kulcs a Rendelésektől, és vele a weboldal címe: így a tulajdonos
+// a naptár indulása előtt is bármelyik napot megnézheti (a vendégek a jövőbeli ajándékokat nem látják).
+func handleAdventPreview(w http.ResponseWriter, r *http.Request) {
+	var p struct {
+		Token string `json:"token"`
+		From  string `json:"from"`
+		First string `json:"first"`
+		Last  string `json:"last"`
+	}
+	if _, err := getJSON(ordersDash, "/dash/advent/preview", &p); err != nil || p.Token == "" {
+		writeJSON(w, 502, map[string]string{"error": "A Rendelések app nem érhető el, vagy még a régi verzió fut."})
+		return
+	}
+	base := env("SITE_URL", getSettings().PublicURL)
+	writeJSON(w, 200, map[string]string{"url": strings.TrimRight(base, "/") + "/?elonezet=" + p.Token, "from": p.From, "first": p.First, "last": p.Last})
+}
+
 func writeJSON(w http.ResponseWriter, code int, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
@@ -66,7 +83,7 @@ func handleOverview(w http.ResponseWriter, r *http.Request) {
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	set := func(k string, v any) { mu.Lock(); out[k] = v; mu.Unlock() }
-	wg.Add(6)
+	wg.Add(7)
 	go func() {
 		defer wg.Done()
 		var st json.RawMessage
@@ -100,6 +117,13 @@ func handleOverview(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 	go func() { defer wg.Done(); set("dish_names", dishNames()) }()
+	go func() {
+		defer wg.Done()
+		var adv json.RawMessage
+		if _, err := getJSON(ordersDash, "/dash/advent", &adv); err == nil {
+			set("advent", adv)
+		}
+	}()
 	go func() {
 		defer wg.Done()
 		var p json.RawMessage

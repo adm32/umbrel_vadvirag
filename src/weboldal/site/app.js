@@ -18,7 +18,9 @@ const LANGS = ['hu', 'en', 'de'];
 
 let lang = 'hu', M = null, TR = { sections:{}, items:{} }, DR = [], tab = 'food', kind = 'asztal';
 /* látogatottság: sütik nélkül, csak névtelen jelzések a saját szerverünknek */
-const track = (t, o = {}) => { try {
+// az Irányítópult előnézete (?elonezet=…): nem számít látogatásnak, nem kér sütit, nem ment semmit
+const PREVIEW = /[?&]elonezet=[A-Z0-9]{10,40}(&|$)/.test(location.search);
+const track = (t, o = {}) => { if (PREVIEW) return; try {
   const body = JSON.stringify(Object.assign({ t, p: location.pathname, l: lang, s: window.vvSec || '', d: window.vvScroll || 0 }, o));
   if (navigator.sendBeacon) navigator.sendBeacon('/api/t', new Blob([body], { type: 'application/json' }));
   else fetch('/api/t', { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'application/json' } });
@@ -62,7 +64,7 @@ const LH = {
 };
 function hideLangHint() { const h = document.getElementById('langHint'); if (h) h.remove(); try { sessionStorage.setItem('vvLangHint', '1'); } catch (e) {} }
 function offerLang() {
-  if (lang !== 'hu') return;
+  if (lang !== 'hu' || PREVIEW) return;
   try { if (sessionStorage.getItem('vvLangHint')) return; } catch (e) {}
   const prefs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || '']).map(x => String(x).slice(0, 2).toLowerCase());
   if (prefs.includes('hu')) return; // magyar böngészőnek nem kell
@@ -300,16 +302,18 @@ $('disco').addEventListener('click', ev => {
 $('heroDc').addEventListener('click', () => track('ev', { n: 'disco_hero' }));
 // ---- Adventi naptár: naponta egy ajtó. Az ajándék a telefonszámhoz tartozik: online rendelésnél
 // magától bekerül, az étteremben a kódot (QR) kell megmutatni. A jövőbeli ajtók tartalmát a szerver se küldi el.
-const ADV = { d: null, me: null, st: null, sel: '', form: false, busy: false, err: '', msg: '', anim: '', kod: '' };
+const ADV = { d: null, me: null, st: null, sel: '', form: false, busy: false, err: '', msg: '', anim: '', kod: '', pv: null };
+if (PREVIEW) { const q = new URLSearchParams(location.search); ADV.pv = { t: q.get('elonezet'), nap: q.get('nap') || '' }; }
+const advQ = () => ADV.pv ? `?elonezet=${encodeURIComponent(ADV.pv.t)}&nap=${encodeURIComponent(ADV.pv.nap)}` : '';
 let advDevMem = '';
-const advMe = () => { try { const m = JSON.parse(store.get('vvAdvMe') || 'null'); return m && m.phone ? m : null; } catch (e) { return null; } };
+const advMe = () => { if (ADV.pv) return ADV.pvMe || null; try { const m = JSON.parse(store.get('vvAdvMe') || 'null'); return m && m.phone ? m : null; } catch (e) { return null; } };
 const advDev = () => {
   let d = store.get('vvAdvDev') || advDevMem;
-  if (!/^[a-z0-9]{16,40}$/.test(d)) { d = [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(36).padStart(2, '0')).join(''); store.set('vvAdvDev', d); }
+  if (!/^[a-z0-9]{16,40}$/.test(d)) { d = [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(36).padStart(2, '0')).join(''); if (!ADV.pv) store.set('vvAdvDev', d); }
   return (advDevMem = d);
 };
 const advPost = async (u, body) => {
-  try { const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  try { const r = await fetch(u + advQ(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     let j = {}; try { j = await r.json(); } catch (e) {} return { ok: r.ok, status: r.status, j };
   } catch (e) { return { ok: false, status: 0, j: {} }; }
 };
@@ -322,11 +326,13 @@ function advRange() {
 async function loadAdv() {
   const k = new URLSearchParams(location.search).get('kod');
   if (k && /^[A-Za-z0-9-]{4,16}$/.test(k)) ADV.kod = k.toUpperCase();
-  try { const r = await fetch('/api/public/advent', { cache: 'no-store' }); const d = r.ok ? await r.json() : null; ADV.d = d && d.active && (d.days || []).length ? d : null; } catch (e) { ADV.d = null; }
+  try { const r = await fetch('/api/public/advent' + advQ(), { cache: 'no-store' }); const d = r.ok ? await r.json() : null; ADV.d = d && d.active && (d.days || []).length ? d : null; } catch (e) { ADV.d = null; }
+  if (ADV.pv && ADV.d && ADV.d.preview) { ADV.pv.nap = ADV.d.today; ADV.pv.from = ADV.d.preview.from; ADV.pv.to = ADV.d.preview.to; }
+  else if (ADV.pv) ADV.pv = null; // lejárt kulcs: a rendes oldal látszik
   ADV.me = advMe();
   if (ADV.d && ADV.me) await advState();
   renderAdv();
-  if (ADV.d && (location.hash === '#advent' || ADV.kod)) setTimeout(() => $('advent').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }), 250);
+  if (ADV.d && (location.hash === '#advent' || ADV.kod || ADV.pv)) setTimeout(() => $('advent').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }), 250);
 }
 async function advState() {
   const { ok, j } = await advPost('/api/public/advent/me', { phone: ADV.me.phone, device: advDev() });
@@ -413,7 +419,10 @@ function renderAdv() {
   hp.dataset.when = today;
   hp.innerHTML = `<span class="gi">${EV_ICON.gift}</span><span><b>${esc(T('advTag'))}</b><small>${esc(today < first ? T('advHeroSoon', { range: advRange() }) : !td ? T('advOver') : opened.has(today) ? T('advHeroDone') : td.draw ? T('advHeroDraw') : T('advHeroSub', { gift: L10(td.gift) }))}</small></span><span class="go">›</span>`;
   const sd = advSel(), tapHint = [...opened].some(x => x !== sd) && !ADV.form, drawCard = opened.has(sd) && advDayOf(sd)?.draw;
-  el.innerHTML = `<div class="adv-head"><span class="off-tag">${esc(T('advTag'))} · ${esc(advRange())}</span><h3>${esc(T('advTitle'))}</h3><p>${esc(T('advSub'))}</p></div>
+  const pvBar = ADV.pv ? `<div class="adv-pv" role="group" aria-label="Előnézet"><button type="button" data-pv="-1"${ADV.pv.nap <= ADV.pv.from ? ' disabled' : ''} aria-label="Előző nap">‹</button>
+    <div><b>Előnézet: ${esc(advFmt(ADV.pv.nap))}</b><small>${esc(today < first ? 'A naptár már látszik, de az első ajtó még zárva.' : today > d.days[d.days.length - 1].date ? 'A naptár utáni nap.' : 'Így látja a vendég ezen a napon.')} Csak te látod, semmi nem mentődik.</small></div>
+    <button type="button" data-pv="1"${ADV.pv.nap >= ADV.pv.to ? ' disabled' : ''} aria-label="Következő nap">›</button></div>` : '';
+  el.innerHTML = `${pvBar}<div class="adv-head"><span class="off-tag">${esc(T('advTag'))} · ${esc(advRange())}</span><h3>${esc(T('advTitle'))}</h3><p>${esc(T('advSub'))}</p></div>
     ${ADV.kod ? `<div class="adv-card adv-kod"><p class="adv-k">${esc(T('advKodTitle'))}</p>${advCodeBox(ADV.kod)}<p class="adv-cond">${esc(T('advKodTx'))}</p><p class="adv-staff">Dolgozóknak: Vadvirág Rendelések › Advent – írd be vagy olvasd be a kódot.</p></div>` : ''}
     <div class="adv-doors" role="group" aria-label="${esc(T('advTag'))}">${d.days.map((x, i) => advDoor(x, i, today, opened)).join('')}</div>
     <p class="adv-msg" aria-live="polite">${esc(ADV.msg && ADV.msg !== 'resent' ? ADV.msg : tapHint ? T('advTapHint') : '')}</p>
@@ -437,7 +446,7 @@ async function advOpen() {
     if (status === 400 && /név|telefon|e-mail/i.test(j.error || '')) ADV.form = true;
     renderAdv(); return;
   }
-  store.set('vvAdvMe', JSON.stringify(ADV.me));
+  if (ADV.pv) ADV.pvMe = ADV.me; else store.set('vvAdvMe', JSON.stringify(ADV.me));
   ADV.st = { opened: j.opened || [], codes: j.codes || [], email: j.email || '', in_draw: !!j.in_draw };
   ADV.form = false; ADV.sel = j.day; ADV.anim = reduced ? '' : j.day; ADV.msg = '';
   renderAdv(); track('ev', { n: 'adv_open' });
@@ -454,6 +463,13 @@ $('advent').addEventListener('submit', e => {
 });
 $('advent').addEventListener('click', async e => {
   const t = tgt(e); if (!t) return;
+  const pvb = t.closest('[data-pv]');
+  if (pvb && ADV.pv) {
+    const dt = isoDay(ADV.pv.nap); dt.setDate(dt.getDate() + +pvb.dataset.pv);
+    ADV.pv.nap = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    ADV.st = null; ADV.sel = ''; ADV.msg = ''; ADV.err = ''; ADV.form = false;
+    return loadAdv();
+  }
   const door = t.closest('.adv-door'), act = t.closest('[data-adv]');
   if (door) {
     const day = door.dataset.day, today = ADV.d.today, x = advDayOf(day);
@@ -469,7 +485,7 @@ $('advent').addEventListener('click', async e => {
   if (!act) return;
   const a = act.dataset.adv;
   if (a === 'open') advOpen();
-  else if (a === 'other') { ADV.form = true; ADV.st = null; ADV.me = null; ADV.sel = ''; ADV.msg = ''; ADV.err = ''; store.set('vvAdvMe', ''); renderAdv(); advFocusForm(); }
+  else if (a === 'other') { ADV.form = true; ADV.st = null; ADV.me = null; ADV.pvMe = null; ADV.sel = ''; ADV.msg = ''; ADV.err = ''; if (!ADV.pv) store.set('vvAdvMe', ''); renderAdv(); advFocusForm(); }
   else if (a === 'order') track('ev', { n: 'adv_order' });
   else if (a === 'resend') {
     act.disabled = true;
@@ -1484,7 +1500,7 @@ $('ckNo').addEventListener('click', () => setConsent(false));
 $$('#ckInfo [data-ck]').forEach(b => b.addEventListener('click', () => setConsent(b.dataset.ck === '1')));
 $('ckMore').addEventListener('click', () => openModal($('ckInfo')));
 $('cookieSettings').addEventListener('click', () => openModal($('ckInfo')));
-if (!getCookie('vv_consent')) setTimeout(showConsent, 1200);   // a nyitó animáció után
+if (!getCookie('vv_consent') && !PREVIEW) setTimeout(showConsent, 1200);   // a nyitó animáció után
 
 /* ---------------------------------------------------------------- indulás */
 $('year').textContent = new Date().getFullYear();

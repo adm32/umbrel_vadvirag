@@ -485,7 +485,10 @@ func (a *App) adventMarkUsed(codes []string, orderID int) {
 func (a *App) handlePublicAdvent(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-cache")
 	c, now := advent, adventNow()
-	if !c.shown(now) {
+	pv, isPv := previewDay(r)
+	if isPv {
+		now = bpTime(pv).Add(12 * time.Hour)
+	} else if !c.shown(now) {
 		writeJSON(w, 200, map[string]any{"active": false})
 		return
 	}
@@ -504,9 +507,133 @@ func (a *App) handlePublicAdvent(w http.ResponseWriter, r *http.Request) {
 		}
 		days = append(days, p)
 	}
-	writeJSON(w, 200, map[string]any{"active": true, "id": c.ID, "today": today, "days": days, "draw_min": c.DrawMin,
+	out := map[string]any{"active": true, "id": c.ID, "today": today, "days": days, "draw_min": c.DrawMin,
 		"draw_close": c.DrawClose, "draw_closed": !now.Before(bpTime(c.DrawClose)), "valid_days": c.ValidDays, "prize": c.Prize,
-		"prize_until": c.PrizeUntil, "choices": adventChoices("szoszok-es-martogatosok")})
+		"prize_until": c.PrizeUntil, "choices": adventChoices("szoszok-es-martogatosok")}
+	if isPv {
+		out["preview"] = map[string]string{"from": c.ShowFrom, "to": bpDay(bpTime(c.Days[len(c.Days)-1].Date).AddDate(0, 0, 1))}
+	}
+	writeJSON(w, 200, out)
+}
+
+// ---------------------------------------------------------------- előnézet a tulajdonosnak
+//
+// Az Irányítópult a belső porton kér egy rövid életű kulcsot (GET /dash/advent/preview), és azzal nyitja meg
+// a weboldalt: /?elonezet=KULCS&nap=2026-12-15. A nyilvános végpontok ekkor úgy válaszolnak, mintha az a nap
+// lenne, de semmit nem mentenek és nem küldenek el. Kulcs nélkül a jövőbeli ajándékok továbbra is titkok.
+
+var (
+	pvMu     sync.Mutex
+	pvTokens = map[string]time.Time{}
+)
+
+func newPreviewToken() string {
+	pvMu.Lock()
+	defer pvMu.Unlock()
+	now := time.Now()
+	for k, t := range pvTokens {
+		if now.After(t) {
+			delete(pvTokens, k)
+		}
+	}
+	t := randStr(24, codeChars)
+	pvTokens[t] = now.Add(3 * time.Hour)
+	return t
+}
+
+// previewDay: érvényes előnézeti kulcs esetén a megnézett nap (a megjelenéstől a naptár utáni napig).
+func previewDay(r *http.Request) (string, bool) {
+	q := r.URL.Query()
+	t := q.Get("elonezet")
+	if t == "" || advent == nil {
+		return "", false
+	}
+	pvMu.Lock()
+	exp, ok := pvTokens[t]
+	pvMu.Unlock()
+	if !ok || time.Now().After(exp) {
+		return "", false
+	}
+	c := advent
+	day, last := q.Get("nap"), bpDay(bpTime(c.Days[len(c.Days)-1].Date).AddDate(0, 0, 1))
+	if _, err := time.Parse("2006-01-02", day); err != nil || day < c.ShowFrom || day > last {
+		day = c.Days[0].Date
+	}
+	return day, true
+}
+
+// previewCode: napról napra ugyanaz a mintakód (érvényes alakú, így a QR-kép is elkészül).
+func previewCode(day string) string {
+	h := uint32(2166136261)
+	for _, b := range []byte(day) {
+		h = (h ^ uint32(b)) * 16777619
+	}
+	out := []byte("ADV-")
+	for i := 0; i < 5; i++ {
+		out = append(out, codeChars[h%uint32(len(codeChars))])
+		h /= uint32(len(codeChars))
+		h ^= h << 7
+	}
+	return string(out)
+}
+
+// previewState: mintha a vendég eddig minden nap kinyitotta volna az ajtót (a mait csak withToday esetén).
+func previewState(day string, withToday bool, email string) map[string]any {
+	c := advent
+	now := bpTime(day).Add(12 * time.Hour)
+	opened := []string{}
+	codes := []map[string]any{}
+	for _, d := range c.Days {
+		if d.Date > day || (d.Date == day && !withToday) {
+			continue
+		}
+		opened = append(opened, d.Date)
+		if d.Draw {
+			continue
+		}
+		until := dayEnd(d.Date).AddDate(0, 0, c.ValidDays-1)
+		st := "valid"
+		if !now.Before(until) {
+			st = "expired"
+		}
+		codes = append(codes, map[string]any{"day": d.Date, "code": previewCode(d.Date), "until": bpDay(until.Add(-time.Second)), "state": st, "mine": true})
+	}
+	if email == "" {
+		email = "pelda@example.com"
+	}
+	return map[string]any{"opened": opened, "codes": codes, "email": maskEmail(email), "in_draw": len(opened) >= c.DrawMin, "preview": true}
+}
+
+// handlePreview: az előnézeti kérésekre adott válasz (nyitás, állapot, újraküldés, kosár) – mentés nélkül.
+func (a *App) handlePreview(w http.ResponseWriter, r *http.Request, kind string) bool {
+	day, ok := previewDay(r)
+	if !ok {
+		return false
+	}
+	var in adventReq
+	readJSON(r, &in, 8<<10)
+	switch kind {
+	case "open":
+		d := advent.day(day)
+		if d == nil {
+			writeJSON(w, 400, map[string]string{"error": "Ezen a napon nincs ajtó."})
+			return true
+		}
+		out := previewState(day, true, in.Email)
+		out["ok"], out["day"], out["draw"], out["gift"], out["cond"] = true, day, d.Draw, d.Gift, d.Cond
+		if !d.Draw {
+			out["code"] = previewCode(day)
+			out["until"] = bpDay(dayEnd(day).AddDate(0, 0, advent.ValidDays-1).Add(-time.Second))
+		}
+		writeJSON(w, 200, out)
+	case "me":
+		writeJSON(w, 200, previewState(day, false, in.Email))
+	case "resend":
+		writeJSON(w, 200, map[string]any{"ok": true, "email": maskEmail("pelda@example.com")})
+	default:
+		writeJSON(w, 200, map[string]any{"gifts": []any{}, "hints": []any{}})
+	}
+	return true
 }
 
 type adventReq struct {
@@ -584,6 +711,9 @@ func maskEmail(e string) string {
 
 // POST /api/public/advent/open – a mai ajtó kinyitása.
 func (a *App) handlePublicAdventOpen(w http.ResponseWriter, r *http.Request) {
+	if a.handlePreview(w, r, "open") {
+		return
+	}
 	var in adventReq
 	if err := readJSON(r, &in, 8<<10); err != nil {
 		publicErr(w, 400, "Hibás kérés.")
@@ -705,6 +835,9 @@ func (a *App) handlePublicAdventOpen(w http.ResponseWriter, r *http.Request) {
 
 // POST /api/public/advent/me – a vendég állapota (a böngésző megjegyzi a telefonszámát).
 func (a *App) handlePublicAdventMe(w http.ResponseWriter, r *http.Request) {
+	if a.handlePreview(w, r, "me") {
+		return
+	}
 	var in adventReq
 	if err := readJSON(r, &in, 8<<10); err != nil || advent == nil {
 		writeJSON(w, 200, map[string]any{"opened": []string{}})
@@ -737,6 +870,9 @@ func (a *App) handlePublicAdventMe(w http.ResponseWriter, r *http.Request) {
 
 // POST /api/public/advent/resend – a vendég érvényes kódjainak újraküldése e-mailben (naponta kétszer).
 func (a *App) handlePublicAdventResend(w http.ResponseWriter, r *http.Request) {
+	if a.handlePreview(w, r, "resend") {
+		return
+	}
 	var in adventReq
 	if err := readJSON(r, &in, 8<<10); err != nil || advent == nil {
 		publicErr(w, 400, "Hibás kérés.")
@@ -791,6 +927,9 @@ func adventQRText(code string) string { return "https://vadviragetterem.com/adve
 
 // POST /api/public/advent/check {phone, items, choice, lang} – a kosárnak: milyen ajándék jár, mi hiányzik.
 func (a *App) handlePublicAdventCheck(w http.ResponseWriter, r *http.Request) {
+	if a.handlePreview(w, r, "check") {
+		return
+	}
 	var in struct {
 		Phone  string       `json:"phone"`
 		Items  []publicLine `json:"items"`

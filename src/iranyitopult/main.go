@@ -20,7 +20,7 @@ import (
 	_ "time/tzdata"
 )
 
-const version = "3.0.0"
+const version = "3.1.0"
 
 //go:embed web
 var webRoot embed.FS
@@ -113,6 +113,7 @@ func main() {
 		runChecks()
 		writeJSON(w, 200, map[string]bool{"ok": true})
 	})
+	mux.HandleFunc("GET /api/advent-preview", handleAdventPreview)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) })
 	files := http.FileServer(http.FS(web))
 	mux.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

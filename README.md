@@ -34,6 +34,7 @@ How the three fit together:
 | Weekly promotion (gift drink) | `src/rendelesek/akcio.json` | Rendelések release |
 | Pre-order offer (e.g. Márton-nap) | `src/rendelesek/elorendeles.json` | Rendelések release |
 | Giveaway | `src/rendelesek/nyeremenyjatek.json` | Rendelések release |
+| Advent calendar (days, gifts, rules, draw) | `src/rendelesek/advent.json` (`show_from`/`show_until` turn it on and off; tests: `advent_test.go`) | Rendelések release |
 | Facebook giveaway with a fixed list of names | `src/rendelesek/facebook_jatek.json` (empty `id` turns it off) | Rendelések release |
 | Website texts (HU/DE/EN) | `src/weboldal/site/i18n.js` and `index.html` (`data-t="key"`) | website release |
 
@@ -59,7 +60,7 @@ release note, run `./check.sh`, commit and push. Then press Update on both Umbre
 | `cleanup.go` | Cleaning the statistics (bots, own devices) |
 | `menu-fallback.json` | **Generated** by `build.sh` from `../rendelesek/menu.json`. Don't edit it. |
 | `site/index.html` | The page: hero, offers, menu, events, gallery, delivery, contact |
-| `site/app.js` | Everything interactive. Sections are marked `/* ---- name */`: nyelv, fejléc, nyitvatartás, étlap, ajánlatok (giveaway, events, weekly promotion, pre-order, daily offer, new burgers), allergének, „Mit egyek ma?”, kiszállítás, galéria, üzenet/foglalás, évszakok (falling decorations, fireworks, Christmas lights). |
+| `site/app.js` | Everything interactive. Sections are marked `/* ---- name */`: nyelv, fejléc, nyitvatartás, étlap, ajánlatok (advent calendar, giveaway, events, weekly promotion, pre-order, daily offer, new burgers), allergének, „Mit egyek ma?”, kiszállítás, galéria, üzenet/foglalás, évszakok (falling decorations, fireworks, Christmas lights). |
 | `site/i18n.js` | All UI texts in three languages |
 | `site/style.css` | All styles (fonts first, then the page in order) |
 | `site/data/` | Menu translations and the drinks list |
@@ -75,6 +76,7 @@ release note, run `./check.sh`, commit and push. Then press Update on both Umbre
 | `public.go` + `web/rendeles.html` | The guest's order page `/rendeles` and its API (menu, cart, live status) |
 | `pricing.go`, `packaging.go`, `fees.go` | Order price (free text and daily/weekend offers too, old prices by date), take-away boxes, delivery fees and travel times. Real orders as tests: `pricing_real_test.go` |
 | `akcio.go`, `preorder.go`, `giveaway.go`, `raffle.go` | Weekly promotion, pre-orders, giveaway, raffle |
+| `advent.go` + `advent.json`, `qr.go` | Advent calendar: one door a day per phone number, the gift is added to online orders with that number by itself (`adventClaim` reserves it in one step), dine-in guests show a code/QR that staff check under "Advent" in the kitchen app; code e-mail with QR, the draw. `adventNow` can be moved with the `ADVENT_NOW` env var for local testing only. `qr.go` is a small QR encoder (no library) |
 | `messages.go` | Table booking, event sign-ups (e.g. Mikulás), inquiries and questions from the website, and their e-mails ("megkaptuk" at once, confirmation on "Visszaigazolom") |
 | `guard.go` | Flood protection: per-guest limits (phone, e-mail, browser, IP), blocking unwanted guests, ntfy alert |
 | `http.go` + `web/index.html` | The kitchen's app: login, order list, accept/reject, API routes |

@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"regexp"
 	"sort"
@@ -147,6 +148,7 @@ type publicOrderReq struct {
 	Payment string       `json:"payment"`
 	Website string       `json:"website"` // csapda a robotoknak, embernek üres marad
 	Gifts   []string     `json:"gifts"`   // heti akció: a választott ajándék üdítők, jogosult tételenként sorban
+	Advent  string       `json:"advent"`  // adventi naptár: a választott ajándék mártogatós azonosítója
 }
 
 var (
@@ -154,6 +156,7 @@ var (
 	rlMu     sync.Mutex
 	rlTimes  []time.Time
 	rlRecent = map[string]time.Time{} // telefon+tételek → mikor (dupla küldés ellen)
+	rlOrders = map[string]int{}       // ugyanez → a rendelés száma (a dupla küldésre ezt adjuk vissza)
 )
 
 func clip(s string, n int) string {
@@ -202,7 +205,8 @@ func (a *App) handlePublicQuick(w http.ResponseWriter, r *http.Request) {
 	}
 	itemsText := quickPrefix + "\n" + in.Text
 	g := keysOf(in.Phone, in.Email, clientKey(r), visitorKey(r))
-	if a.rateGate(w, r, norm(in.Phone)+"|"+itemsText, g) {
+	key := norm(in.Phone) + "|" + itemsText
+	if a.rateGate(w, r, key, g) {
 		return
 	}
 	o := &Order{
@@ -220,12 +224,35 @@ func (a *App) handlePublicQuick(w http.ResponseWriter, r *http.Request) {
 	}
 	o.ExtID = "web:" + o.Token
 	a.ingest(o)
+	rememberOrder(key, o.ID)
+	// adventi ajándék a pontosan beárazott (pl. napi ajánlat) rendeléshez
+	var snap Order
 	a.st.mu.Lock()
-	if x := a.find(o.ID); x != nil && x.Total > 0 {
-		x.Extra["Végösszeg"] = totalText(x)
+	if x := a.find(o.ID); x != nil {
+		snap = *x
+	}
+	a.st.mu.Unlock()
+	gifts := a.adventClaim(in.Phone, func(codes []AdventCode, rej map[int]bool, now time.Time) []adventGift {
+		return adventQuick(codes, &snap, rej, now)
+	})
+	var advCodes []string
+	a.st.mu.Lock()
+	if x := a.find(o.ID); x != nil {
+		for _, ag := range gifts {
+			x.Items += "\n" + ag.Line
+			advCodes = append(advCodes, ag.Code)
+		}
+		if len(advCodes) > 0 {
+			x.Extra["Adventi ajándék"] = strings.Join(advCodes, ", ")
+			applyPrice(x)
+		}
+		if x.Total > 0 {
+			x.Extra["Végösszeg"] = totalText(x)
+		}
 		a.st.saveLocked()
 	}
 	a.st.mu.Unlock()
+	a.adventMarkUsed(advCodes, o.ID)
 	log.Printf("Weboldali gyors rendelés #%d", o.ID)
 	writeJSON(w, 200, map[string]any{"ok": true, "id": o.ID, "token": o.Token})
 }
@@ -325,16 +352,32 @@ func (a *App) handlePublicOrder(w http.ResponseWriter, r *http.Request) {
 	}
 	lines = append(lines, promoLines(in.Items, in.Gifts, time.Now())...)
 	pack := packTotal(packs)
+	packLn := ""
 	if pack > 0 {
-		lines = append(lines, fmt.Sprintf("Csomagolás (elviteles dobozok) – %s Ft", formatHUF(pack)))
+		packLn = fmt.Sprintf("Csomagolás (elviteles dobozok) – %s Ft", formatHUF(pack))
 	}
-	itemsText := strings.Join(lines, "\n")
+	key := norm(in.Phone) + "|" + strings.Join(append(lines, packLn), "\n")
 
 	// védelem: dupla küldés, túl sok rendelés ugyanattól a vendégtől, letiltott vendég
 	g := keysOf(in.Phone, in.Email, clientKey(r), visitorKey(r))
-	if a.rateGate(w, r, norm(in.Phone)+"|"+itemsText, g) {
+	if a.rateGate(w, r, key, g) {
 		return
 	}
+	// adventi naptár: a telefonszámhoz tartozó érvényes ajándék magától bekerül, ha a kosár teljesíti a feltételt
+	// (egy lépésben lefoglalva, hogy két egyszerre küldött rendelés ne kapja meg kétszer)
+	var advCodes []string
+	for _, ag := range a.adventClaim(in.Phone, func(codes []AdventCode, rej map[int]bool, now time.Time) []adventGift {
+		gs, _ := adventMatch(codes, in.Items, in.Advent, rej, now, "hu")
+		return gs
+	}) {
+		lines = append(lines, ag.Line)
+		sub -= ag.Amount
+		advCodes = append(advCodes, ag.Code)
+	}
+	if packLn != "" {
+		lines = append(lines, packLn)
+	}
+	itemsText := strings.Join(lines, "\n")
 
 	o := &Order{
 		Source: "web", Visitor: g.visitor, Client: g.client, Name: in.Name, Phone: in.Phone, Email: in.Email, Mode: mode,
@@ -346,7 +389,12 @@ func (a *App) handlePublicOrder(w http.ResponseWriter, r *http.Request) {
 		o.City, o.Street = in.City, in.Street
 	}
 	o.ExtID = "web:" + o.Token
+	if len(advCodes) > 0 {
+		o.Extra["Adventi ajándék"] = strings.Join(advCodes, ", ")
+	}
 	a.ingest(o) // kiszámolja a szállítási díjat is
+	a.adventMarkUsed(advCodes, o.ID)
+	rememberOrder(key, o.ID)
 	total := sub + pack
 	parts := "étel " + formatHUF(sub)
 	if pack > 0 {
@@ -381,11 +429,7 @@ func (a *App) rateGate(w http.ResponseWriter, r *http.Request, key string, g gue
 	now := time.Now()
 	if t, ok := rlRecent[key]; ok && now.Sub(t) < 3*time.Minute {
 		rlMu.Unlock()
-		if o := a.findByKey(key); o != nil {
-			writeJSON(w, 200, map[string]any{"ok": true, "id": o.ID, "token": o.Token})
-			return true
-		}
-		publicErr(w, 429, "Ezt a rendelést már megkaptuk.")
+		a.dupReply(w, key, g)
 		return true
 	}
 	rlMu.Unlock()
@@ -402,11 +446,7 @@ func (a *App) rateGate(w http.ResponseWriter, r *http.Request, key string, g gue
 	rlTimes = keep
 	if t, ok := rlRecent[key]; ok && now.Sub(t) < 3*time.Minute {
 		rlMu.Unlock()
-		if o := a.findByKey(key); o != nil {
-			writeJSON(w, 200, map[string]any{"ok": true, "id": o.ID, "token": o.Token})
-			return true
-		}
-		publicErr(w, 429, "Ezt a rendelést már megkaptuk.")
+		a.dupReply(w, key, g)
 		return true
 	}
 	if len(rlTimes) >= 40 {
@@ -419,18 +459,40 @@ func (a *App) rateGate(w http.ResponseWriter, r *http.Request, key string, g gue
 	for k, t := range rlRecent {
 		if now.Sub(t) > 10*time.Minute {
 			delete(rlRecent, k)
+			delete(rlOrders, k)
 		}
 	}
 	rlMu.Unlock()
 	return false
 }
 
+// rememberOrder: a dupla küldés felismeréséhez (a kulcs az ajándéksorok nélküli kosár, mert
+// a második küldésnél az adventi kód már foglalt, a sorok tehát eltérnének).
+func rememberOrder(key string, id int) {
+	rlMu.Lock()
+	rlOrders[key] = id
+	rlMu.Unlock()
+}
+
+// dupReply: dupla küldés. Ha ugyanaz a vendég (ugyanaz a böngésző vagy cím), visszakapja a már
+// beérkezett rendelését; másnak nem adjuk ki (a token a rendelés állapotát mutatja).
+func (a *App) dupReply(w http.ResponseWriter, key string, g guestKeys) {
+	if o := a.findByKey(key); o != nil && ((g.visitor != "" && o.Visitor == g.visitor) || o.Client == g.client) {
+		writeJSON(w, 200, map[string]any{"ok": true, "id": o.ID, "token": o.Token})
+		return
+	}
+	publicErr(w, 429, "Ezt a rendelést már megkaptuk.")
+}
+
 func (a *App) findByKey(key string) *Order {
+	rlMu.Lock()
+	id := rlOrders[key]
+	rlMu.Unlock()
 	a.st.mu.Lock()
 	defer a.st.mu.Unlock()
 	for i := len(a.st.Orders) - 1; i >= 0 && i >= len(a.st.Orders)-50; i-- {
 		o := a.st.Orders[i]
-		if o.Token != "" && norm(o.Phone)+"|"+o.Items == key {
+		if o.Token != "" && ((id > 0 && o.ID == id) || norm(o.Phone)+"|"+o.Items == key) {
 			cp := *o
 			return &cp
 		}
@@ -548,6 +610,34 @@ var (
 	lockFails []time.Time
 	lockUntil time.Time
 )
+
+var loginTries = map[string][]time.Time{}
+
+// loginTry: a próbálkozást a jelszó ellenőrzése előtt számoljuk, így a párhuzamos próbák is beleszámítanak.
+// Sikeres belépés után sem töröljük: 10 próba / 15 perc a személyzetnek bőven elég.
+func loginTry(addr string, now time.Time) bool {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		host = addr
+	}
+	lockMu.Lock()
+	defer lockMu.Unlock()
+	keep := loginTries[host][:0]
+	for _, t := range loginTries[host] {
+		if now.Sub(t) < 15*time.Minute {
+			keep = append(keep, t)
+		}
+	}
+	if len(keep) >= 10 {
+		loginTries[host] = keep
+		return false
+	}
+	loginTries[host] = append(keep, now)
+	if len(loginTries) > 5000 {
+		loginTries = map[string][]time.Time{host: loginTries[host]}
+	}
+	return true
+}
 
 func loginLocked() bool {
 	lockMu.Lock()

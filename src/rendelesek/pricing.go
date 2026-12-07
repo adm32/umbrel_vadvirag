@@ -32,6 +32,7 @@ const priceVersion = 2 // ha a becslés javul, emeld: induláskor minden régi r
 
 var (
 	explicitPriceRe = regexp.MustCompile(`(\d{1,3}(?:[ .\x{00a0}\x{202f}]?\d{3})*)\s*Ft`)
+	discountRe      = regexp.MustCompile(`–\s*−\s*([\d\s\x{00a0}\x{202f}]+)\s*Ft\s*$`)
 	cartLineRe      = regexp.MustCompile(`^\s*\d+\s*×\s.+–\s*[\d\s\x{00a0}\x{202f}]+Ft\s*$`)
 	leadQtyRe       = regexp.MustCompile(`^\s*(\d{1,2})\s*(?:x|×|db|darab|adag|porcio|porció|-?szor)?\.?\s+`)
 	tailQtyRe       = regexp.MustCompile(`(?:\s|^)(?:x\s*(\d{1,2})|(\d{1,2})\s*(?:x|×|db|darab|adag))\s*$`)
@@ -828,6 +829,15 @@ func priceItems(items string, at time.Time) Priced {
 				r.Lines = append(r.Lines, line)
 			}
 			continue
+		}
+		// adventi kedvezmény: „Adventi kedvezmény (ADV-…): −10% a burger boxokra – −780 Ft”
+		if strings.HasPrefix(line, "Adventi kedvezmény") {
+			if m := discountRe.FindStringSubmatch(line); m != nil {
+				flush()
+				r.Food -= parsePrice(m[1])
+				r.Lines = append(r.Lines, line)
+				continue
+			}
 		}
 		if cartLineRe.MatchString(line) {
 			flush()

@@ -103,6 +103,32 @@ func wrap76(s string) string {
 }
 
 func sendMail(c SMTPConf, to, subject, body string) error {
+	return sendRaw(c, to, subject, "Content-Type: text/plain; charset=UTF-8\r\n"+
+		"Content-Transfer-Encoding: base64\r\n\r\n"+
+		wrap76(base64.StdEncoding.EncodeToString([]byte(body)))+"\r\n")
+}
+
+// sendMailHTML: szöveges + HTML levél, a HTML-be ágyazott képpel (cid:kep). A Gmail és a
+// telefonos levelezők így képként mutatják a QR-kódot (a data: címet a Gmail nem engedi).
+func sendMailHTML(c SMTPConf, to, subject, text, html string, img []byte) error {
+	rel, alt := "rel"+randStr(16, "abcdef0123456789"), "alt"+randStr(16, "abcdef0123456789")
+	part := func(ct string, b []byte) string {
+		return "Content-Type: " + ct + "\r\nContent-Transfer-Encoding: base64\r\n\r\n" + wrap76(base64.StdEncoding.EncodeToString(b)) + "\r\n"
+	}
+	body := "Content-Type: multipart/related; boundary=\"" + rel + "\"\r\n\r\n" +
+		"--" + rel + "\r\nContent-Type: multipart/alternative; boundary=\"" + alt + "\"\r\n\r\n" +
+		"--" + alt + "\r\n" + part("text/plain; charset=UTF-8", []byte(text)) +
+		"--" + alt + "\r\n" + part("text/html; charset=UTF-8", []byte(html)) +
+		"--" + alt + "--\r\n"
+	if len(img) > 0 {
+		body += "--" + rel + "\r\nContent-ID: <kep>\r\nContent-Disposition: inline; filename=\"qr.png\"\r\n" + part("image/png", img)
+	}
+	body += "--" + rel + "--\r\n"
+	return sendRaw(c, to, subject, body)
+}
+
+// sendRaw: a fejlécek után a megadott tartalom (Content-Type sorral kezdve) SMTP-n.
+func sendRaw(c SMTPConf, to, subject, content string) error {
 	from := c.FeladoEmail
 	if from == "" {
 		from = c.Felhasznalo
@@ -119,10 +145,7 @@ func sendMail(c SMTPConf, to, subject, body string) error {
 		"Subject: " + mime.QEncoding.Encode("utf-8", subject) + "\r\n" +
 		"Date: " + time.Now().Format(time.RFC1123Z) + "\r\n" +
 		"Message-ID: <" + randStr(20, "abcdef0123456789") + "@vadvirag.local>\r\n" +
-		"MIME-Version: 1.0\r\n" +
-		"Content-Type: text/plain; charset=UTF-8\r\n" +
-		"Content-Transfer-Encoding: base64\r\n\r\n" +
-		wrap76(base64.StdEncoding.EncodeToString([]byte(body))) + "\r\n"
+		"MIME-Version: 1.0\r\n" + content
 
 	addr := net.JoinHostPort(c.Szerver, strconv.Itoa(c.Port))
 	d := net.Dialer{Timeout: 15 * time.Second}

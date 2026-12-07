@@ -131,6 +131,7 @@ section h2{font:italic 600 26px Lora,serif;margin:0 2px 10px}
 .shd .sp{width:64px}
 .lbl{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);margin:22px 4px 8px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+#advLines{margin-top:10px}#advLines:empty{display:none}
 .ln{display:flex;align-items:center;gap:10px;padding:12px 14px}
 .ln+.ln{border-top:1px solid var(--line)}
 .ln .tx{flex:1;min-width:0;font-weight:500}
@@ -218,6 +219,7 @@ dialog.appd::backdrop{background:#1a120c88}
 .gseg button{height:36px;padding:0 11px;border-radius:9px;font-size:14px;font-weight:700;color:#7a5a32;transition:background var(--t-hover) var(--e-out),color var(--t-hover) var(--e-out),box-shadow var(--t-hover) var(--e-out)}
 .gseg button.on{background:#fff;color:var(--red);box-shadow:0 2px 6px #0000001a}
 .ln.tip{background:#fff8e1;color:#6b4a12;font-size:14px}
+.advsel{flex:none;max-width:55%;height:44px;border-radius:11px;border:1px solid #e6d3a6;background:#fff;font-size:16px;padding:0 10px}
 .sum .gw{display:block;margin-top:10px;padding:10px 12px;border-radius:12px;background:#fff6e8;color:#7a4a12;font-size:14px;line-height:1.35}.sum .gw.ok{background:color-mix(in srgb,var(--green) 12%,transparent);color:var(--ink)}
 .how{display:grid;gap:10px;padding:14px 16px}
 .how div{display:flex;gap:12px;align-items:flex-start;font-size:15px;color:var(--ink2)}
@@ -272,6 +274,7 @@ dialog.appd::backdrop{background:#1a120c88}
   <div class="wrap" style="padding-bottom:40px">
     <div class="lbl" id="cartLbl">A kosarad</div>
     <div class="box" id="lines"></div>
+    <div class="box" id="advLines"></div>
     <div class="box" id="quickBox" style="display:none"><textarea id="qtext" rows="5" placeholder="pl. 2 gulyásleves, 1 nagy (50 cm) Vadvirág pizza, 2 rántott szelet hasábburgonyával, 1 kóla"></textarea></div>
     <div class="hint" id="quickHint" style="display:none">Írd le nyugodtan a saját szavaiddal. Ha valami nem egyértelmű, visszahívunk. A végösszeget visszaigazoláskor közöljük.</div>
 
@@ -555,8 +558,31 @@ function renderCheckout(){
   else{const fr=packCalc().free;$('lines').innerHTML=ks.map(k=>{const [id,v]=k.split('|');const q=cart[k];const f=fr[k]||0;
     const box=!pack(id,v)?'':f>=q?' <span style="white-space:nowrap">· a főétel dobozában</span>':f>0?` <span style="white-space:nowrap">· ${f} db a főétel dobozában, ${q-f} db + ${huf(pack(id,v))} Ft doboz</span>`:` <span style="white-space:nowrap">+ ${huf(pack(id,v))} Ft doboz / db</span>`;
     return `<div class="ln"><span class="tx">${esc(label(id,v))}<small>${huf(price(id,v))} Ft / db · ${huf(price(id,v)*q)} Ft${box}</small></span><div class="step"><button onclick="chg('${k}',-1)">${q===1?SVG.trash:SVG.minus}</button><b>${q}</b><button onclick="chg('${k}',1)">${SVG.plus}</button></div></div>`}).join('')+giftHTML()}
-  renderSum();
+  if(!ks.length||quick)$('advLines').innerHTML='';else advRender();
+  renderSum();advCheck();
 }
+// Adventi naptár: ha a telefonszámhoz tartozik érvényes ajándék, és a kosár teljesíti a feltételt,
+// magától bekerül – a vendégnek nem kell kódot beírnia. Ha még hiányzik valami, megmondjuk, mi.
+const ADV={on:false,gifts:[],hints:[],choices:null,choice:store.get('vv_adv_choice',''),t:0,sig:''};
+fetch('/api/public/advent',{cache:'no-store'}).then(r=>r.json()).then(d=>{ADV.on=!!(d&&d.active&&d.days&&d.days.some(x=>x.gift));
+  // a naptárban megadott telefonszám, ha a vendég még nem rendelt innen
+  try{const me=JSON.parse(localStorage.getItem('vvAdvMe')||'null');if(me&&me.phone&&!$('phone').value){$('phone').value=me.phone;if(!$('name').value)$('name').value=me.name||'';if(!$('email').value)$('email').value=me.email||''}}catch(e){}
+  advCheck()}).catch(()=>{});
+function advCheck(){if(!ADV.on||quick)return;clearTimeout(ADV.t);ADV.t=setTimeout(async()=>{
+  const phone=$('phone').value,items=Object.keys(cart).map(k=>{const [id,v]=k.split('|');return {id,variant:v,qty:cart[k]}});
+  const sig=phone+'|'+JSON.stringify(items)+'|'+ADV.choice;if(sig===ADV.sig)return;ADV.sig=sig;
+  if((phone.match(/\d/g)||[]).length<9||!items.length){ADV.gifts=[];ADV.hints=[];advRender();renderSum();return}
+  try{const d=await (await fetch('/api/public/advent/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,items,choice:ADV.choice})})).json();
+    ADV.gifts=d.gifts||[];ADV.hints=d.hints||[];ADV.choices=d.choices||null;
+    if(ADV.choices&&!ADV.choices.some(c=>c.id===ADV.choice))ADV.choice=ADV.choices[0].id}catch(e){ADV.gifts=[];ADV.hints=[]}
+  advRender();renderSum()},350)}
+function advRender(){const el=$('advLines');if(!el)return;let h='';
+  ADV.gifts.forEach(g=>{const ch=ADV.choices&&!g.amount&&g.line.includes(ADV.choices.find(c=>c.id===ADV.choice)?.name||'§');
+    h+=`<div class="ln gift"><span class="tx">🎁 Adventi ajándék: ${esc(g.text)}<small>a telefonszámodhoz tartozik · ${g.amount?'levonva a végösszegből':'ingyen, magától bekerül'}</small></span></div>`;
+    if(ch)h+=`<div class="ln gift"><label class="tx" for="advPick">Melyik mártogatóst kéred?</label><select id="advPick" class="advsel" onchange="ADV.choice=this.value;store.set('vv_adv_choice',this.value);advCheck()">${ADV.choices.map(c=>`<option value="${esc(c.id)}"${c.id===ADV.choice?' selected':''}>${esc(c.name)}</option>`).join('')}</select></div>`});
+  ADV.hints.forEach(x=>{h+=`<div class="ln tip">🎁 ${esc(x.text)}</div>`});
+  el.innerHTML=h}
+$('phone').addEventListener('input',advCheck);
 // Nyereményjáték (a rendeléskezelő küldi az étlappal): futó játéknál mutatjuk, mennyi hiányzik még
 function gwOn(){const g=M&&M.giveaway;return g&&g.active&&g.running?g:null}
 function gwTill(g){const d=new Date(g.until.slice(0,10)+'T12:00');return d.toLocaleDateString('hu-HU',{weekday:'long'})+' ('+d.toLocaleDateString('hu-HU',{month:'long',day:'numeric'})+') '+(g.until.slice(11,16)||'23:59')}
@@ -566,8 +592,9 @@ function gwLine(v){const g=gwOn();if(!g)return '';
   return v>=g.min?`<span class="gw ok">✓ Ezzel a rendeléssel részt veszel a pizzakoszorú-sorsoláson!${em}</span>`:`<span class="gw">🍂 Még <b>${huf(g.min-v)} Ft</b>, és részt veszel a pizzakoszorú-sorsoláson (${huf(g.min)} Ft-tól, szállítás nélkül).</span>`}
 function renderSum(){if(quick)return renderQuickSum();const t=totals();let feeTxt='';
   if(mode==='delivery'){feeTxt=t.fee===null?'válassz települést':t.fee<0?'egyeztetjük telefonon':huf(t.fee)+' Ft'}
-  const tot=t.sub+t.pk+(t.fee>0?t.fee:0);
-  $('sum').innerHTML=`<div><span>Ételek</span><span>${huf(t.sub)} Ft</span></div>${t.pk?`<div><span>Csomagolás (elviteles dobozok)</span><span>${huf(t.pk)} Ft</span></div>`:''}${mode==='delivery'?`<div><span>Szállítás</span><span>${feeTxt}</span></div>`:''}<div class="tot"><span>Végösszeg</span><span>${huf(tot)} Ft</span></div>${t.n&&isOpen?gwLine(t.sub+t.pk):''}`;
+  const disc=ADV.gifts.reduce((s,g)=>s+(g.amount||0),0);
+  const tot=t.sub-disc+t.pk+(t.fee>0?t.fee:0);
+  $('sum').innerHTML=`<div><span>Ételek</span><span>${huf(t.sub)} Ft</span></div>${disc?`<div style="color:#1d7a3a"><span>Adventi kedvezmény</span><span>−${huf(disc)} Ft</span></div>`:''}${t.pk?`<div><span>Csomagolás (elviteles dobozok)</span><span>${huf(t.pk)} Ft</span></div>`:''}${mode==='delivery'?`<div><span>Szállítás</span><span>${feeTxt}</span></div>`:''}<div class="tot"><span>Végösszeg</span><span>${huf(tot)} Ft</span></div>${t.n&&isOpen?gwLine(t.sub+t.pk):''}`;
   $('send').textContent=closedToday?'Ma már bezártunk':!isOpen?'Az online rendelés most szünetel':t.n?`Rendelés elküldése · ${huf(tot)}${mode==='delivery'&&t.fee<0?' Ft + szállítás':' Ft'}`:'A kosár üres';$('send').disabled=!t.n||!isOpen;
   $('feeHint').textContent=mode!=='delivery'?'':t.fee===null?'Csak a listában szereplő településekre szállítunk. Ha a tiéd nincs köztük, válaszd az elvitelt, vagy hívj minket.':t.fee<0?'Erre a településre egyedileg egyeztetjük a díjat – visszahívunk.':`Szállítási díj ide: ${huf(t.fee)} Ft.`;
 }
@@ -609,7 +636,7 @@ async function submitOrder(){
   const items=quick?[]:Object.keys(cart).map(k=>{const [id,vv]=k.split('|');return {id,variant:vv,qty:cart[k]}});
   $('send').disabled=true;$('send').textContent='Küldés…';$('msg').textContent='';
   try{
-    const r=await fetch(quick?'/api/public/quick':'/api/public/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items,text:quick?v('qtext'):'',mode,city:mode==='delivery'?city:'',street:mode==='delivery'?v('street'):'',name:v('name'),phone:v('phone'),email:v('email'),note:v('note'),payment:pay,website:$('website').value,gifts:quick?[]:giftPicks()})});
+    const r=await fetch(quick?'/api/public/quick':'/api/public/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items,advent:ADV.choice,text:quick?v('qtext'):'',mode,city:mode==='delivery'?city:'',street:mode==='delivery'?v('street'):'',name:v('name'),phone:v('phone'),email:v('email'),note:v('note'),payment:pay,website:$('website').value,gifts:quick?[]:giftPicks()})});
     const d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.error||'Nem sikerült elküldeni. Próbáld újra, vagy hívj minket!');
     meSet({name:v('name'),phone:v('phone'),email:v('email'),street:v('street'),city:v('city'),mode});

@@ -242,6 +242,10 @@ func (a *App) admit(w http.ResponseWriter, kind string, g guestKeys) bool {
 	now := time.Now()
 	if lim.over(kind, g.limitKeys(), ws, now) {
 		a.floodAlert(kind)
+		if kind == "advent" {
+			publicErr(w, 429, "Most túl sokszor próbáltad – kérjük, várj pár percet, és próbáld újra.")
+			return false
+		}
 		if kind == "msg" {
 			publicErr(w, 429, "Most több üzenetet már nem tudunk fogadni tőled – kérjük, hívj minket: "+tel)
 		} else {
@@ -288,6 +292,9 @@ func (a *App) floodAlert(kind string) {
 	what := "rendelés"
 	if kind == "msg" {
 		what = "üzenet"
+	}
+	if kind == "advent" {
+		what = "adventi ajtónyitás"
 	}
 	log.Printf("Figyelem: túl sok %s egy forrásból – korlátozva.", what)
 	go a.ntfyNotify("alert", "Gyanúsan sok "+what+" érkezik", "Valaki rövid idő alatt sok "+what+"t küldene. A rendszer korlátozza; ha kéretlen rendeléseket látsz, a rendelésnél az „Eltávolítás” → „Kéretlen – letiltás” gombbal egy mozdulattal eltüntetheted és letilthatod.", 4, "warning")

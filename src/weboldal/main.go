@@ -36,7 +36,7 @@ var siteRoot embed.FS
 //go:embed menu-fallback.json
 var fallbackMenu []byte
 
-const version = "3.7.4"
+const version = "3.8.0"
 
 var (
 	site    fs.FS
@@ -167,7 +167,8 @@ func secHeaders(w http.ResponseWriter) {
 	h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'")
 }
 
-var langPages = map[string]bool{"/": true, "/en": true, "/de": true, "/hu": true, "/index.html": true}
+// /advent: az adventi kód QR-linkje is a főoldalt nyitja meg (a kóddal)
+var langPages = map[string]bool{"/": true, "/en": true, "/de": true, "/hu": true, "/index.html": true, "/advent": true}
 
 func serveStatic(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {

@@ -111,6 +111,7 @@ func (a *App) handleList(w http.ResponseWriter, r *http.Request) {
 			"online_note":   a.conf().OnlineUzenet,
 			"messages":      a.unreadMessages(),
 			"preorder_on":   preOff != nil,
+			"advent_on":     adventLive(adventNow()),
 			"closed_today":  a.closedToday(),
 			"preorders":     preNew,
 			"preorders_day": preToday,
@@ -358,6 +359,12 @@ func (a *App) serveIndex(w http.ResponseWriter, r *http.Request) {
 func (a *App) handleLogin(w http.ResponseWriter, r *http.Request) {
 	r.ParseForm()
 	remote := viaFunnel(r)
+	// egy címről 15 percen belül legfeljebb 10 próbálkozás (a helyi hálózatról is, párhuzamosan is)
+	if !loginTry(r.RemoteAddr, time.Now()) {
+		time.Sleep(1500 * time.Millisecond)
+		http.Redirect(w, r, "/?hiba=2", http.StatusSeeOther)
+		return
+	}
 	if remote && loginLocked() {
 		time.Sleep(1500 * time.Millisecond)
 		http.Redirect(w, r, "/?hiba=2", http.StatusSeeOther)
@@ -423,6 +430,16 @@ func (a *App) routes() http.Handler {
 	mux.HandleFunc("GET /rendeles", a.servePublicPage)
 	mux.HandleFunc("GET /api/public/menu", a.handlePublicMenu)
 	mux.HandleFunc("GET /api/public/giveaway", a.handlePublicGiveaway)
+	mux.HandleFunc("GET /api/public/advent", a.handlePublicAdvent)
+	mux.HandleFunc("POST /api/public/advent/open", a.handlePublicAdventOpen)
+	mux.HandleFunc("POST /api/public/advent/me", a.handlePublicAdventMe)
+	mux.HandleFunc("POST /api/public/advent/resend", a.handlePublicAdventResend)
+	mux.HandleFunc("POST /api/public/advent/check", a.handlePublicAdventCheck)
+	mux.HandleFunc("GET /api/public/advent/qr/{code}", a.handlePublicAdventQR)
+	mux.HandleFunc("GET /api/advent", a.requireAuth(a.handleAdvent))
+	mux.HandleFunc("GET /api/advent/code", a.requireAuth(a.handleAdventCode))
+	mux.HandleFunc("POST /api/advent/redeem", a.requireAuth(a.handleAdventRedeem))
+	mux.HandleFunc("POST /api/advent/draw", a.requireAuth(a.handleAdventDraw))
 	mux.HandleFunc("GET /api/public/promo", a.handlePublicPromo)
 	mux.HandleFunc("POST /api/public/order", a.handlePublicOrder)
 	mux.HandleFunc("POST /api/public/quick", a.handlePublicQuick)

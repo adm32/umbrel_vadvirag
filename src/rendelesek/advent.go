@@ -43,6 +43,7 @@ type AdventRule struct {
 	ChoiceSection string   `json:"choice_section,omitempty"`
 	DiscountPct   int      `json:"discount_pct,omitempty"`
 	DailyOK       bool     `json:"daily_ok,omitempty"` // a napi/hétvégi ajánlat (szövegesen leadott rendelés) is teljesíti a „need” feltételt
+	Value         int      `json:"value,omitempty"`    // az ajándék itallapi ára, ha nincs az online étlapon (csak a kimutatáshoz)
 }
 
 type AdventDay struct {
@@ -954,18 +955,19 @@ func (a *App) adventMailBody(c AdventCode) (subject, text, htm string) {
 // ---------------------------------------------------------------- személyzet
 
 type adventCodeView struct {
-	Code    string `json:"code"`
-	Day     string `json:"day"`
-	DayText string `json:"day_text"`
-	Prize   bool   `json:"prize,omitempty"`
-	Gift    string `json:"gift"`
-	Cond    string `json:"cond"`
-	Name    string `json:"name"`
-	Phone   string `json:"phone"`
-	Until   string `json:"until"`
-	State   string `json:"state"` // valid | used | expired
-	UsedAt  string `json:"used_at,omitempty"`
-	UsedHow string `json:"used_how,omitempty"`
+	Code     string `json:"code"`
+	Day      string `json:"day"`
+	DayText  string `json:"day_text"`
+	Prize    bool   `json:"prize,omitempty"`
+	Gift     string `json:"gift"`
+	Cond     string `json:"cond"`
+	Name     string `json:"name"`
+	Phone    string `json:"phone"`
+	Until    string `json:"until"`
+	State    string `json:"state"` // valid | used | expired
+	UsedAt   string `json:"used_at,omitempty"`
+	UsedHow  string `json:"used_how,omitempty"`
+	Practice bool   `json:"practice,omitempty"`
 }
 
 func adventView(c AdventCode, rej map[int]bool, now time.Time) adventCodeView {
@@ -986,9 +988,31 @@ func adventView(c AdventCode, rej map[int]bool, now time.Time) adventCodeView {
 	return v
 }
 
+// practiceCode: gyakorló kód a személyzetnek (pl. „proba”) – úgy viselkedik, mint egy igazi, de nem ment semmit.
+const practiceCode = "ADV-PROBA"
+
+func practiceView(redeemed bool) adventCodeView {
+	now := adventNow()
+	day := advent.Days[0]
+	if d := advent.day(bpDay(now)); d != nil && !d.Draw {
+		day = *d
+	}
+	v := adventCodeView{Code: practiceCode, Day: day.Date, DayText: adventDateText(day.Date, "hu"), Gift: day.Gift["hu"],
+		Cond: "Csak rendeléssel: " + day.Cond["hu"], Name: "Gyakorló Vendég", Phone: "06 30 000 0000",
+		Until: adventDateText(bpDay(now.AddDate(0, 0, 2)), "hu"), State: "valid", Practice: true}
+	if redeemed {
+		v.State, v.UsedAt, v.UsedHow = "used", now.In(bpLoc()).Format("01.02. 15:04"), "helyben (gyakorlás)"
+	}
+	return v
+}
+
 // GET /api/advent/code?c=ADV-XXXXX – a beolvasott / beírt kód ellenőrzése.
 func (a *App) handleAdventCode(w http.ResponseWriter, r *http.Request) {
 	code := normCode(r.URL.Query().Get("c"))
+	if code == practiceCode {
+		writeJSON(w, 200, practiceView(false))
+		return
+	}
 	rej := a.rejectedOrders()
 	adventMu.Lock()
 	defer adventMu.Unlock()
@@ -1011,6 +1035,10 @@ func (a *App) handleAdventRedeem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	code := normCode(in.Code)
+	if code == practiceCode {
+		writeJSON(w, 200, practiceView(true))
+		return
+	}
 	rej := a.rejectedOrders()
 	now := adventNow()
 	adventMu.Lock()
@@ -1099,10 +1127,228 @@ func adventEntries(d *adventData) []adventEntry {
 	return out
 }
 
-// GET /api/advent – a személyzetnek: napi számok, a sorsolás résztvevői és nyertesei.
-func (a *App) handleAdvent(w http.ResponseWriter, r *http.Request) {
+// ---------------------------------------------------------------- összesítés (személyzet + Irányítópult)
+
+type adventDayStat struct {
+	Date    string `json:"date"`
+	Text    string `json:"text"`
+	Gift    string `json:"gift"`
+	Cond    string `json:"cond"`
+	Draw    bool   `json:"draw,omitempty"`
+	Opened  int    `json:"opened"`  // ennyi telefonszám nyitotta ki
+	Online  int    `json:"online"`  // online rendeléssel beváltva
+	Helyben int    `json:"helyben"` // az étteremben beváltva
+	Valid   int    `json:"valid"`   // még beváltható
+	Expired int    `json:"expired"` // lejárt, nem váltották be
+	Orders  int    `json:"orders"`  // ajándékkal leadott (nem elutasított) rendelések
+	Revenue int    `json:"revenue"` // ezek végösszege
+	Cost    int    `json:"cost"`    // a kiadott ajándékok étlapára / a kedvezmény (becslés)
+}
+
+type adventSummary struct {
+	State     string          `json:"state"` // soon | live | over
+	Today     string          `json:"today"`
+	TodayText string          `json:"today_text"`
+	DayNo     int             `json:"day_no,omitempty"` // hányadik ajtó ma (1–7)
+	TodayGift string          `json:"today_gift,omitempty"`
+	TodayCond string          `json:"today_cond,omitempty"`
+	ShowFrom  string          `json:"show_from"`
+	First     string          `json:"first"`
+	Last      string          `json:"last"`
+	Days      []adventDayStat `json:"days"`
+	Phones    int             `json:"phones"` // különböző telefonszám, aki legalább egyszer kinyitotta
+	Opens     int             `json:"opens"`
+	Online    int             `json:"online"`
+	Helyben   int             `json:"helyben"`
+	Valid     int             `json:"valid"`
+	Expired   int             `json:"expired"`
+	Orders    int             `json:"orders"`
+	Revenue   int             `json:"revenue"`
+	Cost      int             `json:"cost"`
+	Entries   int             `json:"entries"` // a sorsolásban
+	Flagged   int             `json:"flagged"` // ebből gyanús
+	DrawClose string          `json:"draw_close"`
+	DrawMin   int             `json:"draw_min"`
+	CanDraw   bool            `json:"can_draw"`
+	Drawn     bool            `json:"drawn"`
+	Prize     string          `json:"prize"`
+}
+
+var advCodeInLine = regexp.MustCompile(`\((ADV-[0-9A-Z]+)\)`)
+
+// menuPriceByName: étlapár név szerint (a változatos ételnél a legolcsóbb), 0 ha nincs.
+func menuPriceByName(name string) int {
+	for _, s := range menuSections {
+		for _, it := range s.Items {
+			if !strings.EqualFold(it.Name, name) {
+				continue
+			}
+			p := it.Price
+			for _, v := range it.Variants {
+				if p == 0 || (v.Price > 0 && v.Price < p) {
+					p = v.Price
+				}
+			}
+			return p
+		}
+	}
+	return 0
+}
+
+func giftValue(r AdventRule, name string) int {
+	if p := menuPriceByName(name); p > 0 {
+		return p
+	}
+	return r.Value
+}
+
+func sectionMinPrice(id string) int {
+	p := 0
+	for _, s := range menuSections {
+		if s.ID != id {
+			continue
+		}
+		for _, it := range s.Items {
+			if !it.Off && it.Price > 0 && (p == 0 || it.Price < p) {
+				p = it.Price
+			}
+		}
+	}
+	return p
+}
+
+// adventSum: napi és összesített számok. Az ajándékok „költsége” becslés: az ingyen adott étel étlapára,
+// illetve a rendelésben levont kedvezmény (helyben adott kedvezménynél nem ismert, ott 0).
+func (a *App) adventSum(d *adventData, now time.Time) adventSummary {
 	c := advent
-	if c == nil {
+	rej := a.rejectedOrders()
+	type ordInfo struct {
+		total, disc int
+		free        string
+	}
+	byCode := map[string]*ordInfo{}
+	orderTotal := map[int]int{}
+	a.st.mu.Lock()
+	for _, o := range a.st.Orders {
+		if !strings.Contains(o.Items, "ADV-") || rej[o.ID] {
+			continue
+		}
+		orderTotal[o.ID] = o.Total
+		for _, ln := range strings.Split(o.Items, "\n") {
+			m := advCodeInLine.FindStringSubmatch(ln)
+			if m == nil {
+				continue
+			}
+			oi := &ordInfo{total: o.Total}
+			if dm := discountRe.FindStringSubmatch(ln); dm != nil && strings.HasPrefix(ln, "Adventi kedvezmény") {
+				oi.disc = atoiLoose(dm[1])
+			} else if _, rest, ok := strings.Cut(ln, "): "); ok {
+				oi.free, _, _ = strings.Cut(rest, " – ")
+			}
+			byCode[m[1]] = oi
+		}
+	}
+	a.st.mu.Unlock()
+
+	today := bpDay(now)
+	s := adventSummary{Today: today, TodayText: adventDateText(today, "hu"), ShowFrom: c.ShowFrom, First: c.Days[0].Date,
+		Last: c.Days[len(c.Days)-1].Date, DrawClose: c.DrawClose, DrawMin: c.DrawMin, CanDraw: !now.Before(bpTime(c.DrawClose)),
+		Drawn: len(d.Winners) > 0, Prize: c.Prize["hu"]}
+	switch {
+	case today < s.First:
+		s.State = "soon"
+	case today > s.Last:
+		s.State = "over"
+	default:
+		s.State = "live"
+	}
+	phones := map[string]bool{}
+	counted := map[int]bool{}
+	for i, day := range c.Days {
+		ds := adventDayStat{Date: day.Date, Text: adventDateText(day.Date, "hu"), Gift: day.Gift["hu"], Cond: day.Cond["hu"], Draw: day.Draw}
+		if day.Date == today {
+			s.DayNo, s.TodayGift, s.TodayCond = i+1, day.Gift["hu"], day.Cond["hu"]
+		}
+		seen := map[string]bool{}
+		for _, o := range d.Opens {
+			if o.Day == day.Date && !seen[o.Tel] {
+				seen[o.Tel] = true
+				phones[o.Tel] = true
+				ds.Opened++
+				s.Opens++
+			}
+		}
+		for _, x := range d.Codes {
+			if x.Day != day.Date || x.Prize {
+				continue
+			}
+			switch {
+			case x.used(rej) && x.UsedHow == "helyben":
+				ds.Helyben++
+				switch {
+				case day.Rule.Free != "":
+					ds.Cost += giftValue(day.Rule, day.Rule.Free)
+				case day.Rule.ChoiceSection != "":
+					ds.Cost += sectionMinPrice(day.Rule.ChoiceSection)
+				}
+			case x.used(rej):
+				ds.Online++
+				if oi := byCode[x.Code]; oi != nil {
+					if oi.disc > 0 {
+						ds.Cost += oi.disc
+					} else {
+						ds.Cost += giftValue(day.Rule, oi.free)
+					}
+				}
+				if t, ok := orderTotal[x.OrderID]; ok && !counted[x.OrderID] {
+					counted[x.OrderID] = true
+					ds.Orders++
+					ds.Revenue += t
+				}
+			case now.Before(x.Until):
+				ds.Valid++
+			default:
+				ds.Expired++
+			}
+		}
+		s.Online += ds.Online
+		s.Helyben += ds.Helyben
+		s.Valid += ds.Valid
+		s.Expired += ds.Expired
+		s.Orders += ds.Orders
+		s.Revenue += ds.Revenue
+		s.Cost += ds.Cost
+		s.Days = append(s.Days, ds)
+	}
+	s.Phones = len(phones)
+	for _, e := range adventEntries(d) {
+		s.Entries++
+		if e.Warning != "" {
+			s.Flagged++
+		}
+	}
+	return s
+}
+
+func atoiLoose(s string) int {
+	n := 0
+	for _, r := range s {
+		if r >= '0' && r <= '9' {
+			n = n*10 + int(r-'0')
+		}
+	}
+	return n
+}
+
+// adventStaffOn: a személyzet „Advent” gombja már az indulás előtt látszik (gyakorlás, a hét ajándékai),
+// és a nyeremény lejártáig marad.
+func adventStaffOn(now time.Time) bool {
+	return advent != nil && now.Before(dayEnd(advent.PrizeUntil))
+}
+
+// GET /api/advent – a személyzetnek: a mai ajándék, napi számok, a sorsolás résztvevői és nyertesei.
+func (a *App) handleAdvent(w http.ResponseWriter, r *http.Request) {
+	if advent == nil {
 		writeJSON(w, 200, map[string]any{"active": false})
 		return
 	}
@@ -1111,35 +1357,7 @@ func (a *App) handleAdvent(w http.ResponseWriter, r *http.Request) {
 	adventMu.Lock()
 	d := a.adventLoad()
 	adventMu.Unlock()
-	type dayStat struct {
-		Date    string `json:"date"`
-		Text    string `json:"text"`
-		Gift    string `json:"gift"`
-		Opened  int    `json:"opened"`
-		Online  int    `json:"online"`
-		Helyben int    `json:"helyben"`
-	}
-	var stats []dayStat
-	for _, day := range c.Days {
-		s := dayStat{Date: day.Date, Text: adventDateText(day.Date, "hu"), Gift: day.Gift["hu"]}
-		seen := map[string]bool{}
-		for _, o := range d.Opens {
-			if o.Day == day.Date && !seen[o.Tel] {
-				seen[o.Tel] = true
-				s.Opened++
-			}
-		}
-		for _, x := range d.Codes {
-			if x.Day == day.Date && !x.Prize && x.used(rej) {
-				if x.UsedHow == "helyben" {
-					s.Helyben++
-				} else {
-					s.Online++
-				}
-			}
-		}
-		stats = append(stats, s)
-	}
+	sum := a.adventSum(d, now)
 	var winners []map[string]any
 	for _, wn := range d.Winners {
 		var v adventCodeView
@@ -1155,9 +1373,30 @@ func (a *App) handleAdvent(w http.ResponseWriter, r *http.Request) {
 	if es == nil {
 		es = []adventEntry{}
 	}
-	writeJSON(w, 200, map[string]any{"active": true, "live": adventLive(now),
-		"days": stats, "entries": es, "winners": winners, "can_draw": !now.Before(bpTime(c.DrawClose)),
-		"draw_close": c.DrawClose, "draw_min": c.DrawMin, "prize": c.Prize["hu"]})
+	writeJSON(w, 200, map[string]any{"active": true, "live": adventLive(now), "sum": sum,
+		"days": sum.Days, "entries": es, "winners": winners, "can_draw": sum.CanDraw,
+		"draw_close": advent.DrawClose, "draw_min": advent.DrawMin, "prize": advent.Prize["hu"]})
+}
+
+// adventDash: az Irányítópultnak – csak számok, a nyertes keresztneve és takart telefonszáma.
+func (a *App) adventDash() map[string]any {
+	if advent == nil {
+		return map[string]any{"active": false}
+	}
+	now := adventNow()
+	adventMu.Lock()
+	d := a.adventLoad()
+	adventMu.Unlock()
+	var winners []map[string]string
+	for _, wn := range d.Winners {
+		first, _, _ := strings.Cut(strings.TrimSpace(wn.Name), " ")
+		tel := guestPhone(wn.Phone)
+		if len(tel) > 4 {
+			tel = "…" + tel[len(tel)-4:]
+		}
+		winners = append(winners, map[string]string{"name": first, "phone": tel, "at": wn.At.In(bpLoc()).Format("01.02. 15:04")})
+	}
+	return map[string]any{"active": true, "on": adventStaffOn(now), "sum": a.adventSum(d, now), "winners": winners}
 }
 
 // POST /api/advent/draw – nyertes (vagy pótnyertes) húzása a résztvevők közül, kriptográfiai véletlennel.

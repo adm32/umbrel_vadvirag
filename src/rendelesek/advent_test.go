@@ -369,3 +369,49 @@ func TestAdventAttacks(t *testing.T) {
 		t.Errorf("más vendég megkapta a tokent: %d %v", w.Code, other)
 	}
 }
+
+// Gyakorló kód és összesítés (személyzet, Irányítópult).
+func TestAdventPracticeAndSummary(t *testing.T) {
+	a := adventApp(t, "2026-12-14 10:00")
+	get := func(c string) adventCodeView {
+		r := httptest.NewRequest("GET", "/api/advent/code?c="+c, nil)
+		w := httptest.NewRecorder()
+		a.handleAdventCode(w, r)
+		var v adventCodeView
+		json.Unmarshal(w.Body.Bytes(), &v)
+		return v
+	}
+	if v := get("proba"); !v.Practice || v.State != "valid" || v.Gift == "" {
+		t.Fatalf("gyakorló kód: %+v", v)
+	}
+	w, out := call(a, a.handleAdventRedeem, "/x", "", map[string]string{"code": "PROBA"})
+	if w.Code != 200 || out["practice"] != true || out["state"] != "used" {
+		t.Errorf("gyakorló jóváhagyás: %d %v", w.Code, out)
+	}
+	if v := get("proba"); v.State != "valid" {
+		t.Error("a gyakorló kód nem kopik el")
+	}
+	// két nyitás, egy online beváltás, egy helyben
+	_, o1 := openDoor(a, "06 30 444 0001", "d1")
+	openDoor(a, "06 30 444 0002", "d2")
+	call(a, a.handleAdventRedeem, "/x", "", map[string]string{"code": o1["code"].(string)})
+	if _, o := cart(a, "06 30 444 0002", publicLine{ID: "pizzak-pizza-margherita", Variant: "32 cm", Qty: 1}); o == nil || !strings.Contains(o.Items, "Adventi ajándék") {
+		t.Fatal("online ajándék")
+	}
+	adventMu.Lock()
+	d := a.adventLoad()
+	adventMu.Unlock()
+	s := a.adventSum(d, adventNow())
+	if s.State != "live" || s.DayNo != 1 || s.Phones != 2 || s.Online != 1 || s.Helyben != 1 || s.Orders != 1 || s.Revenue == 0 || s.Cost == 0 {
+		t.Errorf("összesítés: %+v", s)
+	}
+	setAdventNow(t, "2026-12-07 10:00")
+	if s := a.adventSum(d, adventNow()); s.State != "soon" || !adventStaffOn(adventNow()) {
+		t.Errorf("indulás előtt: %s", s.State)
+	}
+	// az Irányítópult nem kap telefonszámot vagy nevet
+	b, _ := json.Marshal(a.adventDash())
+	if strings.Contains(string(b), "444 000") || strings.Contains(string(b), "Kiss") {
+		t.Errorf("személyes adat az Irányítópultnak: %s", b)
+	}
+}

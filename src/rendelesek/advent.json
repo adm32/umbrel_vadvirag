@@ -20,7 +20,7 @@
   {"date": "2026-12-16",
    "gift": {"hu": "Ingyen forró csoki tejszínhabbal", "en": "A free hot chocolate with whipped cream", "de": "Gratis heiße Schokolade mit Sahne"},
    "cond": {"hu": "Legalább 3 000 Ft értékű rendeléshez (a szállítási díj nem számít bele).", "en": "With an order of at least 3,000 Ft (the delivery fee does not count).", "de": "Ab 3.000 Ft Bestellwert (die Liefergebühr zählt nicht mit)."},
-   "rule": {"min": 3000, "free": "Forró csokoládé tejszínhabbal"}},
+   "rule": {"min": 3000, "free": "Forró csokoládé tejszínhabbal", "value": 1250}},
   {"date": "2026-12-17",
    "gift": {"hu": "Ingyen dobozos Coca-Cola a burger boxod mellé", "en": "A free can of Coca-Cola with your burger box", "de": "Eine Gratis-Dose Coca-Cola zu Ihrer Burger-Box"},
    "cond": {"hu": "Bármelyik burger box rendelésével.", "en": "When you order any burger box.", "de": "Bei Bestellung einer beliebigen Burger-Box."},

@@ -297,6 +297,12 @@ dialog[open] .sheet{animation:sheet .38s cubic-bezier(.2,.9,.25,1) both}
 .adv-tb td,.adv-tb th{padding:7px 4px;border-bottom:.5px solid var(--sep);text-align:left}.adv-tb th{color:var(--label2);font-weight:500;font-size:12px}
 .adv-tb td.n{text-align:right;font-variant-numeric:tabular-nums}
 .adv-h{font-size:13px;font-weight:600;color:var(--label2);text-transform:uppercase;letter-spacing:.04em;margin:22px 16px 0}
+.adv-today{margin:14px 16px 0;padding:16px 18px;border-radius:18px;background:linear-gradient(135deg,#8c1d14,#55100a);color:#fff;display:flex;flex-direction:column;gap:4px}
+.adv-today small{font-size:13px;font-weight:600;color:#ffd98a}.adv-today b{font-size:21px;line-height:1.25}.adv-today span{font-size:15px;color:#f6dccd;line-height:1.4}
+.adv-today.soon{background:var(--card2);color:var(--label)}.adv-today.soon small{color:var(--label2)}.adv-today.soon span{color:var(--label2)}
+.adv-prac{font-size:13px;font-weight:700;color:var(--orange);margin-bottom:6px}
+.adv-tb tr.adv-now td{background:color-mix(in srgb,var(--orange) 12%,transparent);font-weight:600}
+.adv-tb tr.adv-tot td{font-weight:700;border-bottom:0}
 .adv-win{margin:10px 16px 0;padding:14px;border-radius:14px;background:var(--card2);font-size:15px;line-height:1.45}
 @media print{body *{visibility:hidden}}
 </style></head><body>
@@ -754,26 +760,37 @@ function openAdv(){dAdv.showModal();ADV.res=null;renderAdv();loadAdv();setTimeou
 function closeAdv(){stopCam();dAdv.close()}
 async function loadAdv(){try{ADV.data=await api('/api/advent');renderAdv()}catch(e){}}
 function renderAdv(){
-  const r=ADV.res,d=ADV.data;
-  let h=`<div class="hint" style="padding-top:12px;font-size:15px">Írd be a vendég kódját (az ADV- utáni 5 betű), vagy olvasd be a QR-kódot a telefonjáról.</div>
+  const r=ADV.res,d=ADV.data,s=d&&d.sum;
+  let h='';
+  // a mai ajándék nagyban: ezt kell kiadni, és ennyi a feltétele
+  if(s&&s.state==='live'&&s.today_gift)h+=`<div class="adv-today"><small>Ma (${esc(s.today_text)}) – ${s.day_no}. ajtó</small><b>${esc(s.today_gift)}</b><span>Csak rendeléssel: ${esc(s.today_cond)}</span></div>`;
+  else if(s&&s.state==='soon')h+=`<div class="adv-today soon"><small>Adventi naptár a weboldalon</small><b>December ${+s.first.slice(8)}-én indul</b><span>Addig is kipróbálhatjátok: írjátok be a <b>PROBA</b> kódot.</span></div>`;
+  h+=`<div class="hint" style="padding-top:12px;font-size:15px">Írd be a vendég kódját (az ADV- utáni 5 betű), vagy olvasd be a QR-kódot a telefonjáról.</div>
   <form class="adv-in" onsubmit="event.preventDefault();checkAdv($('advCode').value)"><input id="advCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="7K3QM" maxlength="40"><button class="btn">Ellenőrzés</button></form>`;
   if('BarcodeDetector' in window)h+=`<div class="adv-cam"><button class="btn" onclick="ADV.stream?stopCam():startCam()">${ADV.stream?'Kamera leállítása':'📷 QR-kód beolvasása kamerával'}</button></div>${ADV.stream?'<video class="adv-vid" id="advVid" playsinline muted></video>':''}`;
   if(r){
     if(r.error)h+=`<div class="adv-res bad"><div class="st">✗ Nincs ilyen kód</div><div class="cd">${esc(r.error)}</div></div>`;
     else{
-      const st={valid:'✓ ÉRVÉNYES',used:'✗ MÁR BEVÁLTVA',expired:'✗ LEJÁRT'}[r.state];
-      h+=`<div class="adv-res ${r.state==='valid'?'ok':'bad'}"><div class="st">${st}</div><div class="gf">${esc(r.gift)}</div><div class="cd">${esc(r.cond)}</div>
+      const st=r.practice&&r.state==='used'?'✓ GYAKORLÁS KÉSZ':{valid:'✓ ÉRVÉNYES',used:'✗ MÁR BEVÁLTVA',expired:'✗ LEJÁRT'}[r.state];
+      h+=`<div class="adv-res ${r.state==='valid'||r.practice?'ok':'bad'}">${r.practice?'<div class="adv-prac">Gyakorló kód – nem igazi vendég, semmi nem mentődik</div>':''}<div class="st">${st}</div><div class="gf">${esc(r.gift)}</div><div class="cd">${esc(r.cond)}</div>
       <div class="who"><b>${esc(r.name)}</b> · ${esc(r.phone)}<br><span style="color:var(--label2)">${esc(r.code)} · ${r.state==='used'?`beváltva: ${esc(r.used_at)} (${esc(r.used_how)})`:`érvényes: ${esc(r.until)} végéig`}</span></div>
       ${r.state==='valid'?`<button class="btn fill-green" onclick="redeemAdv('${esc(r.code)}')">Jóváhagyom – kiadtuk az ajándékot</button>`:''}</div>`;
     }
   }
-  if(d&&d.active){
-    h+=`<div class="adv-h">Napok</div><table class="adv-tb"><tr><th>Nap</th><th>Ajándék</th><th class="n">Kinyitották</th><th class="n">Online</th><th class="n">Helyben</th></tr>`+
-      d.days.map(x=>`<tr><td>${esc(x.text)}</td><td>${esc(x.gift)}</td><td class="n">${x.opened}</td><td class="n">${x.online}</td><td class="n">${x.helyben}</td></tr>`).join('')+`</table>`;
-    h+=`<div class="adv-h">Sorsolás – ${esc(d.prize)}</div><div class="hint">Aki legalább ${d.draw_min} napon kinyitotta az ajtót (${esc(d.draw_close)}-ig): <b>${d.entries.length} fő</b>.${d.entries.some(e=>e.warning)?' A gyanúsakat pirossal jelöljük – ha ők nyernek, érdemes húzni egy pótnyertest.':''}</div>`;
+  if(d&&d.active&&s&&s.state==='soon'){
+    h+=`<div class="adv-h">A hét ajándékai</div><table class="adv-tb">`+d.days.map(x=>`<tr><td style="white-space:nowrap">${esc(x.text)}</td><td><b>${esc(x.gift)}</b>${x.draw?'':`<br><span style="color:var(--label2);font-size:13px">${esc(x.cond)}</span>`}</td></tr>`).join('')+`</table>`;
+  }else if(d&&d.active){
+    const T=s||{};
+    const sd=iso=>new Date(iso+'T12:00').toLocaleDateString('hu-HU',{month:'short',day:'numeric',weekday:'short'});
+    h+=`<div class="adv-h">Napok</div><table class="adv-tb"><tr><th>Nap és ajándék</th><th class="n">Kinyitották</th><th class="n">Online</th><th class="n">Helyben</th></tr>`+
+      d.days.map(x=>`<tr${x.date===T.today?' class="adv-now"':''}><td><b>${esc(sd(x.date))}</b><br><span style="font-size:13px;color:var(--label2)">${esc(x.gift)}</span></td>${x.date>T.today?'<td class="n" colspan="3" style="color:var(--label3)">még zárva</td>':`<td class="n">${x.opened}</td><td class="n">${x.draw?'':x.online}</td><td class="n">${x.draw?'':x.helyben}</td>`}</tr>`).join('')+
+      `<tr class="adv-tot"><td>Összesen<br><span style="font-size:13px;font-weight:400;color:var(--label2)">${T.phones||0} különböző telefonszám</span></td><td class="n">${T.opens||0}</td><td class="n">${T.online||0}</td><td class="n">${T.helyben||0}</td></tr></table>`;
+    if(T.orders)h+=`<div class="hint">Ajándékkal leadott online rendelés: <b>${T.orders} db, ${huf(T.revenue)} Ft</b>. A kiadott ajándékok értéke kb. ${huf(T.cost)} Ft.</div>`;
+    const dc=new Date(d.draw_close.replace(' ','T')).toLocaleDateString('hu-HU',{month:'long',day:'numeric'})+' '+d.draw_close.slice(11);
+    h+=`<div class="adv-h">Sorsolás – ${esc(d.prize)}</div><div class="hint">Aki legalább ${d.draw_min} napon kinyitotta az ajtót (${esc(dc)}-ig): <b>${d.entries.length} fő</b>.${d.entries.some(e=>e.warning)?' A gyanúsakat pirossal jelöljük – ha ők nyernek, érdemes húzni egy pótnyertest.':''}</div>`;
     (d.winners||[]).forEach((w,i)=>{h+=`<div class="adv-win"><b>${i?'Pótnyertes':'Nyertes'}: ${esc(w.name)}</b><br>Telefon: <a href="tel:${esc(w.phone)}">${esc(w.phone)}</a>${w.email?' · '+esc(w.email):''}<br>Nyereménykód: <b>${esc(w.code)}</b> (${w.state==='used'?'beváltva':'érvényes '+esc(w.until)+' végéig'}) · e-mail: ${w.mail==='sent'?'elküldve':w.mail==='failed'?'nem sikerült – hívd fel':'nincs beállítva – hívd fel'}</div>`});
     if(d.can_draw)h+=`<div style="margin:12px 16px 0"><button class="btn fill-green" style="width:100%" onclick="drawAdv(${(d.winners||[]).length})">${(d.winners||[]).length?'Pótnyertes húzása':'Sorsolás indítása'}</button></div>`;
-    else h+=`<div class="hint">A sorsolás gombja ${esc(d.draw_close)} után jelenik meg.</div>`;
+    else h+=`<div class="hint">A sorsolás gombja ${esc(dc)} után jelenik meg.</div>`;
     if(d.entries.length)h+=`<details style="margin:10px 16px 16px"><summary class="hint" style="padding:0;cursor:pointer">Résztvevők listája</summary><table class="adv-tb" style="width:100%;margin:6px 0 0">`+
       d.entries.map(e=>`<tr><td>${esc(e.name)}</td><td>${esc(e.phone)}</td><td class="n">${e.days.length} nap</td></tr>${e.warning?`<tr><td colspan="3" style="color:var(--red);font-size:13px;border:0;padding-top:0">⚠ ${esc(e.warning)}</td></tr>`:''}`).join('')+`</table></details>`;
   }
@@ -784,7 +801,7 @@ async function checkAdv(v){v=(v||'').trim();if(!v)return;
   try{ADV.res=await api('/api/advent/code?c='+encodeURIComponent(v))}catch(e){ADV.res={error:e.message}}
   renderAdv();if(navigator.vibrate)navigator.vibrate(ADV.res.state==='valid'?40:[60,40,60])}
 async function redeemAdv(code){
-  try{ADV.res=await api('/api/advent/redeem',{code});toast('Jóváhagyva – az ajándék kiadva');$('advCode').value='';loadAdv()}
+  try{ADV.res=await api('/api/advent/redeem',{code});toast(ADV.res.practice?'Ügyes! Élesben most adnátok ki az ajándékot.':'Jóváhagyva – az ajándék kiadva');$('advCode').value='';loadAdv()}
   catch(e){toast(e.message)}renderAdv()}
 async function drawAdv(n){if(n&&!confirm('Biztosan pótnyertest húzol? (Pl. ha a nyertest nem lehet elérni.)'))return;
   try{const w=await api('/api/advent/draw',{});alert('A nyertes: '+w.name+'\nTelefon: '+w.phone+'\n\nHívd fel! Az e-mailt a kóddal automatikusan elküldtük ('+w.until+'-ig váltható be).');loadAdv()}

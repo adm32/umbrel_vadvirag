@@ -67,6 +67,7 @@ func (a *App) startDash() {
 	}
 	started := time.Now()
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /dash/advent", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, a.adventDash()) })
 	mux.HandleFunc("GET /dash/info", func(w http.ResponseWriter, r *http.Request) {
 		c := a.conf()
 		a.st.mu.Lock()

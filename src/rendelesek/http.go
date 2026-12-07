@@ -111,7 +111,7 @@ func (a *App) handleList(w http.ResponseWriter, r *http.Request) {
 			"online_note":   a.conf().OnlineUzenet,
 			"messages":      a.unreadMessages(),
 			"preorder_on":   preOff != nil,
-			"advent_on":     adventLive(adventNow()),
+			"advent_on":     adventStaffOn(adventNow()),
 			"closed_today":  a.closedToday(),
 			"preorders":     preNew,
 			"preorders_day": preToday,

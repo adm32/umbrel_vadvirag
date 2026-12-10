@@ -1255,6 +1255,7 @@ p a[href^="tel:"]{padding-block:11px}
 .adv-d.house .adv-flap.l{border-radius:100% 0 0 3px/var(--ar) 0 0 3px}
 .adv-d.house .adv-flap.r{--dir:-1;left:50%;transform-origin:100% 50%;border-radius:0 100% 3px 0/0 var(--ar) 3px 0}
 .adv-d.house .adv-f{background:var(--img) calc(var(--fx)/(100 - var(--fw))*100%) calc(var(--fy)/(100 - var(--fh))*100%)/calc(10000%/var(--fw)) calc(10000%/var(--fh)) no-repeat}
+.adv-d.house .adv-b{background:repeating-linear-gradient(90deg,#0000 0 30%,#0000002e 30% calc(30% + 2px)),linear-gradient(90deg,#4a2a1a,#6e4229 55%,#553220)}
 .adv-d.house .adv-f::after{inset:4px}.adv-d.house .adv-f::before{inset:5.5px}
 .adv-d.house .adv-num{top:0;translate:-50% -84%;z-index:3;width:46px;height:46px;width:max(38px,4.6cqw);height:max(38px,4.6cqw);font-size:max(19px,2.4cqw)}
 .adv-d.house .adv-lb{z-index:2;bottom:auto;top:100%;margin-top:6px;max-width:none}

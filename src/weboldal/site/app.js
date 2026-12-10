@@ -348,11 +348,11 @@ const ADV_LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.
 const ADV_CART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.5l2.2 11h10.6L20.5 7H7"/><circle cx="9.5" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>';
 const ADV_OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 
-// Az ajtók helye a táblaképen (img/advent/tabla.svg 16:9, tabla-m.svg 3:4): [x, y, szél, mag] a kép egységeiben,
+// Az ajtók helye a táblaképen (img/advent/tabla.webp 16:9, tabla-m.webp 3:4): [x, y, szél, mag] a kép egységeiben,
 // sorban 14-től; „h” a ház kétszárnyú ajtaja, a sorsolás napja. Az ajtó eleje a kép ugyanazon darabját mutatja.
 const ADV_LAY = {
-  w: { W: 1000, H: 562.5, s: [[44, 50, 150, 156], [256, 62, 153, 147], [472, 44, 147, 166], [59, 275, 150, 153], [269, 287, 153, 144], [481, 278, 147, 156]], h: [775, 325, 119, 169] },
-  m: { W: 600, H: 800, s: [[30, 28, 143, 176], [230, 40, 140, 166], [427, 26, 143, 180], [30, 232, 143, 172], [230, 226, 140, 178], [427, 236, 143, 168]], h: [230, 560, 140, 180] }
+  w: { W: 1000, H: 562.5, s: [[44, 50, 150, 156], [256, 62, 153, 147], [472, 44, 147, 166], [59, 275, 150, 153], [269, 287, 153, 144], [481, 278, 147, 156]], h: [729, 348.6, 80.4, 106.4] },
+  m: { W: 600, H: 800, s: [[30, 28, 143, 176], [230, 40, 140, 166], [427, 26, 143, 180], [30, 232, 143, 172], [230, 226, 140, 178], [427, 236, 143, 168]], h: [254.1, 592.5, 91.8, 125.7] }
 };
 const advVars = (r, L, p) => ['x', 'y', 'w', 'h'].map((k, i) => `--${p}${k}:${+(r[i] / (i % 2 ? L.H : L.W) * 100).toFixed(3)}`).join(';');
 const advArt = new Set();
@@ -371,8 +371,8 @@ function advDoor(x, slot, today, opened) {
     flaps = flap(hl(rw), hl(rm), ' l', '') + flap(hr(rw), hr(rm), ' r', '') + nb + (st === 'open' ? '' : lb);
   } else flaps = flap(rw, rm, '', nb + lb);
   const art = /^[a-z0-9-]{1,24}$/.test(x.art || '') ? x.art : x.draw ? 'tal' : 'ajandek';
-  if (st === 'today' && !advArt.has(art)) { advArt.add(art); new Image().src = `/img/advent/${art}.svg`; }
-  const inside = st === 'open' ? `<img src="/img/advent/${art}.svg" alt="" width="120" height="120" decoding="async">${house ? '' : `<i class="adv-pn">${num}</i>`}<span class="adv-ok">${ADV_OK}</span>` : '';
+  if (st === 'today' && !advArt.has(art)) { advArt.add(art); new Image().src = `/img/advent/${art}.webp`; }
+  const inside = st === 'open' ? `<img src="/img/advent/${art}.webp" alt="" width="160" height="160" decoding="async">${house ? '' : `<i class="adv-pn">${num}</i>`}<span class="adv-ok">${ADV_OK}</span>` : '';
   const sp = ADV.anim === x.date ? Array.from({ length: 7 }, (_, k) => `<i class="adv-sp" style="--a:${k * 51 + 12}deg"></i>`).join('') : '';
   const cls = `adv-d ${st}${house ? ' house' : ''}${st === 'open' && x.date === advSel() ? ' sel' : ''}${ADV.anim === x.date ? ' opening' : ''}${ADV.fxDay === x.date ? ' ' + ADV.fx : ''}`
     + `${st === 'today' && ADV.form ? ' ajar' : ''}${st === 'today' && ADV.busy ? ' busy' : ''}`;

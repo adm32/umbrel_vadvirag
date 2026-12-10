@@ -467,7 +467,7 @@ func TestAdventArtFiles(t *testing.T) {
 	for _, d := range advent.Days {
 		if d.Art == "" {
 			t.Errorf("%s: nincs rajz", d.Date)
-		} else if _, err := os.Stat(dir + d.Art + ".svg"); err != nil {
+		} else if _, err := os.Stat(dir + d.Art + ".webp"); err != nil {
 			t.Errorf("%s: hiányzik a rajz: %v", d.Date, err)
 		}
 	}

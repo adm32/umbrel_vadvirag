@@ -35,7 +35,7 @@ How the three fit together:
 | Pre-order offer (e.g. Márton-nap) | `src/rendelesek/elorendeles.json` | Rendelések release |
 | Giveaway | `src/rendelesek/nyeremenyjatek.json` | Rendelések release |
 | Advent calendar (days, gifts, rules, draw) | `src/rendelesek/advent.json` (`show_from`/`show_until` turn it on and off; `art` = the drawing behind the door; tests: `advent_test.go`) | Rendelések release |
-| Advent calendar look (board picture, door drawings, door positions) | `src/weboldal/site/img/advent/` (`tabla.svg` 16:9 for computers, `tabla-m.svg` 3:4 for phones, one `<art>.svg` per door) and `ADV_LAY` in `site/app.js` (door rectangles in picture units; `h` is the house door for the draw day). A new board picture must keep the same aspect ratio, and the doors must be moved to match it | weboldal release |
+| Advent calendar look (board picture, door drawings, door positions) | `src/weboldal/site/img/advent/` (`tabla.webp` 16:9 for computers, `tabla-m.webp` 3:4 for phones, one `<art>.webp` per door with a transparent background; made with Nano Banana) and `ADV_LAY` in `site/app.js` (door rectangles in picture units; `h` is the house door for the draw day). A new board picture must keep the same aspect ratio, and the doors must be moved to match it | weboldal release |
 | Facebook giveaway with a fixed list of names | `src/rendelesek/facebook_jatek.json` (empty `id` turns it off) | Rendelések release |
 | Website texts (HU/DE/EN) | `src/weboldal/site/i18n.js` and `index.html` (`data-t="key"`) | website release |
 

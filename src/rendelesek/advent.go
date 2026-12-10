@@ -49,7 +49,7 @@ type AdventRule struct {
 type AdventDay struct {
 	Date string            `json:"date"`
 	Draw bool              `json:"draw,omitempty"`
-	Art  string            `json:"art,omitempty"` // a weboldalon az ajtó mögötti rajz: /img/advent/<art>.svg
+	Art  string            `json:"art,omitempty"` // a weboldalon az ajtó mögötti kép: /img/advent/<art>.webp
 	Gift map[string]string `json:"gift"`
 	Cond map[string]string `json:"cond"`
 	Rule AdventRule        `json:"rule"`

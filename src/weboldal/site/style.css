@@ -1212,14 +1212,15 @@ p a[href^="tel:"]{padding-block:11px}
 /* a naptár: kép a krémszínű kartonon, rajta perforált ajtók, amelyek a zsanérjukon kinyílnak */
 .adv-frame{margin-top:22px;padding:clamp(7px,1.2vw,12px);border-radius:22px;background:linear-gradient(160deg,#fbf4e8,#ecdcc2);box-shadow:inset 0 1px 0 #fff,0 24px 44px -24px #000,0 0 0 1px #0000002e}
 @supports not (aspect-ratio:1){.adv-board{height:0;padding-top:56.25%}}
-.adv-board{--img:url(/img/advent/tabla.svg);position:relative;aspect-ratio:16/9;border-radius:13px;background:#3a1016 var(--img) 0 0/100% 100% no-repeat;box-shadow:0 0 0 1px #b8925066;container-type:inline-size}
+.adv-board{--img:url(/img/advent/tabla.webp);position:relative;aspect-ratio:16/9;border-radius:13px;background:#3a1016 var(--img) 0 0/100% 100% no-repeat;box-shadow:0 0 0 1px #b8925066;container-type:inline-size}
 .adv-d{position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);width:calc(var(--w)*1%);height:calc(var(--h)*1%);padding:0;border:0;border-radius:6px;background:none;color:inherit;font:inherit;cursor:pointer;perspective:900px;-webkit-tap-highlight-color:transparent}
 .adv-d:focus-visible{outline:3px solid #ffd98a;outline-offset:4px}
 .adv-in{position:absolute;inset:0;border-radius:inherit;overflow:hidden;display:grid;place-items:center;background:#1b0708;box-shadow:inset 3px 4px 10px #000c}
 .adv-flap{position:absolute;inset:0;border-radius:inherit;transform-origin:0 50%;transform-style:preserve-3d;--dir:1;transition:transform var(--t-move) var(--e-out);z-index:1}
 .adv-f,.adv-b{position:absolute;inset:0;border-radius:inherit;-webkit-backface-visibility:hidden;backface-visibility:hidden}
 .adv-f{background:linear-gradient(135deg,#ffffff14,#0000 45%,#00000024),var(--img) calc(var(--fx)/(100 - var(--fw))*100%) calc(var(--fy)/(100 - var(--fh))*100%)/calc(10000%/var(--fw)) calc(10000%/var(--fh)) no-repeat;box-shadow:inset 1px 1px 0 #ffffff26,inset -1px -1px 0 #00000059}
-.adv-f::after{content:"";position:absolute;inset:4px;border:1.5px dashed #f6eadbaa;border-radius:inherit;pointer-events:none}
+.adv-f::before,.adv-f::after{content:"";position:absolute;inset:4px;border:1.5px dashed #fff6e6c4;border-radius:inherit;pointer-events:none}
+.adv-f::before{inset:5.5px;border-color:#3a121252}
 .adv-b{transform:rotateY(calc(180deg*var(--dir)));background:linear-gradient(90deg,#d6bb91,#ead7b6 60%,#dcc39c);box-shadow:inset 0 0 0 1px #0000002e}
 .adv-num{position:absolute;left:50%;top:42%;translate:-50% -50%;display:grid;place-items:center;width:52px;height:52px;width:max(42px,5.4cqw);height:max(42px,5.4cqw);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffdf6,#f1e1c2);box-shadow:0 0 0 2px #c9a15a,0 0 0 4px #fffdf680,0 6px 12px -4px #000c;font:italic 700 27px/1 var(--serif);font-size:max(22px,2.8cqw);color:#6e140b}
 .adv-lb{position:absolute;left:50%;bottom:9%;translate:-50% 0;display:flex;align-items:center;gap:4px;max-width:94%;padding:4px 10px;border-radius:999px;background:#fffdf6eb;color:#4a2a1a;font-size:14px;font-weight:700;line-height:1.1;white-space:nowrap;box-shadow:0 3px 8px -3px #000a}
@@ -1254,11 +1255,11 @@ p a[href^="tel:"]{padding-block:11px}
 .adv-d.house .adv-flap.l{border-radius:100% 0 0 3px/var(--ar) 0 0 3px}
 .adv-d.house .adv-flap.r{--dir:-1;left:50%;transform-origin:100% 50%;border-radius:0 100% 3px 0/0 var(--ar) 3px 0}
 .adv-d.house .adv-f{background:var(--img) calc(var(--fx)/(100 - var(--fw))*100%) calc(var(--fy)/(100 - var(--fh))*100%)/calc(10000%/var(--fw)) calc(10000%/var(--fh)) no-repeat}
-.adv-d.house .adv-f::after{inset:5px}
-.adv-d.house .adv-num{top:0;translate:-50% -56%;z-index:3}
-.adv-d.house .adv-lb{z-index:2}
+.adv-d.house .adv-f::after{inset:4px}.adv-d.house .adv-f::before{inset:5.5px}
+.adv-d.house .adv-num{top:0;translate:-50% -84%;z-index:3;width:46px;height:46px;width:max(38px,4.6cqw);height:max(38px,4.6cqw);font-size:max(19px,2.4cqw)}
+.adv-d.house .adv-lb{z-index:2;bottom:auto;top:100%;margin-top:6px;max-width:none}
 .adv-d.house.today::before,.adv-d.house.sel::before{border-radius:50% 50% 8px 8px/var(--ar) var(--ar) 8px 8px}
-.adv-d.house .adv-in img{width:86%;margin-top:12%}
+.adv-d.house .adv-in img{width:98%;max-width:none;max-height:none;margin-top:16%}
 /* mozgás: lendület előtte (tug), kinyílás túllendüléssel, csillogás; zárt ajtón rázás */
 .adv-d.peek .adv-flap{animation:advPeek .34s var(--e-out)}
 @keyframes advPeek{from{transform:rotateY(-9deg)}55%{transform:rotateY(-30deg)}}
@@ -1350,7 +1351,7 @@ p a[href^="tel:"]{padding-block:11px}
 @media (max-width:640px){
   .advoff{padding:22px 16px 18px;border-radius:24px}
   .adv-frame{margin-top:18px;padding:7px;border-radius:18px}
-  .adv-board{--img:url(/img/advent/tabla-m.svg);aspect-ratio:3/4;border-radius:12px}
+  .adv-board{--img:url(/img/advent/tabla-m.webp);aspect-ratio:3/4;border-radius:12px}
   @supports not (aspect-ratio:1){.adv-board{padding-top:133.33%}}
   .adv-d{left:calc(var(--mx)*1%);top:calc(var(--my)*1%);width:calc(var(--mw)*1%);height:calc(var(--mh)*1%);perspective:520px}
   .adv-d.house .adv-f{background-position:calc(var(--mfx)/(100 - var(--mfw))*100%) calc(var(--mfy)/(100 - var(--mfh))*100%);background-size:calc(10000%/var(--mfw)) calc(10000%/var(--mfh))}
@@ -1360,7 +1361,7 @@ p a[href^="tel:"]{padding-block:11px}
   .adv-d.house .adv-flap.r{border-radius:0 100% 3px 0/0 var(--mar) 3px 0}
   .adv-d.house.today::before,.adv-d.house.sel::before{border-radius:50% 50% 8px 8px/var(--mar) var(--mar) 8px 8px}
   .adv-num{top:38%;width:40px;height:40px;width:max(34px,12cqw);height:max(34px,12cqw);font-size:21px;font-size:max(18px,6.2cqw)}
-  .adv-d.house .adv-num{top:0}
+  .adv-d.house .adv-num{top:0;width:max(34px,10.5cqw);height:max(34px,10.5cqw);font-size:max(18px,5.4cqw)}
   .adv-lb{font-size:12px;padding:3px 7px;bottom:6%;letter-spacing:-.01em}
   .adv-lb svg{display:none}
   .adv-lb .wl{display:none}.adv-lb .ws{display:inline}

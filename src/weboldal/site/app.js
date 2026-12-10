@@ -453,6 +453,8 @@ function renderAdv() {
   const today = d.today, opened = advOpened(), td = advDayOf(today), first = d.days[0].date;
   hp.dataset.when = today;
   hp.innerHTML = `<span class="gi">${EV_ICON.gift}</span><span><b>${esc(T('advTag'))}</b><small>${esc(today < first ? T('advHeroSoon', { range: advRange() }) : !td ? T('advOver') : opened.has(today) ? T('advHeroDone') : td.draw ? T('advHeroDraw') : T('advHeroSub', { gift: L10(td.gift) }))}</small></span><span class="go">›</span>`;
+  el.classList.toggle('teaser', today < first && !ADV.pv);
+  if (today < first && !ADV.pv) { el.innerHTML = advTease(today, first); return syncOffers(); }
   const sd = advSel(), tapHint = [...opened].some(x => x !== sd) && !ADV.form, drawCard = opened.has(sd) && advDayOf(sd)?.draw;
   const pvBar = ADV.pv ? `<div class="adv-pv" role="group" aria-label="Előnézet"><button type="button" data-pv="-1"${ADV.pv.nap <= ADV.pv.from ? ' disabled' : ''} aria-label="Előző nap">‹</button>
     <div><b>Előnézet: ${esc(advFmt(ADV.pv.nap))}</b><small>${esc(today < first ? 'A naptár már látszik, de az első ajtó még zárva.' : today > d.days[d.days.length - 1].date ? 'A naptár utáni nap.' : 'Így látja a vendég ezen a napon.')} Csak te látod, semmi nem mentődik.</small></div>
@@ -470,6 +472,15 @@ function renderAdv() {
       <li>${esc(T('advRule4', { n: d.draw_min, prize: L10(d.prize), when: advWhen(), until: advFmt(d.prize_until, { year: 'numeric', month: 'long', day: 'numeric' }) }))}</li><li>${esc(T('advPrivacy'))}</li></ul></details>`;
   ADV.anim = ADV.fx = ADV.fxDay = '';
   syncOffers();
+}
+// az első ajtó előtt: kíváncsiságkeltő kártya visszaszámlálással, a tábla még homályosan látszik
+function advTease(today, first) {
+  const n = Math.round((isoDay(first) - isoDay(today)) / 864e5);
+  const doors = ADV.d.days.map((x, i) => `<i class="${x.draw ? 'h' : ''}" style="--i:${i}">${isoDay(x.date).getDate()}</i>`).join('');
+  return `<div class="adv-tease"><div class="adv-tease-art" aria-hidden="true"><span class="adv-ribbon">${ADV_LOCK}${esc(T('advTeaseTag'))}</span></div>
+    <div class="adv-tease-tx"><span class="off-tag">${esc(T('advTag'))} · ${esc(advRange())}</span><h3>${esc(T('advTitle'))}</h3><p>${esc(T('advTeaseTx'))}</p>
+      <p class="adv-count">${n === 1 ? `<b class="one">${esc(T('advTease1'))}</b>` : `<b>${n}</b><span>${esc(T('advTeaseN'))}</span>`}</p>
+      <div class="adv-mini" aria-hidden="true">${doors}</div></div></div>`;
 }
 const advFx = (fx, day) => { if (!reduced) { ADV.fx = fx; ADV.fxDay = day; } };
 async function advOpen() {
@@ -546,10 +557,13 @@ function tidyHero() {
   if (more.dataset.open) { all.forEach(a => a.classList.remove('cut')); more.hidden = true; return; }
   const vis = all.sort((a, b) => (a.dataset.when || '9999').localeCompare(b.dataset.when || '9999'));
   vis.forEach(a => more.before(a));
-  vis.forEach((a, i) => a.classList.toggle('cut', i >= 2));
-  more.hidden = vis.length <= 2;
-  if (vis.length > 2) more.textContent = T('heroMore', { n: vis.length - 2 });
+  const max = PHONE.matches ? 1 : 2;
+  vis.forEach((a, i) => a.classList.toggle('cut', i >= max));
+  more.hidden = vis.length <= max;
+  if (vis.length > max) more.textContent = T('heroMore', { n: vis.length - max });
 }
+const PHONE = matchMedia('(max-width:760px)');
+PHONE.addEventListener('change', () => tidyHero());
 let tidyQ = 0;
 new MutationObserver(() => { if (!tidyQ) tidyQ = requestAnimationFrame(() => { tidyQ = 0; tidyHero(); }); })
   .observe($('hero'), { subtree: true, attributes: true, attributeFilter: ['hidden'] });
@@ -559,7 +573,7 @@ $('heroMore').addEventListener('click', () => { $('heroMore').dataset.open = '1'
   const bar = $('mbar'), cta = document.querySelector('.hero-cta'), foot = document.querySelector('footer');
   if (!bar || !cta) return;
   let ctaOut = false, footIn = false, typing = false;
-  const phone = matchMedia('(max-width:760px)');
+  const phone = PHONE;
   const upd = () => {
     const show = ctaOut && !footIn && !typing && $('consent').hidden && $('drawer').hidden && phone.matches;
     if (show) bar.hidden = false;
@@ -1100,8 +1114,7 @@ $('spin').addEventListener('click', () => {
 /* ---------------------------------------------------------------- kiszállítás */
 function renderFacts() {
   if (!M || !M.fees || !M.fees.length) return;
-  const n = M.fees.length, min = Math.min(...M.fees.map(f => f.fee));
-  $('factDelivery').textContent = T('factDeliveryN', { n, min: huf(min) });
+  const n = M.fees.length;
   $('heroDelivery').textContent = T('heroDeliveryN', { n });
 }
 function renderFees() {
@@ -1489,7 +1502,7 @@ function renderSeason() {
 const seenIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add(e.target.matches('h2') ? 'seen' : 'in'); seenIO.unobserve(e.target); } }), { rootMargin: '0px 0px -10% 0px' }) : null;
 $$('main h2, .unveil').forEach((el, i) => seenIO ? seenIO.observe(el) : el.classList.add('seen', 'in'));
 // Egységes megjelenés görgetéskor: a fő blokkok ugyanúgy úsznak be (egymás mellett kis késéssel).
-$$('main .sec-head, #offPre, #nyeremeny, .off-grid > article, #offWeekly, .about-text, .menu-tools, .events-text, .events-in > :not(.events-text), .del-box, .contact-info, .contact .form').forEach(el => {
+$$('main .sec-head, #offPre, #nyeremeny, .off-grid > article, #offWeekly, .menu-tools, .events-text, .events-in > :not(.events-text), .del-box, .contact-info, .contact .form').forEach(el => {
   if (el.closest('.hero')) return;
   el.classList.add('rv');
   const sib = [...el.parentElement.children].filter(x => x.classList.contains('rv'));
@@ -1558,7 +1571,7 @@ addEventListener('pagehide', pingNow);
 const seenSec = new Set();
 // a képernyő közepén áthaladó szakasz számít (a hosszú étlap is); ez az "éppen nézett" rész is
 const secObs = new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return; const id = en.target.id; window.vvSec = id; window.vvScroll = Math.max(window.vvScroll, scrollPct()); if (!seenSec.has(id)) { seenSec.add(id); if (id !== 'hero') track('sec', { n: id }); } }), { rootMargin: '-45% 0px -45% 0px' });
-['hero', 'ajanlat', 'rolunk', 'etlap', 'rendezvenyek', 'kiszallitas', 'galeria', 'kapcsolat'].forEach(id => $(id) && secObs.observe($(id)));
+['hero', 'ajanlat', 'etlap', 'rendezvenyek', 'kiszallitas', 'galeria', 'kapcsolat'].forEach(id => $(id) && secObs.observe($(id)));
 document.addEventListener('click', e => {
   const a = tgt(e)?.closest('a,button'); if (!a) return;
   const h = a.getAttribute('href') || '';

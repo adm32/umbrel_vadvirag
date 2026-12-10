@@ -89,7 +89,6 @@
       <a class="hero-pre hero-ev" id="heroEv" href="#esemenyek" hidden></a>
       <a class="hero-pre hero-gw" id="heroGw" href="#nyeremeny" hidden></a>
       <button type="button" class="hero-more" id="heroMore" hidden></button>
-      <p class="hero-quick"><a href="/rendeles#leiras" data-t="quickOrder">Egyszerűbb leírni, mit kérsz? Írd le itt, mi összerakjuk ›</a></p>
       <nav class="quick" aria-label="Gyors elérés">
         <a href="#etlap"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3Z"/><path d="M9 9h6M9 13h6"/></svg><span data-t="navMenu">Étlap</span></a>
         <a href="#kiszallitas"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg><span data-t="navDelivery">Kiszállítás</span></a>
@@ -158,7 +157,7 @@
   <div class="wrap">
     <div id="food" class="menu-list"><p class="loading" data-t="loading">Étlap betöltése…</p></div>
     <div id="drinks" class="menu-list" hidden></div>
-    <p class="menu-foot"><span data-t="menuFoot">Az árak forintban értendők. Az allergének számát az étel alatt látod.</span> <button class="linkish" id="algBtn" data-t="algBtn">Mit jelentenek a számok?</button></p>
+    <p class="menu-foot"><span data-t="menuFoot">Az árak forintban értendők.</span> <button class="linkish" id="algBtn" data-t="algBtn">Mit jelentenek a számok?</button><br><a class="menu-quick" href="/rendeles#leiras" data-t="quickOrder">Nem találod, amit keresel? Írd le, és összerakjuk ›</a></p>
   </div>
 </section>
 
@@ -174,10 +173,9 @@
       <p class="events-lead" data-t="eventsLead">Céges évzáró, baráti találkozó, születésnap vagy családi ebéd? Nálunk van hely a társaságnak.</p>
       <ul class="ticks">
         <li data-t="ev1">Tágas, fűtött terasz</li>
-        <li data-t="ev2">Projektor</li>
-        <li data-t="ev3">Komplett fény- és hangtechnika</li>
-        <li data-t="ev4">Disco szolgáltatás</li>
-        <li data-t="ev5">Ünnepi terítés, a társasághoz igazítva</li>
+        <li data-t="ev2">Projektor, fény- és hangtechnika</li>
+        <li data-t="ev4">Disco</li>
+        <li data-t="ev5">Ünnepi terítés</li>
       </ul>
       <div class="events-cta">
         <a class="btn btn-red btn-lg" href="#kapcsolat" data-kind="rendezveny" data-t="eventsCta">Ajánlatot kérek</a>
@@ -208,24 +206,6 @@
       <summary data-t="delAll">Az összes település és díj</summary>
       <div id="feeTable" class="fee-table"></div>
     </details>
-  </div>
-</section>
-
-<!-- ============ RÓLUNK ============ -->
-<section class="about wrap" id="rolunk">
-  <div class="about-pics">
-    <img class="arch pic-a unveil" src="/img/terem-nappal-s.webp" srcset="/img/terem-nappal-s.webp 800w, /img/terem-nappal.webp 1600w" sizes="(max-width:760px) 70vw, 30vw" alt="A nagyterem ünnepi terítéssel" data-ta="altHall" loading="lazy" width="800" height="597">
-    <img class="pic-b unveil" src="/img/teritek-piros-s.webp" alt="Piros szalvéták és rózsa az asztalon" data-ta="altTable" loading="lazy" width="597" height="800">
-  </div>
-  <div class="about-text">
-    <h2 data-t="aboutTitle">Üdvözlünk a Vadvirágban</h2>
-    <p data-t="aboutP1">Hangulatos, tágas, fűtött teraszunkon házias ízekkel és jó hangulattal várunk. Főzünk magyar klasszikusokat, sütünk pizzát és burgert, és szívesen adunk helyet családi ebédnek, születésnapnak vagy céges évzárónak.</p>
-    <p data-t="aboutP2">Ha inkább otthon ennél, rendelj online vagy telefonon, és kiszállítjuk a környék településeire.</p>
-    <ul class="facts">
-      <li><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-t="factHours">Minden nap 11:00–22:00</span></li>
-      <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg><span id="factDelivery" data-t="factDelivery">Kiszállítás a környékre</span></li>
-      <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10l-1 6a4 4 0 0 1-8 0Z"/></svg><span data-t="factEvents">Rendezvények nagy társaságnak is</span></li>
-    </ul>
   </div>
 </section>
 

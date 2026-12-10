@@ -428,12 +428,6 @@ func (r *Priced) line(qty int, name string, price int) {
 	r.Lines = append(r.Lines, fmt.Sprintf("%d× %s – %s Ft", qty, name, formatHUF(price)))
 }
 
-// priceText: az ételek és a dobozok ára (a mai árakkal) – a régi hívóknak.
-func priceText(items string) (food, pack int, exact, found bool) {
-	r := priceItems(items, time.Time{})
-	return r.Food, r.Pack, r.Exact, r.Found
-}
-
 // offer: egy napi ajánlat / heti menü / hétvégi ajánlat a szövegben.
 type offer struct {
 	weekend      bool
@@ -871,16 +865,6 @@ func priceItems(items string, at time.Time) Priced {
 	}
 	r.Exact = exact && r.Found && len(r.Unknown) == 0
 	return r
-}
-
-func sigTokensOf(t []string) []string {
-	var out []string
-	for _, x := range t {
-		if len(x) >= 3 && !stopWords[x] {
-			out = append(out, x)
-		}
-	}
-	return out
 }
 
 // totalText: a végösszeg szövege a rendelés adatai közé (szövegből számolt árnál).

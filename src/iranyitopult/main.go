@@ -20,7 +20,7 @@ import (
 	_ "time/tzdata"
 )
 
-const version = "3.1.0"
+const version = "3.1.1"
 
 //go:embed web
 var webRoot embed.FS

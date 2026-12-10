@@ -40,16 +40,21 @@ function pickLang() {
   if (LANGS.includes(q)) return q;
   return 'hu'; // alapból mindig magyar; angol/német csak a /en, /de címen vagy a nyelvváltóval
 }
+// /karacsony: a karácsonyi tálak külön oldala (a szerver a <html>-re teszi a pg-xm osztályt)
+const XMPAGE = document.documentElement.classList.contains('pg-xm');
+const xmHref = () => '/karacsony' + (lang === 'hu' ? '' : '?lang=' + lang);
 function setLang(l, push) {
   lang = LANGS.includes(l) ? l : 'hu';
   document.documentElement.lang = lang;
-  document.title = T('title');
+  document.title = T(XMPAGE ? 'xmPageTitle' : 'title');
+  // az aloldalon a menü a főoldal részeire visz
+  if (XMPAGE) $$('a[href^="#"], a[data-h]').forEach(a => { const h = a.dataset.h ?? a.getAttribute('href'); a.dataset.h = h; a.href = (lang === 'hu' ? '/' : '/' + lang) + (h === '#' ? '' : h); });
   document.querySelector('meta[name=description]').setAttribute('content', T('desc'));
   $$('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); });
   $$('[data-tp]').forEach(e => { e.placeholder = T(e.dataset.tp); });
   $$('[data-ta]').forEach(e => { if (e.tagName === 'IMG') e.alt = T(e.dataset.ta); else e.setAttribute('aria-label', T(e.dataset.ta)); });
   $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
-  if (push) { const path = lang === 'hu' ? '/' : '/' + lang; history.replaceState(null, '', path + location.hash); }
+  if (push) { const path = XMPAGE ? xmHref() : lang === 'hu' ? '/' : '/' + lang; history.replaceState(null, '', path + (XMPAGE ? '' : location.hash)); }
   renderStatus(); renderHours(); renderFacts(); setKind(kind);
   if (M) { renderChips(); renderFood(); renderFees(); checkTown(); }
   renderDrinks(); renderAlg(); renderOffers(); renderPz(); renderPre(); renderGw(); renderSeason(); renderAdv();
@@ -233,7 +238,11 @@ function xmPlatter(p, small) {
 }
 function renderHoliday() {
   const h = OFF && OFF.holiday, el = $('karacsony'), hp = $('heroXm');
-  el.hidden = hp.hidden = !h; if (!h) return;
+  // a főoldalon csak a gomb látszik, a tálak a /karacsony oldalon vannak
+  el.hidden = !h || !XMPAGE; hp.hidden = !h || XMPAGE;
+  if (!h) { if (XMPAGE && OFF) location.replace(lang === 'hu' ? '/' : '/' + lang); return; }
+  hp.href = xmHref();
+  if (!XMPAGE && location.hash === '#karacsony') return location.replace(xmHref());
   // a karácsonyi tálakat időben kell megrendelni: a nyitó részen egy héttel a nap előtt számít
   if (h.until) { const d = isoDay(h.until); d.setDate(d.getDate() - 8); hp.dataset.when = d.toISOString().slice(0, 10); }
   hp.innerHTML = `<span class="gi">${XM_STAR}</span><span><b>${esc(L10(h.title))}</b><small>${esc(T('xmHeroSub'))}</small></span><span class="go">›</span>`;
@@ -252,7 +261,7 @@ function renderHoliday() {
     ${(h.classics || []).length ? `<h4 class="xm-h4">${esc(L10(h.classics_title))}</h4><div class="xm-grid">${h.classics.map(p => xmPlatter(p, true)).join('')}</div>` : ''}
     ${(h.preorder || []).length ? `<div class="xm-pre"><h4>${esc(L10(h.preorder_title))}</h4><ul>${h.preorder.map(x => `<li><span>${esc(L10(x.name))}${L10(x.unit) ? ` <small>(${esc(L10(x.unit))})</small>` : ''}</span><i></i><b>${huf(x.price)} Ft</b></li>`).join('')}</ul></div>` : ''}
     <div class="xm-foot">${call}<p>${esc(L10(h.order_note))}</p></div></div></div>`;
-  if (location.hash === '#karacsony' && !renderHoliday.done) { renderHoliday.done = true; xmToggle(true); setTimeout(() => el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }), 200); }
+  if (XMPAGE) xmToggle(true);
 }
 // „Bővebben”: a tálak és árak lenyitható részben vannak, hogy az ajánlat ne foglaljon sok helyet
 let xmOpen = false;
@@ -261,13 +270,13 @@ function xmToggle(open) {
   body.classList.toggle('open', open); body.firstElementChild.inert = !open;
   btn.setAttribute('aria-expanded', String(open)); btn.firstElementChild.textContent = T(open ? 'xmLess' : 'xmMore');
 }
-$('heroXm').addEventListener('click', () => { track('ev', { n: 'xmas_hero' }); xmToggle(true); });
+$('heroXm').addEventListener('click', () => track('ev', { n: 'xmas_hero' }));
 $('karacsony').addEventListener('click', e => {
   const t = tgt(e); if (!t) return;
   if (t.closest('a[href^="tel:"]')) track('ev', { n: 'xmas_call' });
   if (t.closest('.xm-tog')) { const o = !xmOpen; xmToggle(o); if (o) track('ev', { n: 'xmas_more' }); else $('karacsony').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' }); }
 });
-addEventListener('hashchange', () => { if (location.hash === '#karacsony' && !$('karacsony').hidden) xmToggle(true), $('karacsony').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); });
+addEventListener('hashchange', () => { if (!XMPAGE && location.hash === '#karacsony' && OFF && OFF.holiday) location.assign(xmHref()); });
 // ---- Vadvirág Disco: a két decemberi buli plakáttal, a reklámvideóval és asztalfoglalással.
 // A szerver a "show_from" naptól szilveszterig küldi, és minden bulit a napja után kivesz.
 function renderDisco() {

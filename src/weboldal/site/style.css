@@ -1020,6 +1020,11 @@ p a[href^="tel:"]{padding-block:11px}
 }
 
 /* ---- karácsonyi ajánlat (csak telefonon / személyesen rendelhető) */
+/* /karacsony: csak a karácsonyi ajánlat látszik, mindig kinyitva */
+.xm-back{display:none}
+.pg-xm main>section:not(#ajanlat),.pg-xm #ajanlat>:not(#karacsony):not(.xm-back),.pg-xm .xm-tog{display:none!important}
+.pg-xm .offers{padding-top:calc(var(--hh) + 22px)}
+.pg-xm .xm-back{display:inline-flex;align-items:center;min-height:44px;margin-bottom:14px;padding:0 6px;font-weight:600;color:var(--red2);text-decoration:underline;text-underline-offset:3px}
 .xmoff{position:relative;isolation:isolate;overflow:hidden;margin-bottom:26px;padding:38px 34px 32px;border-radius:30px;color:#fbf1dc;
   background:radial-gradient(70% 60% at 50% 0%,#ffcf7a2e,transparent 70%),radial-gradient(120% 130% at 50% 0%,#2f5a2a 0%,#1f3d1c 55%,#142a13 100%);box-shadow:0 30px 60px -30px #0d1f0ccc}
 .xmoff::before{content:"";position:absolute;inset:12px;z-index:-1;border:1px solid #e7c77f59;border-radius:22px;pointer-events:none}

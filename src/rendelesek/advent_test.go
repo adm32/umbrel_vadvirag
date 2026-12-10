@@ -441,6 +441,9 @@ func TestAdventPreview(t *testing.T) {
 		if (m["date"].(string) <= "2026-12-16") != (m["gift"] != nil) {
 			t.Errorf("a %s ajándéka: %v", m["date"], m["gift"])
 		}
+		if (m["date"].(string) <= "2026-12-16") != (m["art"] != nil) { // a rajz is elárulná az ajándékot
+			t.Errorf("a %s rajza: %v", m["date"], m["art"])
+		}
 	}
 	r := httptest.NewRequest("POST", "/api/public/advent/open?elonezet="+tok+"&nap=2026-12-16", strings.NewReader(`{"name":"Teszt","phone":"06301234567","email":"t@example.com"}`))
 	w := httptest.NewRecorder()
@@ -452,5 +455,20 @@ func TestAdventPreview(t *testing.T) {
 	}
 	if _, err := os.Stat(a.adventPath()); err == nil {
 		t.Error("az előnézet nem menthet")
+	}
+}
+
+// Minden ajtó rajza (advent.json "art") megvan a weboldalon, különben a kinyitott ajtó üres maradna.
+func TestAdventArtFiles(t *testing.T) {
+	dir := "../weboldal/site/img/advent/"
+	if _, err := os.Stat(dir); err != nil {
+		t.Skip("nincs mellette a weboldal")
+	}
+	for _, d := range advent.Days {
+		if d.Art == "" {
+			t.Errorf("%s: nincs rajz", d.Date)
+		} else if _, err := os.Stat(dir + d.Art + ".svg"); err != nil {
+			t.Errorf("%s: hiányzik a rajz: %v", d.Date, err)
+		}
 	}
 }

@@ -49,6 +49,7 @@ type AdventRule struct {
 type AdventDay struct {
 	Date string            `json:"date"`
 	Draw bool              `json:"draw,omitempty"`
+	Art  string            `json:"art,omitempty"` // a weboldalon az ajtó mögötti rajz: /img/advent/<art>.svg
 	Gift map[string]string `json:"gift"`
 	Cond map[string]string `json:"cond"`
 	Rule AdventRule        `json:"rule"`
@@ -496,6 +497,7 @@ func (a *App) handlePublicAdvent(w http.ResponseWriter, r *http.Request) {
 	type pubDay struct {
 		Date string            `json:"date"`
 		Draw bool              `json:"draw,omitempty"`
+		Art  string            `json:"art,omitempty"`
 		Gift map[string]string `json:"gift,omitempty"`
 		Cond map[string]string `json:"cond,omitempty"`
 	}
@@ -503,7 +505,7 @@ func (a *App) handlePublicAdvent(w http.ResponseWriter, r *http.Request) {
 	for _, d := range c.Days {
 		p := pubDay{Date: d.Date, Draw: d.Draw}
 		if d.Date <= today { // a jövőbeli ajtók tartalma titok
-			p.Gift, p.Cond = d.Gift, d.Cond
+			p.Gift, p.Cond, p.Art = d.Gift, d.Cond, d.Art
 		}
 		days = append(days, p)
 	}

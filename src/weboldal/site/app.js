@@ -302,7 +302,7 @@ $('disco').addEventListener('click', ev => {
 $('heroDc').addEventListener('click', () => track('ev', { n: 'disco_hero' }));
 // ---- Adventi naptár: naponta egy ajtó. Az ajándék a telefonszámhoz tartozik: online rendelésnél
 // magától bekerül, az étteremben a kódot (QR) kell megmutatni. A jövőbeli ajtók tartalmát a szerver se küldi el.
-const ADV = { d: null, me: null, st: null, sel: '', form: false, busy: false, err: '', msg: '', anim: '', kod: '', pv: null };
+const ADV = { d: null, me: null, st: null, sel: '', form: false, busy: false, err: '', msg: '', anim: '', fx: '', fxDay: '', kod: '', pv: null };
 if (PREVIEW) { const q = new URLSearchParams(location.search); ADV.pv = { t: q.get('elonezet'), nap: q.get('nap') || '' }; }
 const advQ = () => ADV.pv ? `?elonezet=${encodeURIComponent(ADV.pv.t)}&nap=${encodeURIComponent(ADV.pv.nap)}` : '';
 let advDevMem = '';
@@ -348,16 +348,42 @@ const ADV_LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.
 const ADV_CART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.5l2.2 11h10.6L20.5 7H7"/><circle cx="9.5" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>';
 const ADV_OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 
-function advDoor(x, i, today, opened) {
+// Az ajtók helye a táblaképen (img/advent/tabla.svg 16:9, tabla-m.svg 3:4): [x, y, szél, mag] a kép egységeiben,
+// sorban 14-től; „h” a ház kétszárnyú ajtaja, a sorsolás napja. Az ajtó eleje a kép ugyanazon darabját mutatja.
+const ADV_LAY = {
+  w: { W: 1000, H: 562.5, s: [[44, 50, 150, 156], [256, 62, 153, 147], [472, 44, 147, 166], [59, 275, 150, 153], [269, 287, 153, 144], [481, 278, 147, 156]], h: [775, 325, 119, 169] },
+  m: { W: 600, H: 800, s: [[30, 28, 143, 176], [230, 40, 140, 166], [427, 26, 143, 180], [30, 232, 143, 172], [230, 226, 140, 178], [427, 236, 143, 168]], h: [230, 560, 140, 180] }
+};
+const advVars = (r, L, p) => ['x', 'y', 'w', 'h'].map((k, i) => `--${p}${k}:${+(r[i] / (i % 2 ? L.H : L.W) * 100).toFixed(3)}`).join(';');
+const advArt = new Set();
+function advDoor(x, slot, today, opened) {
   const dt = isoDay(x.date), num = dt.getDate(), wl = dt.toLocaleDateString(LOC(), { weekday: 'long' }), ws = dt.toLocaleDateString(LOC(), { weekday: 'short' });
   // a hosszú napnév (pl. Donnerstag) telefonon nem fér ki: ott a rövidet mutatjuk
   const wd = wl.length > 9 ? `<i class="wl">${esc(wl)}</i><i class="ws">${esc(ws)}</i>` : esc(wl);
   const st = x.date > today ? 'locked' : opened.has(x.date) ? 'open' : x.date === today ? 'today' : 'missed';
-  const icon = x.draw ? XM_STAR : EV_ICON.gift;
   const lbl = { locked: T('advLockedLbl'), open: T('advOpenedLbl'), today: T('advToday'), missed: T('advMissedLbl') }[st];
-  const inner = st === 'open' ? `<span class="adv-gi">${icon}</span><span class="adv-ok">${ADV_OK}</span>`
-    : `<b class="adv-n">${num}</b><span class="adv-wd">${st === 'today' ? esc(T('advToday')) : wd}</span>${st === 'locked' ? `<span class="adv-lk">${ADV_LOCK}</span>` : ''}${x.draw && st !== 'missed' ? `<span class="adv-st">${XM_STAR}</span>` : ''}`;
-  return `<button type="button" class="adv-door ${st}${x.date === advSel() && st === 'open' ? ' sel' : ''}${ADV.anim === x.date ? ' opening' : ''}" data-day="${x.date}" data-n="${num}" style="--i:${i}" aria-label="${esc(advFmt(x.date, { month: 'long', day: 'numeric' }))}: ${esc(lbl)}">${inner}</button>`;
+  const house = slot === 'h', W = ADV_LAY.w, M = ADV_LAY.m, rw = slot === -1 ? null : house ? W.h : W.s[slot], rm = rw && (house ? M.h : M.s[slot]);
+  const flap = (a, b, cls, inner) => `<span class="adv-flap${cls}"${a ? ` style="${advVars(a, W, 'f')};${advVars(b, M, 'mf')}"` : ''}><span class="adv-f">${inner}</span><span class="adv-b"></span></span>`;
+  const nb = `<span class="adv-num">${num}</span>`, lb = `<span class="adv-lb">${st === 'locked' ? ADV_LOCK : ''}${st === 'today' || st === 'missed' ? esc(lbl) : wd}</span>`;
+  let flaps;
+  if (house && rw) {
+    const hl = r => [r[0], r[1], r[2] / 2, r[3]], hr = r => [r[0] + r[2] / 2, r[1], r[2] / 2, r[3]];
+    flaps = flap(hl(rw), hl(rm), ' l', '') + flap(hr(rw), hr(rm), ' r', '') + nb + (st === 'open' ? '' : lb);
+  } else flaps = flap(rw, rm, '', nb + lb);
+  const art = /^[a-z0-9-]{1,24}$/.test(x.art || '') ? x.art : x.draw ? 'tal' : 'ajandek';
+  if (st === 'today' && !advArt.has(art)) { advArt.add(art); new Image().src = `/img/advent/${art}.svg`; }
+  const inside = st === 'open' ? `<img src="/img/advent/${art}.svg" alt="" width="120" height="120" decoding="async">${house ? '' : `<i class="adv-pn">${num}</i>`}<span class="adv-ok">${ADV_OK}</span>` : '';
+  const sp = ADV.anim === x.date ? Array.from({ length: 7 }, (_, k) => `<i class="adv-sp" style="--a:${k * 51 + 12}deg"></i>`).join('') : '';
+  const cls = `adv-d ${st}${house ? ' house' : ''}${st === 'open' && x.date === advSel() ? ' sel' : ''}${ADV.anim === x.date ? ' opening' : ''}${ADV.fxDay === x.date ? ' ' + ADV.fx : ''}`
+    + `${st === 'today' && ADV.form ? ' ajar' : ''}${st === 'today' && ADV.busy ? ' busy' : ''}`;
+  const pos = rw ? ` style="${advVars(rw, W, '')};${advVars(rm, M, 'm')};--ar:${(rw[2] / 2 / rw[3] * 100).toFixed(2)}%;--mar:${(rm[2] / 2 / rm[3] * 100).toFixed(2)}%"` : '';
+  const aria = `${advFmt(x.date)}: ${st === 'open' && x.gift ? `${lbl} – ${L10(x.gift)}` : lbl}`;
+  return `<button type="button" class="${cls}" data-day="${x.date}"${pos} aria-label="${esc(aria)}"><span class="adv-in">${inside}</span>${flaps}${sp}</button>`;
+}
+function advBoard(today, opened) {
+  const ds = ADV.d.days, reg = ds.filter(x => !x.draw).length, fit = reg <= 6 && ds.length - reg <= 1;
+  let k = 0; // ha más a napok száma, a kép nélküli rácsra esünk vissza
+  return `<div class="adv-frame"><div class="adv-board${fit ? '' : ' grid'}" role="group" aria-label="${esc(T('advTag'))}">${ds.map(x => advDoor(x, !fit ? -1 : x.draw ? 'h' : k++, today, opened)).join('')}</div></div>`;
 }
 function advMain(today) {
   const d = ADV.d, td = advDayOf(today), opened = advOpened(), first = d.days[0].date, last = d.days[d.days.length - 1].date;
@@ -372,7 +398,7 @@ function advMain(today) {
       ${err}<button class="btn btn-red btn-lg" type="submit"${ADV.busy ? ' disabled' : ''}>${esc(T(ADV.busy ? 'advBusy' : 'advFormBtn'))}</button>
       <p class="adv-priv">${esc(T('advPrivacy'))}</p></form>`;
   }
-  if (today < first) return `<p class="adv-lead">${esc(T('advNotYet', { date: advFmt(first) }))}</p>`;
+  if (today < first) { const n = Math.round((isoDay(first) - isoDay(today)) / 864e5); return `<p class="adv-lead">${esc(T('advNotYet', { date: advFmt(first) }))} <b class="adv-soon">${esc(n === 1 ? T('advSoon1') : T('advSoonN', { n }))}</b></p>`; }
   const sel = advDayOf(advSel());
   if (sel && sel.date === today && !opened.has(today) && !(sel.draw && d.draw_closed)) {
     return `<div class="adv-cta"><button class="btn btn-red btn-lg adv-go" type="button" data-adv="open"${ADV.busy ? ' disabled' : ''}>${EV_ICON.gift}<span>${esc(T(ADV.busy ? 'advBusy' : 'advOpenBtn'))}</span></button>${err}
@@ -424,32 +450,37 @@ function renderAdv() {
     <button type="button" data-pv="1"${ADV.pv.nap >= ADV.pv.to ? ' disabled' : ''} aria-label="Következő nap">›</button></div>` : '';
   el.innerHTML = `${pvBar}<div class="adv-head"><span class="off-tag">${esc(T('advTag'))} · ${esc(advRange())}</span><h3>${esc(T('advTitle'))}</h3><p>${esc(T('advSub'))}</p></div>
     ${ADV.kod ? `<div class="adv-card adv-kod"><p class="adv-k">${esc(T('advKodTitle'))}</p>${advCodeBox(ADV.kod)}<p class="adv-cond">${esc(T('advKodTx'))}</p><p class="adv-staff">Dolgozóknak: Vadvirág Rendelések › Advent – írd be vagy olvasd be a kódot.</p></div>` : ''}
-    <div class="adv-doors" role="group" aria-label="${esc(T('advTag'))}">${d.days.map((x, i) => advDoor(x, i, today, opened)).join('')}</div>
+    ${advBoard(today, opened)}
     <p class="adv-msg" aria-live="polite">${esc(ADV.msg && ADV.msg !== 'resent' ? ADV.msg : tapHint ? T('advTapHint') : '')}</p>
     <div class="adv-main">${advMain(today)}</div>
+    ${!ADV.form && (today < first || (td && !td.draw && !opened.has(today))) ? `<div class="adv-steps"><h4>${esc(T('advStepsT'))}</h4><ol>${['advStep1', 'advStep2', 'advStep3'].map(k => `<li>${esc(T(k, { n: d.valid_days }))}</li>`).join('')}</ol></div>` : ''}
     ${today >= first && !ADV.form && !drawCard ? advDrawBar(today) : ''}
     ${ADV.me && !ADV.form && today >= first && opened.size ? `<p class="adv-who">${esc(T('advAs', { phone: ADV.me.phone }))} <button type="button" class="adv-link" data-adv="other">${esc(T('advOther'))}</button></p>` : ''}
     <details class="adv-rules"><summary>${esc(T('advRules'))}</summary><ul>
       <li>${esc(T('advRule1'))}</li><li>${esc(T('advRule2'))}</li><li>${esc(T('advRule3', { n: d.valid_days }))}</li>
       <li>${esc(T('advRule4', { n: d.draw_min, prize: L10(d.prize), when: advWhen(), until: advFmt(d.prize_until, { year: 'numeric', month: 'long', day: 'numeric' }) }))}</li><li>${esc(T('advPrivacy'))}</li></ul></details>`;
-  ADV.anim = '';
+  ADV.anim = ADV.fx = ADV.fxDay = '';
   syncOffers();
 }
+const advFx = (fx, day) => { if (!reduced) { ADV.fx = fx; ADV.fxDay = day; } };
 async function advOpen() {
   if (ADV.busy) return;
-  if (!ADV.me) { ADV.form = true; ADV.err = ''; ADV.msg = ''; renderAdv(); advFocusForm(); return; }
-  ADV.busy = true; ADV.err = ''; ADV.msg = ''; renderAdv();
+  const today = ADV.d.today;
+  if (!ADV.me) { if (!ADV.form) advFx('peek', today); ADV.form = true; ADV.err = ''; ADV.msg = ''; renderAdv(); advFocusForm(); return; }
+  advFx('tug', today); ADV.busy = true; ADV.err = ''; ADV.msg = ''; renderAdv();
   const { ok, status, j } = await advPost('/api/public/advent/open', { name: ADV.me.name, phone: ADV.me.phone, email: ADV.me.email, device: advDev(), lang, website: ADV.hp || '' });
   ADV.busy = false;
   if (!ok) {
     ADV.err = lang === 'hu' && j.error ? j.error : T(status === 429 ? 'advErrBusy' : status === 400 ? 'advErrData' : 'advErrGen');
     if (status === 400 && /név|telefon|e-mail/i.test(j.error || '')) ADV.form = true;
-    renderAdv(); return;
+    advFx('nope', ADV.d.today); renderAdv(); return;
   }
   if (ADV.pv) ADV.pvMe = ADV.me; else store.set('vvAdvMe', JSON.stringify(ADV.me));
   ADV.st = { opened: j.opened || [], codes: j.codes || [], email: j.email || '', in_draw: !!j.in_draw };
   ADV.form = false; ADV.sel = j.day; ADV.anim = reduced ? '' : j.day; ADV.msg = '';
   renderAdv(); track('ev', { n: 'adv_open' });
+  // az ajtó kinyílása után a szem az ajándékkártyára megy: ha nem látszik, odagörgetünk
+  setTimeout(() => { const c = $('advent').querySelector('.adv-card'); if (c && c.getBoundingClientRect().bottom > innerHeight) c.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' }); }, reduced ? 0 : 950);
 }
 $('advent').addEventListener('submit', e => {
   e.preventDefault();
@@ -470,16 +501,14 @@ $('advent').addEventListener('click', async e => {
     ADV.st = null; ADV.sel = ''; ADV.msg = ''; ADV.err = ''; ADV.form = false;
     return loadAdv();
   }
-  const door = t.closest('.adv-door'), act = t.closest('[data-adv]');
+  const door = t.closest('.adv-d'), act = t.closest('[data-adv]');
   if (door) {
-    const day = door.dataset.day, today = ADV.d.today, x = advDayOf(day);
+    const day = door.dataset.day, today = ADV.d.today;
     ADV.err = '';
     if (door.classList.contains('today')) { ADV.sel = day; return advOpen(); }
-    if (door.classList.contains('open')) { ADV.sel = day; ADV.msg = ''; ADV.form = false; return renderAdv(); }
+    if (door.classList.contains('open')) { ADV.sel = day; ADV.msg = ''; ADV.form = false; advFx('pick', day); return renderAdv(); }
     ADV.msg = day > today ? T('advLocked', { date: advFmt(day) }) : T(advDayOf(today) && !advOpened().has(today) ? 'advMissed' : 'advPast');
-    if (x) renderAdv();
-    const b = $('advent').querySelector(`.adv-door[data-day="${day}"]`);
-    if (b && !reduced) { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); }
+    advFx('nope', day); renderAdv();
     return;
   }
   if (!act) return;

@@ -40,48 +40,29 @@ function pickLang() {
   if (LANGS.includes(q)) return q;
   return 'hu'; // alapból mindig magyar; angol/német csak a /en, /de címen vagy a nyelvváltóval
 }
-// /karacsony: a karácsonyi tálak külön oldala (a szerver a <html>-re teszi a pg-xm osztályt)
-const XMPAGE = document.documentElement.classList.contains('pg-xm');
-const xmHref = () => '/karacsony' + (lang === 'hu' ? '' : '?lang=' + lang);
+// /karacsony és /disco: külön oldalak ugyanabból a lapból (a szerver a <html>-re teszi a pg-xm / pg-dc osztályt)
+const XMPAGE = document.documentElement.classList.contains('pg-xm'), DCPAGE = document.documentElement.classList.contains('pg-dc');
+const SUBPAGE = XMPAGE ? 'karacsony' : DCPAGE ? 'disco' : '';
+const subHref = p => '/' + p + (lang === 'hu' ? '' : '?lang=' + lang);
+const xmHref = () => subHref('karacsony'), dcHref = () => subHref('disco');
+const homeHref = () => lang === 'hu' ? '/' : '/' + lang;
 function setLang(l, push) {
   lang = LANGS.includes(l) ? l : 'hu';
   document.documentElement.lang = lang;
-  document.title = T(XMPAGE ? 'xmPageTitle' : 'title');
+  document.title = T(XMPAGE ? 'xmPageTitle' : DCPAGE ? 'dcPageTitle' : 'title');
   // az aloldalon a menü a főoldal részeire visz
-  if (XMPAGE) $$('a[href^="#"], a[data-h]').forEach(a => { const h = a.dataset.h ?? a.getAttribute('href'); a.dataset.h = h; a.href = (lang === 'hu' ? '/' : '/' + lang) + (h === '#' ? '' : h); });
+  if (SUBPAGE) $$('a[href^="#"], a[data-h]').forEach(a => { const h = a.dataset.h ?? a.getAttribute('href'); a.dataset.h = h; a.href = (lang === 'hu' ? '/' : '/' + lang) + (h === '#' ? '' : h); });
   document.querySelector('meta[name=description]').setAttribute('content', T('desc'));
   $$('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); });
   $$('[data-tp]').forEach(e => { e.placeholder = T(e.dataset.tp); });
   $$('[data-ta]').forEach(e => { if (e.tagName === 'IMG') e.alt = T(e.dataset.ta); else e.setAttribute('aria-label', T(e.dataset.ta)); });
   $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
-  if (push) { const path = XMPAGE ? xmHref() : lang === 'hu' ? '/' : '/' + lang; history.replaceState(null, '', path + (XMPAGE ? '' : location.hash)); }
+  if (push) { const path = SUBPAGE ? subHref(SUBPAGE) : homeHref(); history.replaceState(null, '', path + (SUBPAGE ? '' : location.hash)); }
   renderStatus(); renderHours(); renderFacts(); setKind(kind);
   if (M) { renderChips(); renderFood(); renderFees(); checkTown(); }
   renderDrinks(); renderAlg(); renderOffers(); renderPz(); renderPre(); renderGw(); renderSeason(); renderAdv();
 }
-$$('[data-lang]').forEach(b => b.addEventListener('click', () => { setLang(b.dataset.lang, true); closeDrawer(); hideLangHint(); track('ev', { n: 'lang', v: b.dataset.lang }); }));
-
-// Ha a böngésző nyelve német vagy angol, de az oldal magyarul nyílt meg, egyszer felajánljuk a nyelvét
-// (az oldal alapból magyar marad; a döntést a munkamenet végéig megjegyezzük, sütit nem használunk).
-const LH = {
-  de: { t: 'Diese Seite gibt es auch auf Deutsch.', go: 'Auf Deutsch anzeigen', x: 'Schließen' },
-  en: { t: 'This page is also available in English.', go: 'Switch to English', x: 'Close' },
-};
-function hideLangHint() { const h = document.getElementById('langHint'); if (h) h.remove(); try { sessionStorage.setItem('vvLangHint', '1'); } catch (e) {} }
-function offerLang() {
-  if (lang !== 'hu' || PREVIEW) return;
-  try { if (sessionStorage.getItem('vvLangHint')) return; } catch (e) {}
-  const prefs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || '']).map(x => String(x).slice(0, 2).toLowerCase());
-  if (prefs.includes('hu')) return; // magyar böngészőnek nem kell
-  const want = prefs.find(x => x === 'de' || x === 'en');
-  if (!want) return;
-  const c = LH[want], h = document.createElement('div');
-  h.className = 'lang-hint'; h.id = 'langHint'; h.setAttribute('role', 'dialog'); h.setAttribute('aria-live', 'polite'); h.lang = want;
-  h.innerHTML = `<p>${c.t}</p><button class="lh-go" type="button">${c.go}</button><button class="lh-x" type="button" aria-label="${c.x}">×</button>`;
-  h.querySelector('.lh-go').onclick = () => { setLang(want, true); hideLangHint(); track('ev', { n: 'lang', v: want }); };
-  h.querySelector('.lh-x').onclick = hideLangHint;
-  document.body.appendChild(h);
-}
+$$('[data-lang]').forEach(b => b.addEventListener('click', () => { setLang(b.dataset.lang, true); closeDrawer(); track('ev', { n: 'lang', v: b.dataset.lang }); }));
 
 /* ---------------------------------------------------------------- fejléc, menü */
 const top = $('top');
@@ -240,27 +221,27 @@ function renderHoliday() {
   const h = OFF && OFF.holiday, el = $('karacsony'), hp = $('heroXm');
   // a főoldalon csak a gomb látszik, a tálak a /karacsony oldalon vannak
   el.hidden = !h || !XMPAGE; hp.hidden = !h || XMPAGE;
-  if (!h) { if (XMPAGE && OFF) location.replace(lang === 'hu' ? '/' : '/' + lang); return; }
+  if (!h) { if (XMPAGE && OFF) location.replace(homeHref()); return; }
   hp.href = xmHref();
   if (!XMPAGE && location.hash === '#karacsony') return location.replace(xmHref());
   // a karácsonyi tálakat időben kell megrendelni: a nyitó részen egy héttel a nap előtt számít
   if (h.until) { const d = isoDay(h.until); d.setDate(d.getDate() - 8); hp.dataset.when = d.toISOString().slice(0, 10); }
   hp.innerHTML = `<span class="gi">${XM_STAR}</span><span><b>${esc(L10(h.title))}</b><small>${esc(T('xmHeroSub'))}</small></span><span class="go">›</span>`;
-  const call = `<div class="xm-cta"><a class="btn btn-gold btn-lg" href="tel:+36203395099" aria-label="${esc(T('xmCall'))}: 06 20 339 5099">${XM_PHONE}<span><span class="xm-cl">${esc(T('xmCall'))}: </span>06 20 339 5099</span></a><small>${esc(T('xmInPerson'))}</small></div>`;
+  const call = `<div class="xm-cta"><a class="btn btn-gold btn-lg" href="tel:+36203395099" aria-label="${esc(T('xmCall'))}: 06 20 339 5099">${XM_PHONE}<span><span class="xm-cl">${esc(T('xmCall'))}: </span>06 20 339 5099</span></a><small>${esc(T('xmOnlyHere'))}</small></div>`;
   const sp = h.special;
   const from = Math.min(...h.platters.map(p => p.p2));
   el.innerHTML = `<img class="xm-ag" src="/img/karacsony-ag.webp" alt="" width="360" height="552" loading="lazy" decoding="async">
     <div class="xm-head"><span class="off-tag">${esc(T('xmTag'))}</span>
       <h3>${esc(L10(h.title))}</h3><p class="xm-when">${XM_STAR}<span>${esc(L10(h.when))}</span>${XM_STAR}</p>
       <p class="xm-sum">${esc(T('xmSum', { n: h.platters.length, p: huf(from) }))}</p>
-      <p class="xm-note">${XM_PHONE}<span>${esc(L10(h.order_note))}</span></p>${call}
+      ${call}
       <button type="button" class="xm-tog" aria-expanded="${xmOpen}" aria-controls="xmBody"><span>${esc(T(xmOpen ? 'xmLess' : 'xmMore'))}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
     <div class="xm-body${xmOpen ? ' open' : ''}" id="xmBody"><div class="xm-in"${xmOpen ? '' : ' inert'}>
     <div class="xm-grid">${h.platters.map(p => xmPlatter(p)).join('')}</div>
     ${sp ? `<div class="xm-sp"><div><span class="xm-k">${esc(L10(sp.tag))}</span><b>${esc(L10(sp.name))}</b><p>${esc(L10(sp.desc))}</p></div><strong>${huf(sp.price)} Ft<small>${esc(L10(sp.unit))}</small></strong></div>` : ''}
     ${(h.classics || []).length ? `<h4 class="xm-h4">${esc(L10(h.classics_title))}</h4><div class="xm-grid">${h.classics.map(p => xmPlatter(p, true)).join('')}</div>` : ''}
     ${(h.preorder || []).length ? `<div class="xm-pre"><h4>${esc(L10(h.preorder_title))}</h4><ul>${h.preorder.map(x => `<li><span>${esc(L10(x.name))}${L10(x.unit) ? ` <small>(${esc(L10(x.unit))})</small>` : ''}</span><i></i><b>${huf(x.price)} Ft</b></li>`).join('')}</ul></div>` : ''}
-    <div class="xm-foot">${call}<p>${esc(L10(h.order_note))}</p></div></div></div>`;
+    <div class="xm-foot">${call}</div></div></div>`;
   if (XMPAGE) xmToggle(true);
 }
 // „Bővebben”: a tálak és árak lenyitható részben vannak, hogy az ajánlat ne foglaljon sok helyet
@@ -276,12 +257,18 @@ $('karacsony').addEventListener('click', e => {
   if (t.closest('a[href^="tel:"]')) track('ev', { n: 'xmas_call' });
   if (t.closest('.xm-tog')) { const o = !xmOpen; xmToggle(o); if (o) track('ev', { n: 'xmas_more' }); else $('karacsony').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' }); }
 });
-addEventListener('hashchange', () => { if (!XMPAGE && location.hash === '#karacsony' && OFF && OFF.holiday) location.assign(xmHref()); });
+addEventListener('hashchange', () => {
+  if (!SUBPAGE && location.hash === '#karacsony' && OFF && OFF.holiday) location.assign(xmHref());
+  if (!SUBPAGE && location.hash === '#disco' && OFF && OFF.disco) location.assign(dcHref());
+});
 // ---- Vadvirág Disco: a két decemberi buli plakáttal, a reklámvideóval és asztalfoglalással.
 // A szerver a "show_from" naptól szilveszterig küldi, és minden bulit a napja után kivesz.
 function renderDisco() {
   const d = OFF && OFF.disco, el = $('disco'), hp = $('heroDc');
-  el.hidden = hp.hidden = !d; if (!d) return;
+  el.hidden = !d || !DCPAGE; hp.hidden = !d || DCPAGE;
+  if (!d) { if (DCPAGE && OFF) location.replace(homeHref()); return; }
+  hp.href = dcHref();
+  if (!DCPAGE && location.hash === '#disco') return location.replace(dcHref());
   const ps = d.parties || [];
   hp.dataset.when = (ps[0] && ps[0].date) || '';
   hp.innerHTML = `<span class="gi"><img src="/img/disco/pipacs-xs.webp" alt="" width="44" height="44"></span><span><b>${esc(L10(d.title))}</b><small>${esc(ps.map(p => `${evDay(p.date, { month: 'short', day: 'numeric' })} ${p.star}`).join(' · '))}</small></span><span class="go">›</span>`;
@@ -302,7 +289,6 @@ function renderDisco() {
   const v = el.querySelector('video[data-poster]');
   if (v && 'IntersectionObserver' in window) { const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { v.poster = v.dataset.poster; io.disconnect(); } }, { rootMargin: '600px 0px' }); io.observe(v); }
   else if (v) v.poster = v.dataset.poster;
-  if (location.hash === '#disco' && !renderDisco.done) { renderDisco.done = true; setTimeout(() => el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }), 250); }
 }
 $('disco').addEventListener('click', ev => {
   if (tgt(ev)?.closest('video')) track('ev', { n: 'disco_video' });
@@ -565,17 +551,18 @@ new MutationObserver(() => { if (!tidyQ) tidyQ = requestAnimationFrame(() => { t
   .observe($('hero'), { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 /* ---- telefonon: a „Rendelés online” sáv alul, amint a nyitó rész gombja kigördült (Fitts: hüvelykujjnyira) */
 (() => {
-  const bar = $('mbar'), cta = document.querySelector('.hero-cta'), foot = document.querySelector('footer');
+  const bar = $('mbar'), cta = document.querySelector('.hero-cta'), foot = document.querySelector('footer'), contact = $('kapcsolat');
   if (!bar || !cta) return;
-  let ctaOut = false, footIn = false, typing = false;
+  let ctaOut = false, footIn = false, contactIn = false, typing = false;
   const phone = PHONE;
   const upd = () => {
-    const show = ctaOut && !footIn && !typing && $('consent').hidden && $('drawer').hidden && phone.matches;
+    const show = ctaOut && !footIn && !contactIn && !typing && $('consent').hidden && $('drawer').hidden && phone.matches;
     if (show) bar.hidden = false;
     bar.classList.toggle('show', show);
   };
   new IntersectionObserver(([e]) => { ctaOut = !e.isIntersecting && e.boundingClientRect.top < 0; upd(); }).observe(cta);
   if (foot) new IntersectionObserver(([e]) => { footIn = e.isIntersecting; upd(); }).observe(foot);
+  if (contact) new IntersectionObserver(([e]) => { contactIn = e.isIntersecting; upd(); }, { rootMargin: '0px 0px -35% 0px' }).observe(contact);
   [$('consent'), $('drawer')].forEach(el => el && new MutationObserver(upd).observe(el, { attributes: true, attributeFilter: ['hidden'] }));
   phone.addEventListener('change', upd);
   // gépelés közben (nyitott billentyűzetnél) ne takarja a mezőket
@@ -1339,11 +1326,10 @@ let W = 0, H = 0, FH = 0, CLIP = null, ART = { x: 0, y: 0, w: 0, h: 0 }, parts =
 function resize() {
   const dpr = Math.min(devicePixelRatio || 1, 2); W = hero.clientWidth; H = hero.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ART = { x: heroArt.offsetLeft + heroIn.offsetLeft, y: heroArt.offsetTop + heroIn.offsetTop, w: heroArt.offsetWidth, h: heroArt.offsetHeight };
-  // egy oszlopban (telefon, tablet) a díszek csak a kép íves keretén belül hullanak, a szövegre nem
-  const one = innerWidth <= 860;
-  FH = one ? ART.y + ART.h : H;
+  // a díszek csak a kép íves keretén belül hullanak, a szövegre soha
+  FH = ART.y + ART.h;
   const cs = getComputedStyle(heroArt), rad = k => cs[k].split(' ').map((v, i) => v.endsWith('%') ? parseFloat(v) / 100 * (i ? ART.h : ART.w) : parseFloat(v) || 0);
-  CLIP = one ? ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'].map(k => { const [x, y = x] = rad(k); return { x, y }; }) : null;
+  CLIP = ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'].map(k => { const [x, y = x] = rad(k); return { x, y }; });
 }
 // tűzijáték (szilveszter): rakéta a kép egén, majd szikraeső
 const FW = ['#ffd25a', '#ff5a4e', '#ffffff', '#5ad1c8', '#ff9f43', '#c38bff'];
@@ -1482,7 +1468,7 @@ if (SEASON === 'christmas' || SEASON === 'christmas2') garland();
 if (SEASON === 'christmas2') archLights();
 addEventListener('resize', resize); addEventListener('load', resize);
 if (!reduced) {
-  const n = SZ.n[CLIP ? 1 : 0];
+  const n = innerWidth < 760 ? SZ.n[1] : Math.round((SZ.n[0] + SZ.n[1]) / 2);
   for (let i = 0; i < n; i++) parts.push(CLIP ? particle(pickOf(SZ.mixP || SZ.mix), ART.x + Math.random() * ART.w, ART.y + Math.random() * ART.h) : particle(pickOf(SZ.mix), Math.random() * W, Math.random() * FH));
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; visible ? start() : stop(); }).observe(hero);
   document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
@@ -1501,9 +1487,9 @@ function renderSeason() {
 { const m = document.querySelector('meta[name=theme-color]'), c = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim(); if (m && c) m.content = c; }
 
 /* ---------------------------------------------------------------- finom megjelenések
-   A címsorok évszakos dísze és a képek csak akkor „érkeznek meg”, amikor a képernyőre görgetsz. */
-const seenIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add(e.target.matches('h2') ? 'seen' : 'in'); seenIO.unobserve(e.target); } }), { rootMargin: '0px 0px -10% 0px' }) : null;
-$$('main h2, .unveil').forEach((el, i) => seenIO ? seenIO.observe(el) : el.classList.add('seen', 'in'));
+   A képek csak akkor „érkeznek meg”, amikor a képernyőre görgetsz. */
+const seenIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seenIO.unobserve(e.target); } }), { rootMargin: '0px 0px -10% 0px' }) : null;
+$$('.unveil').forEach(el => seenIO ? seenIO.observe(el) : el.classList.add('in'));
 // Egységes megjelenés görgetéskor: a fő blokkok ugyanúgy úsznak be (egymás mellett kis késéssel).
 $$('main .sec-head, #offPre, #nyeremeny, .off-grid > article, #offWeekly, .menu-tools, .events-text, .events-in > :not(.events-text), .del-box, .contact-info, .contact .form').forEach(el => {
   if (el.closest('.hero')) return;
@@ -1559,7 +1545,6 @@ if (!getCookie('vv_consent') && !PREVIEW) setTimeout(showConsent, 1200);   // a 
 /* ---------------------------------------------------------------- indulás */
 $('year').textContent = new Date().getFullYear();
 setLang(pickLang(), false);
-setTimeout(offerLang, 1200);
 // oldal megnyitása, életjel (élő látogatók), megnézett szakaszok, kattintások
 // minden jelzés magával viszi, melyik részt nézi éppen, és meddig görgetett le
 window.vvSec = 'hero'; window.vvScroll = 0;

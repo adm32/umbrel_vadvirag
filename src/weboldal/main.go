@@ -36,7 +36,7 @@ var siteRoot embed.FS
 //go:embed menu-fallback.json
 var fallbackMenu []byte
 
-const version = "3.13.0"
+const version = "3.14.0"
 
 var (
 	site    fs.FS
@@ -142,7 +142,7 @@ func routes() http.Handler {
 		for _, p := range []string{"/", "/en", "/de"} {
 			b.WriteString("<url><loc>" + siteURL + p + "</loc>" + alts + "</url>")
 		}
-		b.WriteString(`<url><loc>` + siteURL + `/karacsony</loc></url><url><loc>` + siteURL + `/rendeles</loc></url></urlset>`)
+		b.WriteString(`<url><loc>` + siteURL + `/karacsony</loc></url><url><loc>` + siteURL + `/disco</loc></url><url><loc>` + siteURL + `/rendeles</loc></url></urlset>`)
 		io.WriteString(w, b.String())
 	})
 
@@ -195,8 +195,8 @@ func serveStatic(w http.ResponseWriter, r *http.Request) {
 		sendFile(w, r, "index.html", "no-cache")
 		return
 	}
-	if p == "/karacsony" {
-		sendFile(w, r, xmPage, "no-cache")
+	if p == "/karacsony" || p == "/disco" {
+		sendFile(w, r, subPages[p], "no-cache")
 		return
 	}
 	name := strings.TrimPrefix(p, "/")
@@ -253,14 +253,17 @@ func fingerprintHTML() {
 			return []byte(string(p) + "?v=" + hex.EncodeToString(h[:5]))
 		})
 	}
-	// a karácsonyi tálak külön oldala: ugyanaz a lap, a <html> elemen „pg-xm” osztállyal (így nincs villanás)
+	// a karácsonyi tálak és a Disco külön oldala: ugyanaz a lap, a <html> elemen „pg-xm”/„pg-dc” osztállyal (így nincs villanás)
 	if b, ok := htmlMap["index.html"]; ok {
 		htmlMap[xmPage] = bytes.Replace(b, []byte(`<html lang="hu">`), []byte(`<html lang="hu" class="pg-xm">`), 1)
+		htmlMap[dcPage] = bytes.Replace(b, []byte(`<html lang="hu">`), []byte(`<html lang="hu" class="pg-dc">`), 1)
 	}
 }
 
-// xmPage: a /karacsony cím tartalma (nincs ilyen fájl, a főoldalból készül)
-const xmPage = "karacsony-oldal.html"
+// xmPage, dcPage: a /karacsony és a /disco cím tartalma (nincs ilyen fájl, a főoldalból készül)
+const xmPage, dcPage = "karacsony-oldal.html", "disco-oldal.html"
+
+var subPages = map[string]string{"/karacsony": xmPage, "/disco": dcPage}
 
 func fileData(name string) ([]byte, bool) {
 	htmlOnce.Do(fingerprintHTML)

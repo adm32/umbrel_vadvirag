@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/json"
+	"os"
 	"testing"
 	"time"
 )
@@ -126,6 +128,18 @@ func TestSeasonsAndSwitches(t *testing.T) {
 }
 
 func TestEvents(t *testing.T) {
+	// a lezajlott bál és Mikulás adatai mintának a testdata-ban maradtak (az élő ajanlatok.json-ból kikerültek)
+	b, err := os.ReadFile("testdata/esemenyek-pelda.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sample []event
+	if err := json.Unmarshal(b, &sample); err != nil {
+		t.Fatal(err)
+	}
+	old := offers.Events
+	offers.Events = sample
+	defer func() { offers.Events = old }()
 	at := func(s string) []event {
 		tm, _ := time.ParseInLocation("2006-01-02 15:04", s, budapestTZ)
 		e, _ := activeOffers(tm)["events"].([]event)

@@ -61,7 +61,7 @@ release note, run `./check.sh`, commit and push. Then press Update on both Umbre
 | `stats.go` | Visitor statistics without cookies, and the internal :9090 port for the Irányítópult |
 | `cleanup.go` | Cleaning the statistics (bots, own devices) |
 | `menu-fallback.json` | **Generated** by `build.sh` from `../rendelesek/menu.json`. Don't edit it. |
-| `site/index.html` | The page: hero, offers, menu, events, gallery, delivery, contact |
+| `site/index.html` | The page: hero, offers, menu, events, gallery, delivery, contact. The hero's current offers sit in one light list (`#heroList`); `tidyHero` in `app.js` shows all of them, live ones first by date, "coming soon" ones last |
 | `site/app.js` | Everything interactive. Sections are marked `/* ---- name */`: nyelv, fejléc, nyitvatartás, étlap, ajánlatok (advent calendar, giveaway, events, weekly promotion, pre-order, daily offer, new burgers), allergének, „Mit egyek ma?”, kiszállítás, galéria, üzenet/foglalás, évszakok (falling decorations, fireworks, Christmas lights). |
 | `site/i18n.js` | All UI texts in three languages |
 | `site/style.css` | All styles (fonts first, then the page in order) |

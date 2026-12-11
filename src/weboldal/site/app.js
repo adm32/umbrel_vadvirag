@@ -451,7 +451,7 @@ function renderAdv() {
   el.hidden = hp.hidden = !d;
   if (!d) return syncOffers();
   const today = d.today, opened = advOpened(), td = advDayOf(today), first = d.days[0].date;
-  hp.dataset.when = today;
+  hp.dataset.when = today; hp.dataset.soon = today < first ? '1' : '';
   hp.innerHTML = `<span class="gi">${EV_ICON.gift}</span><span><b>${esc(T('advTag'))}</b><small>${esc(today < first ? T('advHeroSoon', { range: advRange() }) : !td ? T('advOver') : opened.has(today) ? T('advHeroDone') : td.draw ? T('advHeroDraw') : T('advHeroSub', { gift: L10(td.gift) }))}</small></span><span class="go">›</span>`;
   el.classList.toggle('teaser', today < first && !ADV.pv);
   if (today < first && !ADV.pv) { el.innerHTML = advTease(today, first); return syncOffers(); }
@@ -552,22 +552,17 @@ function advFocusForm() {
 $('heroAdv').addEventListener('click', () => track('ev', { n: 'adv_hero' }));
 // A nyitó részen legfeljebb két kiemelés látszik (a legközelebbi dátumúak) – a többi egy koppintásra előjön.
 // Hick: kevesebb választás; a „hidden” jelzést a megjelenítők kezelik, mi csak a „cut” osztályt tesszük rá.
+// a nyitó rész ajánlatai egy listában, mind látszik: előbb ami már él (időrendben), a „hamarosan” a végén
 function tidyHero() {
-  const more = $('heroMore'), all = $$('.hero-pre').filter(a => !a.hidden);
-  if (more.dataset.open) { all.forEach(a => a.classList.remove('cut')); more.hidden = true; return; }
-  const vis = all.sort((a, b) => (a.dataset.when || '9999').localeCompare(b.dataset.when || '9999'));
-  vis.forEach(a => more.before(a));
-  const max = PHONE.matches ? 1 : 2;
-  vis.forEach((a, i) => a.classList.toggle('cut', i >= max));
-  more.hidden = vis.length <= max;
-  if (vis.length > max) more.textContent = T('heroMore', { n: vis.length - max });
+  const list = $('heroList'), vis = $$('.hero-pre').filter(a => !a.hidden);
+  vis.sort((a, b) => (a.dataset.soon ? 1 : 0) - (b.dataset.soon ? 1 : 0) || (a.dataset.when || '9999').localeCompare(b.dataset.when || '9999'));
+  vis.forEach(a => list.append(a));
+  list.hidden = !vis.length;
 }
 const PHONE = matchMedia('(max-width:760px)');
-PHONE.addEventListener('change', () => tidyHero());
 let tidyQ = 0;
 new MutationObserver(() => { if (!tidyQ) tidyQ = requestAnimationFrame(() => { tidyQ = 0; tidyHero(); }); })
   .observe($('hero'), { subtree: true, attributes: true, attributeFilter: ['hidden'] });
-$('heroMore').addEventListener('click', () => { $('heroMore').dataset.open = '1'; tidyHero(); track('ev', { n: 'hero_more' }); });
 /* ---- telefonon: a „Rendelés online” sáv alul, amint a nyitó rész gombja kigördült (Fitts: hüvelykujjnyira) */
 (() => {
   const bar = $('mbar'), cta = document.querySelector('.hero-cta'), foot = document.querySelector('footer');
@@ -1286,9 +1281,9 @@ const SEASON = document.documentElement.dataset.season || 'base';
 const SEASONS = {
   base:       { n: [6, 3],   mix: { petal: 1 },                          burst: { petal: 1 } },
   autumn:     { n: [16, 9],  mix: { leaf: .7, petal: .3 },             burst: { leaf: .5, petal: .5 } },
-  winter:     { n: [46, 26], mix: { snow: .88, petal: .12 },             burst: { snow: .7, petal: .3 } },
-  christmas:  { n: [44, 24], mix: { snow: .84, star: .06, petal: .1 },   burst: { star: .45, snow: .4, petal: .15 } },
-  christmas2: { n: [84, 46], mix: { snow: .88, star: .1, petal: .02 },   burst: { star: .6, snow: .4 } },
+  winter:     { n: [46, 14], mix: { snow: .88, petal: .12 }, mixP: { snow: 1 }, burst: { snow: .7, petal: .3 } },
+  christmas:  { n: [44, 14], mix: { snow: .84, star: .06, petal: .1 }, mixP: { snow: 1 }, burst: { star: .45, snow: .4, petal: .15 } },
+  christmas2: { n: [84, 20], mix: { snow: .88, star: .1, petal: .02 }, mixP: { snow: 1 }, burst: { star: .6, snow: .4 } },
   newyear:    { n: [26, 14], mix: { conf: .75, star: .25 },              burst: { conf: .6, star: .4 } },
 };
 const SZ = SEASONS[SEASON] || SEASONS.base;
@@ -1339,12 +1334,16 @@ function stepP(p, dt, sway) {
   p.x += (p.vx + Math.sin(p.sw) * sway) * dt; p.y += p.vy * dt;
 }
 const cv = $('petals'), ctx = cv.getContext('2d'), hero = $('hero'), heroArt = hero.querySelector('.hero-art'), heroIn = hero.querySelector('.hero-in');
-let W = 0, H = 0, FH = 0, ART = { x: 0, y: 0, w: 0, h: 0 }, parts = [], sparks = [], nextFw = performance.now() + 700, running = false, visible = true, last = 0;
+let W = 0, H = 0, FH = 0, CLIP = null, ART = { x: 0, y: 0, w: 0, h: 0 }, parts = [], sparks = [], nextFw = performance.now() + 700, running = false, visible = true, last = 0;
 // FH: meddig hullanak a díszek. Telefonon a kép van felül, a szöveg alatta – ott csak a képen hullanak, hogy ne takarják a szöveget.
 function resize() {
   const dpr = Math.min(devicePixelRatio || 1, 2); W = hero.clientWidth; H = hero.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ART = { x: heroArt.offsetLeft + heroIn.offsetLeft, y: heroArt.offsetTop + heroIn.offsetTop, w: heroArt.offsetWidth, h: heroArt.offsetHeight };
-  FH = innerWidth < 760 ? ART.y + ART.h : H;
+  // egy oszlopban (telefon, tablet) a díszek csak a kép íves keretén belül hullanak, a szövegre nem
+  const one = innerWidth <= 860;
+  FH = one ? ART.y + ART.h : H;
+  const cs = getComputedStyle(heroArt), rad = k => cs[k].split(' ').map((v, i) => v.endsWith('%') ? parseFloat(v) / 100 * (i ? ART.h : ART.w) : parseFloat(v) || 0);
+  CLIP = one ? ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'].map(k => { const [x, y = x] = rad(k); return { x, y }; }) : null;
 }
 // tűzijáték (szilveszter): rakéta a kép egén, majd szikraeső
 const FW = ['#ffd25a', '#ff5a4e', '#ffffff', '#5ad1c8', '#ff9f43', '#c38bff'];
@@ -1370,16 +1369,20 @@ function frame(t) {
   if (!running) return;
   const dt = Math.min(3, (t - last) / 16.7 || 1); last = t;
   ctx.clearRect(0, 0, W, H);
+  ctx.save(); if (CLIP && ctx.roundRect) { ctx.beginPath(); ctx.roundRect(ART.x, ART.y, ART.w, ART.h, CLIP); ctx.clip(); }
   if (SEASON === 'newyear') { if (t > nextFw) { rocket(); if (Math.random() < .35) setTimeout(rocket, 260); nextFw = t + 1200 + Math.random() * 2000; } drawSparks(dt); }
   for (let i = parts.length - 1; i >= 0; i--) {
     const p = parts[i];
     stepP(p, dt, p.kind === 'snow' ? .3 : .45);
     if (p.life > 0 ? p.life <= 0 || p.y > H + 20 : p.y > (FH < H ? FH - 10 : H + 20)) {
       if (p.life > 0) { parts.splice(i, 1); continue; }
-      Object.assign(p, particle(pickOf(SZ.mix), Math.random() * W, -20));
+      Object.assign(p, CLIP ? particle(pickOf(SZ.mixP || SZ.mix), ART.x + Math.random() * ART.w, ART.y - 10) : particle(pickOf(SZ.mix), Math.random() * W, -20));
     }
-    drawP(ctx, p);
+    if (p.life < 0) drawP(ctx, p);
   }
+  ctx.restore();
+  // a koppintásra kirobbanó díszek nincsenek a képhez kötve
+  for (const p of parts) if (p.life > 0) drawP(ctx, p);
   requestAnimationFrame(frame);
 }
 function start() { if (running || reduced || !visible || document.hidden) return; running = true; last = performance.now(); requestAnimationFrame(frame); }
@@ -1479,8 +1482,8 @@ if (SEASON === 'christmas' || SEASON === 'christmas2') garland();
 if (SEASON === 'christmas2') archLights();
 addEventListener('resize', resize); addEventListener('load', resize);
 if (!reduced) {
-  const n = SZ.n[innerWidth < 760 ? 1 : 0];
-  for (let i = 0; i < n; i++) parts.push(particle(pickOf(SZ.mix), Math.random() * W, Math.random() * FH));
+  const n = SZ.n[CLIP ? 1 : 0];
+  for (let i = 0; i < n; i++) parts.push(CLIP ? particle(pickOf(SZ.mixP || SZ.mix), ART.x + Math.random() * ART.w, ART.y + Math.random() * ART.h) : particle(pickOf(SZ.mix), Math.random() * W, Math.random() * FH));
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; visible ? start() : stop(); }).observe(hero);
   document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
   hero.addEventListener('pointerdown', e => { if (tgt(e)?.closest('a,button')) return; burst(e.clientX, e.clientY, 8); $('heroHint').classList.remove('show'); });

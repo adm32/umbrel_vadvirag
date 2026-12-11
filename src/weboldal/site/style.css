@@ -89,20 +89,29 @@ h3{font:600 22px/1.25 var(--serif)}
 .hero-in{position:relative;max-width:1240px;margin:0 auto;padding:0 20px;width:100%;display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
 .hero h1{margin:0}
 .hero-logo{width:min(520px,100%);margin-left:-6px}
-.hero-lead{font:500 clamp(20px,2.3vw,27px)/1.42 var(--serif);color:var(--ink);margin-top:22px;max-width:30ch;text-wrap:balance}
-.status{display:inline-flex;align-items:center;gap:9px;margin-top:22px;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh-1);font-weight:600;font-size:15px}
+.hero-title{font:600 clamp(27px,2.8vw,36px)/1.14 var(--serif);color:var(--ink);margin-top:22px;max-width:20ch;text-wrap:balance}
+.hero-sub{margin-top:8px;font-size:clamp(16.5px,1.5vw,19px);line-height:1.45;color:var(--ink2);max-width:38ch}
+.season-note:not([hidden])+.hero-title{margin-top:6px}
+.status{display:flex;align-items:center;gap:9px;margin-top:16px;font-weight:600;font-size:15px;color:var(--ink2)}
 .status .dot{width:9px;height:9px;border-radius:50%;background:var(--ink3)}
 .status.open .dot{background:#2f9e58;box-shadow:0 0 0 0 #2f9e5866;animation:ping 2.2s infinite}
 .status.closed .dot{background:var(--red)}
 @keyframes ping{70%{box-shadow:0 0 0 8px #2f9e5800}100%{box-shadow:0 0 0 0 #2f9e5800}}
 .hero-cta{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap}
-.hero-pre{display:flex;align-items:center;gap:12px;margin-top:16px;max-width:460px;padding:10px 16px 10px 10px;border-radius:18px;background:linear-gradient(135deg,#c4140a,#8f0f07);color:#fff;text-decoration:none;box-shadow:0 14px 30px -16px #8f0f07cc;transition:transform var(--t-move) var(--e-out)}
+.hero-list{margin-top:22px;max-width:460px;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--sh-1);overflow:hidden}
+.hero-list[hidden]{display:none}
+.hero-adv{--tint:#f7e4de;--ic:#b3261e}.hero-xm{--tint:#e4eedc;--ic:#2f6a2c}.hero-xm .gi svg{fill:var(--ic);stroke:none;width:24px;height:24px}
+.hero-dc{--tint:#efe3f0}.hero-pz{--tint:#fff0d0}.hero-ev{--tint:#f6e7d6}.hero-gw{--tint:#fbe6d2}.hero-gw .gi img{width:44px;height:44px;object-fit:cover}
+.hero-pre{display:flex;align-items:center;gap:14px;min-height:66px;padding:10px 12px 10px 12px;color:var(--ink);text-decoration:none;transition:background var(--t-hover) var(--e-out)}
+.hero-pre:not([hidden])~.hero-pre{border-top:1px solid var(--line)}
+.hero-pre:hover{background:#fbf6ee}.hero-pre:active{background:#f4ecdf}
 
-.hero-pre .gi{flex:none;width:44px;height:44px;border-radius:12px;background:#ffffff22;display:grid;place-items:center}
-.hero-pre .gi svg{width:32px;height:32px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.hero-pre b{display:block;font:italic 600 18px/1.2 var(--serif)}
-.hero-pre small{display:block;font-size:13.5px;color:#ffe2cf;margin-top:2px}
-.hero-pre .go{margin-left:auto;font-weight:700;white-space:nowrap;padding-left:8px}
+.hero-pre .gi{flex:none;width:44px;height:44px;border-radius:12px;background:var(--tint,#f7e4de);display:grid;place-items:center;overflow:hidden}
+.hero-pre .gi svg{width:26px;height:26px;fill:none;stroke:var(--ic,var(--red));stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.hero-pre .gi img{width:36px;height:36px;object-fit:contain}
+.hero-pre b{display:block;font:italic 600 18px/1.2 var(--serif);color:var(--ink)}
+.hero-pre small{display:block;font-size:14px;line-height:1.3;color:var(--ink2);margin-top:3px}
+.hero-pre .go{margin-left:auto;padding-left:6px;color:var(--ink3);font-size:24px;line-height:1;font-weight:400}
 .hero-pre[hidden]{display:none}
 .hero-pre .gi svg *,.mt-goose *{vector-effect:non-scaling-stroke}
 .hero-small{margin-top:18px;color:var(--ink2);font-size:15px}
@@ -120,6 +129,9 @@ h3{font:600 22px/1.25 var(--serif)}
 .ready .hero-text>*,.ready .hero-art{opacity:1;transform:none;transition:opacity var(--t-in) var(--e-out),transform var(--t-in) var(--e-out)}
 .ready .hero-text>:nth-child(2){transition-delay:.12s}.ready .hero-text>:nth-child(3){transition-delay:.22s}
 .ready .hero-text>:nth-child(4){transition-delay:.3s}.ready .hero-text>:nth-child(5){transition-delay:.38s}.ready .hero-art{transition-delay:.15s}
+/* a hó csak akkor indul, amikor a kép már a helyén van */
+.intro .petals{opacity:0}
+.ready .petals{opacity:1;transition:opacity var(--t-in) var(--e-out) .6s}
 
 /* rólunk */
 
@@ -376,9 +388,6 @@ dialog::backdrop{background:#1a120d99;backdrop-filter:blur(4px);-webkit-backdrop
 .gwoff p{margin-top:10px;color:var(--ink2);max-width:58ch}
 .gw-act{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:18px}
 .gw-act small{color:var(--ink2);font-size:13.5px;max-width:34ch;line-height:1.4}
-.hero-gw{background:linear-gradient(135deg,#d0761f,#9a4a12);box-shadow:0 14px 30px -16px #9a4a12cc;margin-top:10px}
-.hero-gw .gi{background:none;width:44px;height:44px}.hero-gw .gi img{width:44px;height:44px;border-radius:50%;box-shadow:0 0 0 2px #ffffff55}
-.hero-gw small{color:#ffe9cc}
 .off-tag{display:inline-block;background:var(--redt);color:var(--red2);font-weight:700;font-size:13px;padding:5px 11px;border-radius:999px}
 .off-weekend{padding:28px 30px 26px;border:1.5px solid var(--red);box-shadow:0 18px 44px -26px #c4140a66}
 .off-weekend .off-tag.hot{background:var(--red);color:#fff}
@@ -555,9 +564,10 @@ dialog::backdrop{background:#1a120d99;backdrop-filter:blur(4px);-webkit-backdrop
   .hero{min-height:0;padding:12px 0 40px}
   .hero-in{grid-template-columns:1fr;gap:34px;text-align:center}
   .hero-logo{margin:0 auto;width:min(420px,88vw)}
-  .hero-lead{margin-left:auto;margin-right:auto}
+  .hero-title,.hero-sub{margin-left:auto;margin-right:auto}
+  .status,.season-note{justify-content:center}
   .hero-cta{justify-content:center}
-  .hero-pre{margin-left:auto;margin-right:auto;text-align:left}
+  .hero-list{margin-left:auto;margin-right:auto;text-align:left}
   .hero-cta .btn{flex:1;min-width:150px}
   .hero-art{max-width:400px;width:84vw;aspect-ratio:5/6}
   .hero-hint{left:0;right:0;text-align:center;bottom:10px}
@@ -625,16 +635,26 @@ dialog::backdrop{background:#1a120d99;backdrop-filter:blur(4px);-webkit-backdrop
   .hero{display:block;min-height:0;padding:6px 0 30px}
   .hero-in{display:flex;flex-direction:column;gap:22px;text-align:left}
   .hero h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  .hero-art{order:-1;width:100%;max-width:none;aspect-ratio:16/11;max-height:none;border-radius:50% 50% 22px 22px / 26% 26% 22px 22px;box-shadow:0 24px 40px -28px #4a1a0f80}
-  .hero-lead{margin:0;font-size:20px;line-height:1.45;max-width:none}
-  .status{margin-top:18px;font-size:14px}
-  .hero-cta{margin-top:20px;flex-wrap:nowrap;gap:12px;justify-content:flex-start}
+  .hero-art{order:-1;width:100%;max-width:none;aspect-ratio:16/9;max-height:none;border-radius:50% 50% 22px 22px / 26% 26% 22px 22px;box-shadow:0 24px 40px -28px #4a1a0f80}
+  .season-note{margin:0 0 8px;font-size:15.5px}
+  [data-season=christmas2] .season-note,[data-season=newyear] .season-note{font-size:17px}
+  .season-note:not([hidden])+.hero-title{margin-top:0}
+  .hero-title{margin:0;font-size:28px;max-width:none}
+  .hero-sub{margin-top:6px;font-size:16.5px;max-width:none}
+  .status{margin-top:14px;font-size:15px}
+  .status,.season-note{justify-content:flex-start}
+  .hero-list{margin-top:18px;max-width:none}
+  .langs .globe{display:none}
+  /* telefonon egy ünnepi díszítés elég: ritka hó a képen belül */
+  [data-season=winter] .hero-art::before,[data-season^=christmas] .hero-art::before{display:none}
+  .arch-lights{display:none}
+  .hero-cta{margin-top:18px;flex-wrap:nowrap;gap:12px;justify-content:flex-start}
   .hero-cta .btn{flex:none;min-width:0}
   .hero-cta .btn-red{flex:1}
   .hero-menu{display:none}
   .hero-call{display:inline-flex;width:54px;padding:0}
   .hero-call svg{width:22px;height:22px}
-  .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:22px}
+  .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:18px}
   .quick a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 2px 10px;border-radius:16px;background:var(--card);border:1px solid var(--line);text-decoration:none;color:var(--ink);font-size:13px;font-weight:600;text-align:center;line-height:1.15}
   .quick svg{width:22px;height:22px;color:var(--red);stroke-width:1.8}
   .hero-small{display:none}
@@ -717,11 +737,11 @@ main h2::after{content:"";display:none;width:1.05em;height:.72em;margin-left:.3e
 [data-season=autumn] main h2::after,[data-season=winter] main h2::after,[data-season^=christmas] main h2::after,[data-season=newyear] main h2::after{display:inline-block}
 .js main h2:not(.seen)::after{transform:scale(0) rotate(-35deg)}
 /* köszöntő a hős részben (karácsony, újév) */
-.season-note{display:flex;align-items:center;gap:10px;margin:2px 0 -4px;font:italic 600 21px/1.25 var(--serif);color:var(--season)}
-.season-note::before{content:"";flex:none;width:34px;height:26px;background:var(--orn) center/contain no-repeat}
+.season-note{display:flex;align-items:center;gap:8px;margin:20px 0 0;font:italic 600 17px/1.25 var(--serif);color:var(--season)}
+.season-note::before{content:"";flex:none;width:24px;height:18px;background:var(--orn) center/contain no-repeat}
 .season-note[hidden]{display:none}
-[data-season=christmas2] .season-note{font-size:clamp(24px,2.6vw,31px);color:var(--red)}
-[data-season=newyear] .season-note{font-size:clamp(23px,2.4vw,29px)}
+[data-season=christmas2] .season-note{font-size:19px;color:var(--red)}
+[data-season=newyear] .season-note{font-size:19px}
 /* a pipacsos kép évszakonként */
 .hero-art::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit}
 [data-season=autumn] .hero-art img{filter:saturate(1.12) sepia(.2) hue-rotate(-6deg)}
@@ -736,6 +756,8 @@ main h2::after{content:"";display:none;width:1.05em;height:.72em;margin-left:.3e
 .garland svg,.arch-lights svg{display:block;overflow:visible;width:auto;height:auto;stroke:none}
 .garland path,.arch-lights path{fill:none;stroke:#2c4434;stroke-width:1.3}
 .top.menu-open .garland{display:none}
+.garland{transition:opacity var(--t-hover) var(--e-out)}
+.top.scrolled .garland{opacity:0}
 .arch-lights{position:absolute;z-index:1;pointer-events:none;opacity:0;transition:opacity var(--t-reveal) var(--e-out) 1s}
 .ready .arch-lights{opacity:1}
 .bulb{animation:tw var(--d,2.4s) ease-in-out var(--dl,0s) infinite;filter:drop-shadow(0 0 3px currentColor)}
@@ -814,10 +836,6 @@ main h2::after{content:"";display:none;width:1.05em;height:.72em;margin-left:.3e
 .pz-btn:hover{background:#a5100a}
 .pz-call{background:#fffaf0;color:#3a1204;border:0}
 .pz-note{display:block;margin-top:12px;font-size:13.5px;color:#6a3510;max-width:56ch}
-.hero-pz{background:linear-gradient(120deg,#ffcf3a,#ff9a1a);color:#3a1204;box-shadow:0 14px 30px -16px #c2600acc}
-.hero-pre:not([hidden]) ~ .hero-pre{margin-top:10px}
-.hero-pz small{color:#5a2a08}.hero-pz .gi{background:#ffffff66;border-radius:50%}
-.hero-pz .gi img{width:40px;height:40px;animation:pzSpin 30s linear infinite}
 /* érkezéskor a pizza „becsúszik”, az üvegek felugranak */
 .pzoff:not(.in) .pz-pizza{opacity:0;translate:-30px 0;rotate:-60deg}
 .pzoff:not(.in) .pz-b{opacity:0;translate:0 40px}
@@ -832,7 +850,7 @@ main h2::after{content:"";display:none;width:1.05em;height:.72em;margin-left:.3e
   .pzoff p{font-size:16px}
   .pz-act .btn{flex:1 1 auto;justify-content:center}
 }
-@media (prefers-reduced-motion:reduce){.pz-pizza,.pz-burst,.hero-pz .gi img{animation:none}.pzoff .pz-pizza,.pzoff .pz-b,.pzoff .pz-burst{transition:none;opacity:1;translate:none;rotate:none;scale:none}}
+@media (prefers-reduced-motion:reduce){.pz-pizza,.pz-burst{animation:none}.pzoff .pz-pizza,.pzoff .pz-b,.pzoff .pz-burst{transition:none;opacity:1;translate:none;rotate:none;scale:none}}
 .town-pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .town-pick button{padding:9px 16px;border-radius:999px;border:1.5px solid var(--red);background:var(--card);color:var(--red);font:600 16px var(--sans);cursor:pointer;transition:background var(--t-hover) var(--e-out),color var(--t-hover) var(--e-out)}
 .town-pick button:hover,.town-pick button:focus-visible{background:var(--red);color:#fff}
@@ -953,12 +971,6 @@ p a[href^="tel:"]{padding-block:11px}
 .btn-gold:hover{box-shadow:inset 0 1px 0 #ffffff80,0 14px 28px -8px #f2b25ca6}
 .ev-poster{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;color:#ffe4a6;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 /* nyitóképi link és a menüpont jelzése */
-.hero-ev{margin-top:10px;background:linear-gradient(135deg,#6e130d,#2b1d16);box-shadow:0 0 0 1px #f2b25c66,0 14px 30px -16px #2b1d16cc}
-.hero-ev .gi{background:#f2b25c1f;box-shadow:inset 0 0 0 1px #f2b25c66}
-.hero-ev .gi img{width:36px;height:36px}
-.hero-ev b{color:#ffd98a}
-.hero-ev small{color:#f3e3cf}
-.hero-ev .go{color:#ffd98a}
 :is(.nav,.drawer nav) a.has-ev::after{content:"";display:inline-block;width:7px;height:7px;margin-left:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 2px #f2b25c40;vertical-align:.18em}
 /* belépés (staging, slow in & out, follow through) */
 .js .ev-card .ev-art img{opacity:0;transform:translateY(26px) scale(.97);transform-origin:50% 100%}
@@ -1059,10 +1071,6 @@ p a[href^="tel:"]{padding-block:11px}
 .xm-foot{margin-top:26px;text-align:center}
 .xm-foot .xm-cta{margin-top:0}
 .xm-foot p{margin-top:10px;font-size:14.5px;color:#e9dcc2}
-.hero-xm{background:linear-gradient(135deg,#2f5a2a,#173016);box-shadow:0 0 0 1px #e7c77f66,0 14px 30px -16px #142a13cc}
-.hero-xm .gi{background:#e7c77f1f;box-shadow:inset 0 0 0 1px #e7c77f66}
-.hero-xm .gi svg{width:26px;height:26px;fill:#ffd98a;stroke:none}
-.hero-xm b{color:#ffe1a1}.hero-xm small{color:#eadfc6}.hero-xm .go{color:#ffe1a1}
 @media (max-width:760px){
   .xmoff{padding:30px 16px 24px;border-radius:24px}
   .xm-ag{width:150px;right:-50px;top:-30px}
@@ -1100,10 +1108,6 @@ p a[href^="tel:"]{padding-block:11px}
 .xm-head .xm-cta{margin-top:16px}
 
 /* ---- Vadvirág Disco: sötét, tükörcsempés blokk a Rendezvények tetején, két plakáttal és a reklámvideóval */
-.hero-dc{background:linear-gradient(135deg,#3a1236,#170a1f);box-shadow:0 0 0 1px #e8b85c80,0 14px 30px -16px #170a1fcc}
-.hero-dc .gi{background:#ffffff10;box-shadow:inset 0 0 0 1px #e8b85c66}
-.hero-dc .gi img{width:38px;height:38px}
-.hero-dc b{color:#ffd98a}
 .dc-wrap[hidden]{display:none}
 .dc-wrap{margin-bottom:72px}
 .dc{position:relative;isolation:isolate;overflow:hidden;border-radius:30px;padding:40px 40px 44px;color:#f6eaf6;
@@ -1150,19 +1154,12 @@ p a[href^="tel:"]{padding-block:11px}
 @media (min-width:600px) and (max-width:900px){.dc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dc-vid{grid-column:1/-1}}
 
 /* ---- nyitó rész: legfeljebb két kiemelés, a többi a „+ még” gombbal; telefonon alul rendelés-sáv */
-.hero-pre.cut{display:none}
-.hero-more{display:inline-flex;align-items:center;min-height:44px;margin-top:4px;padding:0 2px;border:0;background:none;color:var(--ink2);font:600 15px/1 var(--sans);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-.hero-more[hidden]{display:none}
 .mbar{display:none}
 @media (max-width:760px){
-  .hero-pre{margin-top:12px;padding:8px 12px 8px 8px;border-radius:16px}
-  .hero-pre .gi{width:38px;height:38px;border-radius:10px}
-  .hero-pre b{font-size:16.5px}
-  .hero-pre small{font-size:13px}
   .hero-hint{display:none}
   .mbar{position:fixed;z-index:40;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;
-    transform:translateY(calc(100% + 30px));transition:transform .24s var(--e-out);pointer-events:none}
-  .mbar.show{transform:none;pointer-events:auto}
+    transform:translateY(calc(100% + 30px));transition:transform .24s var(--e-out),visibility 0s .24s;visibility:hidden;pointer-events:none}
+  .mbar.show{transform:none;visibility:visible;transition:transform .24s var(--e-out);pointer-events:auto}
   .mbar[hidden]{display:none}
   .mbar .btn-red{flex:1;min-height:54px;font-size:17px;box-shadow:0 14px 30px -10px #8f0f07aa}
   .mbar-call{flex:none;width:54px;min-height:54px;padding:0;background:var(--card);box-shadow:0 10px 26px -12px #0006}
@@ -1332,9 +1329,6 @@ p a[href^="tel:"]{padding-block:11px}
 .adv-rules{margin-top:16px;color:#f6dccd;font-size:15px}
 .adv-rules summary{cursor:pointer;font-weight:600;padding:10px 0;width:max-content;text-decoration:underline;text-underline-offset:3px}
 .adv-rules ul{display:grid;gap:6px;padding-left:20px;margin-top:4px}
-.hero-adv{background:linear-gradient(135deg,#8c1d14,#55100a);box-shadow:0 0 0 1px #e7c77f80,0 14px 30px -16px #3a0603cc}
-.hero-adv .gi{background:#e7c77f24;box-shadow:inset 0 0 0 1px #e7c77f66}
-.hero-adv .gi svg{width:28px;height:28px;stroke:#ffd98a}
 @media (max-width:640px){
   .advoff{padding:22px 16px 18px;border-radius:24px}
   .adv-frame{margin-top:18px;padding:7px;border-radius:18px}

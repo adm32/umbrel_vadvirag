@@ -40,6 +40,7 @@ type MenuItem struct {
 	Role     string        `json:"role,omitempty"`  // "main": köretre szoruló főétel, "side": köret (közös doboz)
 	Badge    string        `json:"badge,omitempty"` // "new" = új étel, "recipe" = új recept (a weboldal címkét tesz mellé)
 	Off      bool          `json:"off,omitempty"`   // levett étel: nem látszik és nem rendelhető, de az ára megmarad a régi rendelésekhez
+	Img      string        `json:"img,omitempty"`   // ételfotó a weboldalon: /img/etel/<img>.webp és <img>-s.webp (illusztráció)
 }
 
 type MenuSection struct {

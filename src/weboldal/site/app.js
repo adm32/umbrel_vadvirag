@@ -931,6 +931,8 @@ function itemHTML(it, i = 0) {
   const ds = desc ? `<div class="ds">${esc(desc)}</div>` : '';
   const sup = it.alg ? `<span class="als">${it.alg.split(/\s*,\s*/).map(n => `<button data-alg="${esc(n)}" aria-label="${esc(T('allergens'))} ${esc(n)}">${esc(n)}</button>`).join('')}</span>` : '';
   const bdg = it.badge ? `<span class="new-b">${esc(T(it.badge === 'recipe' ? 'bRecipe' : 'bNew'))}</span>` : '';
+  // ételfotó (illusztráció): kicsi a sorban, koppintásra nagyban
+  const hp = it.img ? ' has-ph' : '', ph = it.img ? `<button class="ph" data-ph="${esc(it.img)}" data-nm="${esc(name)}" aria-label="${esc(T('photoOf', { n: name }))}"><img src="/img/etel/${esc(it.img)}-s.webp" alt="" width="72" height="72" loading="lazy" decoding="async"></button>` : '';
   if (vs.length > 1 && vs.every(v => v.label.includes(' · '))) {
     // burgerek: sorban a hús (sertés / marha / csirke / vega), oszlopban a box (hasábbal + szósszal) vagy csak a burger
     const part = { 'Sertés': 'mPork', 'Marha': 'mBeef', 'Csirke': 'mChicken', 'Vega': 'mVeg', 'Box': 'gBox', 'Csak burger': 'gOnly' };
@@ -945,16 +947,16 @@ function itemHTML(it, i = 0) {
     const rowL = r => `${esc(tp(r))}${sub[r] ? `<small>${esc(T(sub[r]))}</small>` : ''}`;
     const head = c => c === 'Box' ? `${esc(T('gBox'))}<small>${esc(T('gBoxSub'))}</small>` : esc(tp(c));
     const grid = `<div class="pgrid" style="--c:${cols.length}"><span></span>${cols.map(c => `<span class="gh">${head(c)}</span>`).join('')}${rows.map(r => `<span class="gr">${rowL(r)}</span>${cols.map(c => cell(r, c)).join('')}`).join('')}</div>`;
-    return `<div class="mi mv${it.badge ? ' is-new' : ''}" id="i-${esc(it.id)}"${st}><div class="nm"><span>${esc(name)}${bdg}${sup}</span></div>${ds}${grid}${al}</div>`;
+    return `<div class="mi mv${it.badge ? ' is-new' : ''}${hp}" id="i-${esc(it.id)}"${st}>${ph}<div class="nm"><span>${esc(name)}${bdg}${sup}</span></div>${ds}${grid}${al}</div>`;
   }
   if (vs.length > 1) {
     const pills = vs.map(v => paused
       ? `<span class="var">${esc(trVar(v.label))} <b>${huf(v.price)} Ft</b></span>`
       : `<a class="var add-v" href="${orderHref(it.id, v.label)}" aria-label="${esc(T('addToCart', { n: name + ' ' + trVar(v.label) }))}">${esc(trVar(v.label))} <b>${huf(v.price)} Ft</b>${plus}</a>`).join('');
-    return `<div class="mi mv" id="i-${esc(it.id)}"${st}><div class="nm"><span>${esc(name)}${sup}</span></div>${ds}<div class="vars">${pills}</div>${al}</div>`;
+    return `<div class="mi mv${hp}" id="i-${esc(it.id)}"${st}>${ph}<div class="nm"><span>${esc(name)}${sup}</span></div>${ds}<div class="vars">${pills}</div>${al}</div>`;
   }
   const btn = paused ? '' : `<a class="add" href="${orderHref(it.id, vs[0].label)}" aria-label="${esc(T('addToCart', { n: name }))}">${plus}</a>`;
-  return `<div class="mi" id="i-${esc(it.id)}"${st}><div class="nm"><span>${esc(name)}${sup}</span></div><div class="pr">${huf(vs[0].price)} Ft ${btn}</div>${ds}${al}</div>`;
+  return `<div class="mi${hp}" id="i-${esc(it.id)}"${st}>${ph}<div class="nm"><span>${esc(name)}${sup}</span></div><div class="pr">${huf(vs[0].price)} Ft ${btn}</div>${ds}${al}</div>`;
 }
 let secFood = null, secDrink = null;
 function pager(list, cur, nameOf, prefix) {
@@ -1177,13 +1179,23 @@ $('town').addEventListener('input', checkTown);
 $('town').addEventListener('change', checkTown);
 
 /* ---------------------------------------------------------------- galéria */
-const gal = $$('#gal .g'); let gi = 0;
+// Képnézegető: a galéria képei, vagy az étlapon látható ételfotók (lapozható, a kicsi kép azonnal látszik, a nagy utána tölt be)
+const gal = $$('#gal .g'); let gi = 0, lbItems = [];
+const galList = () => gal.map(b => ({ full: b.dataset.full, alt: b.querySelector('img').alt }));
 function showImg(i) {
-  gi = (i + gal.length) % gal.length; const b = gal[gi], img = $('lbImg');
+  gi = (i + lbItems.length) % lbItems.length; const p = lbItems[gi], img = $('lbImg');
   img.style.animation = 'none'; void img.offsetWidth; img.style.animation = '';
-  img.src = b.dataset.full; img.alt = b.querySelector('img').alt; $('lbCap').textContent = img.alt;
+  img.classList.toggle('dish', !!p.small); img.src = p.small || p.full; img.alt = p.alt;
+  if (p.small) { const big = new Image(); big.onload = () => { if (lbItems[gi] === p) img.src = p.full; }; big.src = p.full; }
+  $('lbCap').innerHTML = esc(p.alt) + (p.small ? `<small>${esc(T('photoNote'))}</small>` : '');
 }
-gal.forEach((b, i) => b.addEventListener('click', () => { showImg(i); openModal($('lb')); track('ev', { n: 'gallery' }); }));
+function openLb(list, i) { lbItems = list; showImg(i); openModal($('lb')); }
+gal.forEach((b, i) => b.addEventListener('click', () => { openLb(galList(), i); track('ev', { n: 'gallery' }); }));
+$('food').addEventListener('click', e => {
+  const b = tgt(e)?.closest('.ph'); if (!b) return;
+  const all = $$('#food .ph');
+  openLb(all.map(x => ({ full: `/img/etel/${x.dataset.ph}.webp`, small: `/img/etel/${x.dataset.ph}-s.webp`, alt: x.dataset.nm })), all.indexOf(b));
+});
 $('lbPrev').addEventListener('click', () => showImg(gi - 1));
 $('lbNext').addEventListener('click', () => showImg(gi + 1));
 $('lb').addEventListener('keydown', e => { if (e.key === 'ArrowLeft') showImg(gi - 1); if (e.key === 'ArrowRight') showImg(gi + 1); });
@@ -1193,7 +1205,7 @@ $('lbImg').addEventListener('touchend', e => { if (tx0 === null) return; const d
 // rendezvényes képsor: kattintásra is nagyítható
 $$('#strip img').forEach(im => im.addEventListener('click', () => {
   const name = im.getAttribute('src').replace('-s.webp', '.webp'); const i = gal.findIndex(g => g.dataset.full === name);
-  if (i >= 0) { showImg(i); openModal($('lb')); }
+  if (i >= 0) openLb(galList(), i);
 }));
 
 /* ---------------------------------------------------------------- üzenet / foglalás */

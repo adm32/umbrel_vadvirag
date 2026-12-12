@@ -18,7 +18,8 @@
        "price": 4500
       }
      ],
-     "id": "pizzak-pizza-margherita"
+     "id": "pizzak-pizza-margherita",
+     "img": "pizza-margherita"
     },
     {
      "name": "Pizza Prosciutto",
@@ -34,7 +35,8 @@
        "price": 4600
       }
      ],
-     "id": "pizzak-pizza-prosciutto"
+     "id": "pizzak-pizza-prosciutto",
+     "img": "pizza-prosciutto"
     },
     {
      "name": "Pizza Salami",
@@ -50,7 +52,8 @@
        "price": 4600
       }
      ],
-     "id": "pizzak-pizza-salami"
+     "id": "pizzak-pizza-salami",
+     "img": "pizza-salami"
     },
     {
      "name": "Pizza Mais",
@@ -66,7 +69,8 @@
        "price": 4700
       }
      ],
-     "id": "pizzak-pizza-mais"
+     "id": "pizzak-pizza-mais",
+     "img": "pizza-mais"
     },
     {
      "name": "Pizza Funghi",
@@ -82,7 +86,8 @@
        "price": 4700
       }
      ],
-     "id": "pizzak-pizza-funghi"
+     "id": "pizzak-pizza-funghi",
+     "img": "pizza-funghi"
     },
     {
      "name": "Pizza Songoku",
@@ -98,7 +103,8 @@
        "price": 4850
       }
      ],
-     "id": "pizzak-pizza-songoku"
+     "id": "pizzak-pizza-songoku",
+     "img": "pizza-songoku"
     },
     {
      "name": "Pizza Hawaii",
@@ -114,7 +120,8 @@
        "price": 4850
       }
      ],
-     "id": "pizzak-pizza-hawaii"
+     "id": "pizzak-pizza-hawaii",
+     "img": "pizza-hawaii"
     },
     {
      "name": "Pizza Ungherese",
@@ -130,7 +137,8 @@
        "price": 4950
       }
      ],
-     "id": "pizzak-pizza-ungherese"
+     "id": "pizzak-pizza-ungherese",
+     "img": "pizza-ungherese"
     },
     {
      "name": "Pizza Udvarnok",
@@ -146,7 +154,8 @@
        "price": 5000
       }
      ],
-     "id": "pizzak-pizza-udvarnok"
+     "id": "pizzak-pizza-udvarnok",
+     "img": "pizza-udvarnok"
     },
     {
      "name": "Pizza Vadvirág",
@@ -162,7 +171,8 @@
        "price": 5000
       }
      ],
-     "id": "pizzak-pizza-vadvirag"
+     "id": "pizzak-pizza-vadvirag",
+     "img": "pizza-vadvirag"
     },
     {
      "name": "Pizza Con Tonno",
@@ -178,7 +188,8 @@
        "price": 5150
       }
      ],
-     "id": "pizzak-pizza-con-tonno"
+     "id": "pizzak-pizza-con-tonno",
+     "img": "pizza-con-tonno"
     },
     {
      "name": "Pizza Maffia",
@@ -210,7 +221,8 @@
        "price": 5300
       }
      ],
-     "id": "pizzak-husimado-pizza"
+     "id": "pizzak-husimado-pizza",
+     "img": "husimado-pizza"
     },
     {
      "name": "Pizza Prosciutto di Primavera",
@@ -226,7 +238,8 @@
        "price": 5100
       }
      ],
-     "id": "pizzak-pizza-prosciutto-di-primavera"
+     "id": "pizzak-pizza-prosciutto-di-primavera",
+     "img": "pizza-primavera"
     },
     {
      "name": "Pizza Bolognese",
@@ -242,7 +255,8 @@
        "price": 5100
       }
      ],
-     "id": "pizzak-pizza-bolognese"
+     "id": "pizzak-pizza-bolognese",
+     "img": "pizza-bolognese"
     },
     {
      "name": "Négysajtos pizza",
@@ -258,7 +272,8 @@
        "price": 5100
       }
      ],
-     "id": "pizzak-negysajtos-pizza"
+     "id": "pizzak-negysajtos-pizza",
+     "img": "negysajtos-pizza"
     },
     {
      "name": "Kívánság pizza",
@@ -281,21 +296,24 @@
      "desc": "paradicsomos alap, sonka, sajt, kukorica · kis adag salátával és választható mártogatóssal",
      "alg": "1, 7",
      "price": 4390,
-     "id": "pizzak-pizza-koszoru-sonkas"
+     "id": "pizzak-pizza-koszoru-sonkas",
+     "img": "pizzakoszoru"
     },
     {
      "name": "Pizzakoszorú – Csirkés",
      "desc": "paradicsomos alap, grillezett csirkemell, lilahagyma, füstölt sajt · kis adag salátával és választható mártogatóssal",
      "alg": "1, 7",
      "price": 4590,
-     "id": "pizzak-pizza-koszoru-csirkes"
+     "id": "pizzak-pizza-koszoru-csirkes",
+     "img": "pizzakoszoru"
     },
     {
      "name": "Pizzakoszorú – Csülkös",
      "desc": "tejfölös-tormás alap, füstölt csülök, lilahagyma, sajt · kis adag salátával és választható mártogatóssal",
      "alg": "1, 7",
      "price": 4790,
-     "id": "pizzak-pizza-koszoru-csulkos"
+     "id": "pizzak-pizza-koszoru-csulkos",
+     "img": "pizzakoszoru"
     }
    ],
    "short": "Pizzák"
@@ -326,7 +344,8 @@
        "price": 2490
       }
      ],
-     "id": "burger-smash-burger"
+     "id": "burger-smash-burger",
+     "img": "smash-burger"
     },
     {
      "name": "Farmer Burger",
@@ -351,7 +370,8 @@
       }
      ],
      "badge": "new",
-     "id": "burger-farmer-burger"
+     "id": "burger-farmer-burger",
+     "img": "farmer-burger"
     },
     {
      "name": "Ínyenc Burger",
@@ -375,7 +395,8 @@
        "price": 2790
       }
      ],
-     "id": "burger-inyenc-marhaburger"
+     "id": "burger-inyenc-marhaburger",
+     "img": "inyenc-burger"
     },
     {
      "name": "Füstös Sajtburger",
@@ -400,7 +421,8 @@
       }
      ],
      "badge": "new",
-     "id": "burger-fustos-sajtburger"
+     "id": "burger-fustos-sajtburger",
+     "img": "fustos-sajtburger"
     },
     {
      "name": "CamemBurger",
@@ -433,7 +455,8 @@
       }
      ],
      "badge": "recipe",
-     "id": "burger-camemburger"
+     "id": "burger-camemburger",
+     "img": "camemburger"
     },
     {
      "name": "Vadvirág Crispy Csirkeburger",
@@ -450,7 +473,8 @@
       }
      ],
      "badge": "new",
-     "id": "burger-vadvirag-burger"
+     "id": "burger-vadvirag-burger",
+     "img": "vadvirag-burger"
     },
     {
      "name": "Konyhafőnök Dupla",
@@ -474,7 +498,8 @@
        "price": 3190
       }
      ],
-     "id": "burger-konyhafonok-kedvence-burger"
+     "id": "burger-konyhafonok-kedvence-burger",
+     "img": "konyhafonok-dupla"
     }
    ],
    "short": "Burgerek"
@@ -488,21 +513,24 @@
      "desc": "",
      "alg": "1, 3, 9",
      "price": 1550,
-     "id": "levese-csontleves-zoldseggel-finommetelttel"
+     "id": "levese-csontleves-zoldseggel-finommetelttel",
+     "img": "csontleves"
     },
     {
      "name": "Csontleves zöldséggel, májgombóccal",
      "desc": "",
      "alg": "1, 3, 9",
      "price": 1750,
-     "id": "levese-csontleves-zoldseggel-majgomboccal"
+     "id": "levese-csontleves-zoldseggel-majgomboccal",
+     "img": "majgomboc-leves"
     },
     {
      "name": "Fokhagymakrémleves krutonnal",
      "desc": "",
      "alg": "1, 7",
      "price": 1650,
-     "id": "levese-fokhagymakremleves-krutonnal"
+     "id": "levese-fokhagymakremleves-krutonnal",
+     "img": "fokhagymakremleves"
     },
     {
      "name": "Brokkolikrémleves krutonnal",
@@ -517,14 +545,16 @@
      "desc": "",
      "alg": "1, 3, 9",
      "price": 2190,
-     "id": "levese-gulyasleves-csipetkevel"
+     "id": "levese-gulyasleves-csipetkevel",
+     "img": "gulyasleves"
     },
     {
      "name": "Halászlé harcsafilével",
      "desc": "",
      "alg": "4",
      "price": 2750,
-     "id": "levese-halaszle-harcsafilevel"
+     "id": "levese-halaszle-harcsafilevel",
+     "img": "halaszle"
     }
    ],
    "short": "Levesek"
@@ -561,28 +591,32 @@
      "desc": "bacon, lilahagyma, sajttal töltött, rántott",
      "alg": "1, 3, 7",
      "price": 3390,
-     "id": "szarny-vadvirag-specialitas"
+     "id": "szarny-vadvirag-specialitas",
+     "img": "vadvirag-specialitas"
     },
     {
      "name": "Rántott csirkemellfilé Camembert-tel, áfonyalekvárral töltve",
      "desc": "",
      "alg": "1, 3, 7",
      "price": 3990,
-     "id": "szarny-rantott-csirkemellfile-camembert-tel-afon"
+     "id": "szarny-rantott-csirkemellfile-camembert-tel-afon",
+     "img": "camembertes-csirkemell"
     },
     {
      "name": "Szezámmagos rántott csirkemellszalagok, mézes chili szósszal",
      "desc": "",
      "alg": "1, 3, 11",
      "price": 3490,
-     "id": "szarny-szezammagos-rantott-csirkemellszalagok-me"
+     "id": "szarny-szezammagos-rantott-csirkemellszalagok-me",
+     "img": "szezamos-csirke"
     },
     {
      "name": "Vaslapon sült csirkemell baconbe tekerve, füstölt sajttal",
      "desc": "",
      "alg": "7",
      "price": 3590,
-     "id": "szarny-vaslapon-sult-csirkemell-baconbe-tekerve-"
+     "id": "szarny-vaslapon-sult-csirkemell-baconbe-tekerve-",
+     "img": "baconos-csirkemell"
     },
     {
      "name": "Csirkemell brokkolival, sajttal, csőben sütve",
@@ -598,28 +632,32 @@
      "alg": "",
      "price": 3690,
      "id": "szarny-kemences-csirkecombfile-parasztos-raguval",
-     "off": true
+     "off": true,
+     "img": "kemences-csirkecomb"
     },
     {
      "name": "Rántott vagy grillezett csirkemellfilé",
      "desc": "",
      "alg": "1, 3",
      "price": 3290,
-     "id": "szarny-rantott-vagy-grillezett-csirkemellfile"
+     "id": "szarny-rantott-vagy-grillezett-csirkemellfile",
+     "img": "rantott-csirkemell"
     },
     {
      "name": "Gyrostál hasábburgonyával, joghurtos öntettel",
      "desc": "",
      "alg": "7",
      "price": 3790,
-     "id": "szarny-gyrostal-hasabburgonyaval-joghurtos-ontet"
+     "id": "szarny-gyrostal-hasabburgonyaval-joghurtos-ontet",
+     "img": "gyrostal"
     },
     {
      "name": "Rántott csirkemáj, tartármártással",
      "desc": "",
      "alg": "1, 3, 10",
      "price": 3190,
-     "id": "szarny-rantott-csirkemaj-tartarmartassal"
+     "id": "szarny-rantott-csirkemaj-tartarmartassal",
+     "img": "rantott-csirkemaj"
     }
    ],
    "short": "Szárnyasok"
@@ -633,49 +671,56 @@
      "desc": "",
      "alg": "",
      "price": 3990,
-     "id": "sertes-kemences-csulokszeletek-piritva-parasztos"
+     "id": "sertes-kemences-csulokszeletek-piritva-parasztos",
+     "img": "kemences-csulok"
     },
     {
      "name": "Pikáns csülökszeletek tejföllel, sajttal besütve",
      "desc": "",
      "alg": "7",
      "price": 3990,
-     "id": "sertes-pikans-csulokszeletek-tejfollel-sajttal-b"
+     "id": "sertes-pikans-csulokszeletek-tejfollel-sajttal-b",
+     "img": "pikans-csulok"
     },
     {
      "name": "Csülkös-tormás töltött karaj, rántva",
      "desc": "",
      "alg": "1, 3",
      "price": 3790,
-     "id": "sertes-csulkos-tormas-toltott-karaj-rantva"
+     "id": "sertes-csulkos-tormas-toltott-karaj-rantva",
+     "img": "csulkos-karaj"
     },
     {
      "name": "Erdélyi fatányéros",
      "desc": "fűszeres sült tarja, pirított csülökszeletek, grillezett csirkemell, házi fűszeres steakburgonya, házi káposztasaláta",
      "alg": "",
      "price": 5490,
-     "id": "sertes-erdelyi-fatanyeros"
+     "id": "sertes-erdelyi-fatanyeros",
+     "img": "erdelyi-fatanyeros"
     },
     {
      "name": "Brassói aprópecsenye pirított burgonyával, zöldborsóval",
      "desc": "",
      "alg": "",
      "price": 3990,
-     "id": "sertes-brassoi-apropecsenye-piritott-burgonyaval"
+     "id": "sertes-brassoi-apropecsenye-piritott-burgonyaval",
+     "img": "brassoi"
     },
     {
      "name": "Cordon Bleu",
      "desc": "",
      "alg": "1, 3, 7",
      "price": 3390,
-     "id": "sertes-cordon-bleu"
+     "id": "sertes-cordon-bleu",
+     "img": "cordon-bleu"
     },
     {
      "name": "Cigánypecsenye",
      "desc": "",
      "alg": "10",
      "price": 3590,
-     "id": "sertes-ciganypecsenye"
+     "id": "sertes-ciganypecsenye",
+     "img": "ciganypecsenye"
     },
     {
      "name": "„Ördög karaj” rántva",
@@ -689,7 +734,8 @@
      "desc": "",
      "alg": "1, 3",
      "price": 3290,
-     "id": "sertes-rantott-sertesszelet"
+     "id": "sertes-rantott-sertesszelet",
+     "img": "rantott-sertes"
     },
     {
      "name": "Sertéspörkölt",
@@ -738,14 +784,16 @@
      "desc": "",
      "alg": "1, 3, 4, 10",
      "price": 4690,
-     "id": "halak-rantott-vagy-grillezett-fogasfile-tartarma"
+     "id": "halak-rantott-vagy-grillezett-fogasfile-tartarma",
+     "img": "fogasfile"
     },
     {
      "name": "Harcsapaprikás házi galuskával és tejföllel",
      "desc": "",
      "alg": "1, 3, 4, 7",
      "price": 4990,
-     "id": "halak-harcsapaprikas-hazi-galuskaval-es-tejfolle"
+     "id": "halak-harcsapaprikas-hazi-galuskaval-es-tejfolle",
+     "img": "harcsapaprikas"
     }
    ],
    "short": "Halak"
@@ -781,7 +829,8 @@
      "desc": "",
      "alg": "1, 7",
      "price": 2890,
-     "id": "teszta-zalai-dodolle-piritott-hagymaval-tejfolle"
+     "id": "teszta-zalai-dodolle-piritott-hagymaval-tejfolle",
+     "img": "zalai-dodolle"
     },
     {
      "name": "Käsespätzle – osztrák sajtos galuska, lyoni hagyma",
@@ -802,7 +851,8 @@
      "desc": "",
      "alg": "1, 3, 7, 10",
      "price": 2890,
-     "id": "teszta-rantott-trappista-sajt-tartarral"
+     "id": "teszta-rantott-trappista-sajt-tartarral",
+     "img": "rantott-sajt"
     },
     {
      "name": "Rántott füstölt sajt, tartárral",
@@ -830,42 +880,48 @@
      "desc": "rántott sertéskaraj, Cordon Bleu, cigánypecsenye, rántott sajt; párolt rizs vagy hasábburgonya",
      "alg": "1, 3, 7, 10",
      "price": 11900,
-     "id": "talak-udvarnok-tal-2-fos"
+     "id": "talak-udvarnok-tal-2-fos",
+     "img": "udvarnok-tal"
     },
     {
      "name": "Udvarnok tál (4 fős)",
      "desc": "rántott sertéskaraj, Cordon Bleu, cigánypecsenye, rántott sajt; párolt rizs vagy hasábburgonya",
      "alg": "1, 3, 7, 10",
      "price": 23200,
-     "id": "talak-udvarnok-tal-4-fos"
+     "id": "talak-udvarnok-tal-4-fos",
+     "img": "udvarnok-tal"
     },
     {
      "name": "Vadvirág tál (2 fős)",
      "desc": "rántott csirkemellszalagok szezámos bundában, Vadvirág specialitás (bacon, sajt, lilahagyma), baconbe tekert füstölt sajtos csirkemell roston, rántott gombafejek; párolt rizs vagy fűszeres steakburgonya",
      "alg": "1, 3, 7, 11",
      "price": 12500,
-     "id": "talak-vadvirag-tal-2-fos"
+     "id": "talak-vadvirag-tal-2-fos",
+     "img": "vadvirag-tal"
     },
     {
      "name": "Vadvirág tál (4 fős)",
      "desc": "rántott csirkemellszalagok szezámos bundában, Vadvirág specialitás (bacon, sajt, lilahagyma), baconbe tekert füstölt sajtos csirkemell roston, rántott gombafejek; párolt rizs vagy fűszeres steakburgonya",
      "alg": "1, 3, 7, 11",
      "price": 23800,
-     "id": "talak-vadvirag-tal-4-fos"
+     "id": "talak-vadvirag-tal-4-fos",
+     "img": "vadvirag-tal"
     },
     {
      "name": "Parasztos fatál (2 főre)",
      "desc": "ropogós csülökszeletek, kemencés csülökszeletek pikáns tejföllel, sajttal besütve, fűszeres sült tarja; köret: parasztos burgonya pirított baconnel",
      "alg": "7",
      "price": 12900,
-     "id": "talak-parasztos-fatal-2-fore"
+     "id": "talak-parasztos-fatal-2-fore",
+     "img": "parasztos-fatal"
     },
     {
      "name": "Erdélyi fatányéros (1 főre)",
      "desc": "fűszeres sült tarja, pirított csülökszeletek, grillezett csirkemell, házi fűszeres steakburgonya, házi káposztasaláta",
      "alg": "",
      "price": 5490,
-     "id": "talak-erdelyi-fatanyeros-1-fore"
+     "id": "talak-erdelyi-fatanyeros-1-fore",
+     "img": "erdelyi-fatanyeros"
     }
    ],
    "short": "Tálak"
@@ -893,7 +949,8 @@
      "desc": "jégsaláta, uborka, lilahagyma, paradicsom",
      "alg": "10",
      "price": 1690,
-     "id": "salata-friss-kevert-salata-mezes-mustaros-dressz"
+     "id": "salata-friss-kevert-salata-mezes-mustaros-dressz",
+     "img": "friss-salata"
     }
    ],
    "short": "Saláták"
@@ -998,7 +1055,8 @@
      "desc": "",
      "alg": "10",
      "price": 1690,
-     "id": "savany-friss-kevert-salata-mezes-mustaros-dressz"
+     "id": "savany-friss-kevert-salata-mezes-mustaros-dressz",
+     "img": "friss-salata"
     },
     {
      "name": "Sült savanyúkáposzta parasztosan",
@@ -1118,7 +1176,8 @@
      "desc": "",
      "alg": "1, 3, 7",
      "price": 1250,
-     "id": "dessze-kakaos-palacsinta"
+     "id": "dessze-kakaos-palacsinta",
+     "img": "kakaos-palacsinta"
     },
     {
      "name": "„Gesztenyetatár”",

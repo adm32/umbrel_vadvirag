@@ -56,7 +56,8 @@ type weeklyMenu struct {
 	Two      int         `json:"two"`
 	Three    int         `json:"three"`
 	Days     []weeklyDay `json:"days"`
-	Upcoming bool        `json:"upcoming"` // még nem kezdődött el (jövő heti menü)
+	Img      string      `json:"img,omitempty"` // díszkép a kártya tetején: /img/<img>.webp (gépen) és <img>-m.webp (telefonon)
+	Upcoming bool        `json:"upcoming"`      // még nem kezdődött el (jövő heti menü)
 }
 
 // Rendezvény (pl. bál): a "show_from" naptól a rendezvény napjáig ("date") látszik.

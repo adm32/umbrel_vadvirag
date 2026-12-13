@@ -57,7 +57,7 @@ release note, run `./check.sh`, commit and push. Then press Update on both Umbre
 | File | What it does |
 |---|---|
 | `main.go` | Server, live menu from Rendelések, the `/rendeles` proxy, caching, security headers |
-| `ajanlat.go` + `ajanlatok.json` | Weekly menu, weekend offer, events. What shows is decided by the Budapest date. |
+| `ajanlat.go` + `ajanlatok.json` | Weekly menu, weekend offer, events. What shows is decided by the Budapest date. A week may have `"img"` (e.g. `heti-karacsony`): a decoration strip on the weekly card from `site/img/<img>.webp` (1600×300) and `<img>-m.webp` (800×300, phones), with the title on it. |
 | `schedule.go` | Automatic changes (seasonal theme, offers) and their manual overrides |
 | `stats.go` | Visitor statistics without cookies, and the internal :9090 port for the Irányítópult |
 | `cleanup.go` | Cleaning the statistics (bots, own devices) |

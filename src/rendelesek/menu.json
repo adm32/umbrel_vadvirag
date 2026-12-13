@@ -727,7 +727,8 @@
      "desc": "paprikás szalámival, pfefferonival, lilahagymával és sajttal töltve",
      "alg": "1, 3, 7",
      "price": 3690,
-     "id": "sertes-ordog-karaj-rantva"
+     "id": "sertes-ordog-karaj-rantva",
+     "img": "ordog-karaj"
     },
     {
      "name": "Rántott sertésszelet",
@@ -742,14 +743,16 @@
      "desc": "",
      "alg": "",
      "price": 3290,
-     "id": "sertes-sertesporkolt"
+     "id": "sertes-sertesporkolt",
+     "img": "sertesporkolt"
     },
     {
      "name": "Hortobágyi húsos palacsinta (2 db)",
      "desc": "",
      "alg": "1, 3, 7",
      "price": 3790,
-     "id": "sertes-hortobagyi-husos-palacsinta-2-db"
+     "id": "sertes-hortobagyi-husos-palacsinta-2-db",
+     "img": "hortobagyi"
     }
    ],
    "short": "Sertés"
@@ -763,14 +766,16 @@
      "desc": "",
      "alg": "1, 9, 12",
      "price": 4490,
-     "id": "marhah-lassan-parolt-omlos-marhapofa-barna-marta"
+     "id": "marhah-lassan-parolt-omlos-marhapofa-barna-marta",
+     "img": "marhapofa"
     },
     {
      "name": "Vörösboros marhapörkölt",
      "desc": "",
      "alg": "12",
      "price": 3890,
-     "id": "marhah-vorosboros-marhaporkolt"
+     "id": "marhah-vorosboros-marhaporkolt",
+     "img": "marhaporkolt"
     }
    ],
    "short": "Marha"
@@ -807,7 +812,8 @@
      "desc": "",
      "alg": "1, 4, 7",
      "price": 3490,
-     "id": "teszta-tonhalas-olivas-spagetti-reszelt-sajttal"
+     "id": "teszta-tonhalas-olivas-spagetti-reszelt-sajttal",
+     "img": "tonhalas-spagetti"
     },
     {
      "name": "Tejszínes-brokkolis csirkemellcsíkok, spagettivel",
@@ -837,14 +843,16 @@
      "desc": "",
      "alg": "1, 3, 7",
      "price": 3790,
-     "id": "teszta-kasespatzle-osztrak-sajtos-galuska-lyoni-"
+     "id": "teszta-kasespatzle-osztrak-sajtos-galuska-lyoni-",
+     "img": "kasespatzle"
     },
     {
      "name": "Grillezett vagy rántott Camembert, áfonyalekvárral",
      "desc": "",
      "alg": "1, 3, 7",
      "price": 3290,
-     "id": "teszta-grillezett-vagy-rantott-camembert-afonyal"
+     "id": "teszta-grillezett-vagy-rantott-camembert-afonyal",
+     "img": "rantott-camembert"
     },
     {
      "name": "Rántott trappista sajt, tartárral",
@@ -859,14 +867,16 @@
      "desc": "",
      "alg": "1, 3, 7, 10",
      "price": 2890,
-     "id": "teszta-rantott-fustolt-sajt-tartarral"
+     "id": "teszta-rantott-fustolt-sajt-tartarral",
+     "img": "fustolt-sajt"
     },
     {
      "name": "Rántott gombafejek, tartárral",
      "desc": "",
      "alg": "1, 3, 10",
      "price": 2790,
-     "id": "teszta-rantott-gombafejek-tartarral"
+     "id": "teszta-rantott-gombafejek-tartarral",
+     "img": "rantott-gomba"
     }
    ],
    "short": "Tészta, vega"
@@ -935,14 +945,16 @@
      "desc": "friss kevert saláta, grillezett csirkecsíkokkal, krutonnal, dresszinggel",
      "alg": "1, 3, 4, 7, 10",
      "price": 2990,
-     "id": "salata-csirkes-cezarsalata"
+     "id": "salata-csirkes-cezarsalata",
+     "img": "cezarsalata"
     },
     {
      "name": "Tonhalsaláta",
      "desc": "friss kevert saláta, tonhallal, dresszinggel",
      "alg": "3, 4, 10",
      "price": 2690,
-     "id": "salata-tonhalsalata"
+     "id": "salata-tonhalsalata",
+     "img": "tonhalsalata"
     },
     {
      "name": "Friss kevert saláta, mézes-mustáros dresszinggel",

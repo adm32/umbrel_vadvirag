@@ -932,7 +932,7 @@ function itemHTML(it, i = 0) {
   const sup = it.alg ? `<span class="als">${it.alg.split(/\s*,\s*/).map(n => `<button data-alg="${esc(n)}" aria-label="${esc(T('allergens'))} ${esc(n)}">${esc(n)}</button>`).join('')}</span>` : '';
   const bdg = it.badge ? `<span class="new-b">${esc(T(it.badge === 'recipe' ? 'bRecipe' : 'bNew'))}</span>` : '';
   // ételfotó (illusztráció): kicsi a sorban, koppintásra nagyban
-  const hp = it.img ? ' has-ph' : '', ph = it.img ? `<button class="ph" data-ph="${esc(it.img)}" data-nm="${esc(name)}" aria-label="${esc(T('photoOf', { n: name }))}"><img src="/img/etel/${esc(it.img)}-s.webp" alt="" width="72" height="72" loading="lazy" decoding="async"></button>` : '';
+  const hp = it.img ? ' has-ph' : '', ph = it.img ? `<button class="ph" data-ph="${esc(it.img)}" data-nm="${esc(name)}" aria-label="${esc(T('photoOf', { n: name }))}"><img src="/img/etel/${esc(it.img)}-s.webp" alt="" width="132" height="132" loading="lazy" decoding="async"></button>` : '';
   if (vs.length > 1 && vs.every(v => v.label.includes(' · '))) {
     // burgerek: sorban a hús (sertés / marha / csirke / vega), oszlopban a box (hasábbal + szósszal) vagy csak a burger
     const part = { 'Sertés': 'mPork', 'Marha': 'mBeef', 'Csirke': 'mChicken', 'Vega': 'mVeg', 'Box': 'gBox', 'Csak burger': 'gOnly' };

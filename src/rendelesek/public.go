@@ -14,6 +14,7 @@ import (
 	"net"
 	"net/http"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -41,6 +42,38 @@ type MenuItem struct {
 	Badge    string        `json:"badge,omitempty"` // "new" = új étel, "recipe" = új recept (a weboldal címkét tesz mellé)
 	Off      bool          `json:"off,omitempty"`   // levett étel: nem látszik és nem rendelhető, de az ára megmarad a régi rendelésekhez
 	Img      string        `json:"img,omitempty"`   // ételfotó a weboldalon: /img/etel/<img>.webp és <img>-s.webp (illusztráció)
+	Pick     *ItemPick     `json:"pick,omitempty"`  // választható alap és feltétek (Kívánság pizza)
+}
+
+// ItemPick: a vendég rendeléskor választ egy alapot és 1–Max feltétet a csoportokból.
+type ItemPick struct {
+	Bases  []string    `json:"bases"`
+	Max    int         `json:"max"`
+	Groups []PickGroup `json:"groups"`
+}
+
+type PickGroup struct {
+	Name string   `json:"name"`
+	Tops []string `json:"tops"`
+}
+
+// choice ellenőrzi a választást, és visszaadja a konyhának szóló szöveget („Tejfölös alap; sonka, gomba”).
+func (p *ItemPick) choice(base string, tops []string) (string, bool) {
+	if !slices.Contains(p.Bases, base) || len(tops) < 1 || len(tops) > p.Max {
+		return "", false
+	}
+	seen := map[string]bool{}
+	for _, t := range tops {
+		ok := false
+		for _, g := range p.Groups {
+			ok = ok || slices.Contains(g.Tops, t)
+		}
+		if !ok || seen[t] {
+			return "", false
+		}
+		seen[t] = true
+	}
+	return base + "; " + strings.Join(tops, ", "), true
 }
 
 type MenuSection struct {
@@ -131,9 +164,11 @@ func (a *App) handlePublicMenu(w http.ResponseWriter, r *http.Request) {
 // ---------------------------------------------------------------- rendelés leadása
 
 type publicLine struct {
-	ID      string `json:"id"`
-	Variant string `json:"variant"`
-	Qty     int    `json:"qty"`
+	ID      string   `json:"id"`
+	Variant string   `json:"variant"`
+	Qty     int      `json:"qty"`
+	Base    string   `json:"base,omitempty"` // választott alap és feltétek (Kívánság pizza)
+	Tops    []string `json:"tops,omitempty"`
 }
 
 type publicOrderReq struct {
@@ -343,6 +378,14 @@ func (a *App) handlePublicOrder(w http.ResponseWriter, r *http.Request) {
 				publicErr(w, 400, "Válassz méretet: "+it.Name)
 				return
 			}
+		}
+		if it.Pick != nil {
+			c, ok := it.Pick.choice(l.Base, l.Tops)
+			if !ok {
+				publicErr(w, 400, "Válaszd ki az alapot és a feltéteket: "+it.Name+". Vedd ki a kosárból, és tedd bele újra.")
+				return
+			}
+			label += " [" + c + "]" // a szögletes zárójelet az irányítópult levágja az ételstatisztikában
 		}
 		sub += price * l.Qty
 		packs = append(packs, packLine{it.Role, pk, l.Qty})

@@ -179,6 +179,7 @@ func handleExport(w http.ResponseWriter, r *http.Request) {
 					if j := strings.LastIndex(name, " – "); j >= 0 {
 						name = name[:j]
 					}
+					name = dishName(name)
 					lines = append(lines, line{name, q})
 					if o.Status != "rejected" {
 						dish[name] += q

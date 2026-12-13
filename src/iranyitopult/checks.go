@@ -289,7 +289,7 @@ func checkSummary(s Settings) {
 						if j := strings.LastIndex(rest, " – "); j >= 0 {
 							rest = rest[:j]
 						}
-						dish[rest] += q
+						dish[dishName(rest)] += q
 					}
 				}
 			}
@@ -352,4 +352,12 @@ func checkSummary(s Settings) {
 	}
 	mon.save()
 	notify(Alert{Key: "summary", Title: "🌺 Vadvirág – napi összesítő", Msg: strings.TrimSpace(b.String()), Level: "info", Priority: 2})
+}
+
+// dishName: a választott feltétek („Kívánság pizza 32 cm [Tejfölös alap; sonka]”) nélkül, hogy a statisztikában egy sor legyen.
+func dishName(s string) string {
+	if i := strings.Index(s, " ["); i > 0 && strings.HasSuffix(s, "]") {
+		return s[:i]
+	}
+	return s
 }

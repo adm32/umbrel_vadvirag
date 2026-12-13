@@ -225,6 +225,32 @@ dialog.appd::backdrop{background:#1a120c88}
 .appd .tip{margin-top:12px;padding:10px 12px;border-radius:12px;background:#fff6e8;color:#6b4a12;font-size:14px;line-height:1.4}
 .appd .bt{display:block;width:100%;height:52px;margin-top:16px;border-radius:14px;background:linear-gradient(180deg,#d4190d,#b5120a);color:#fff;font-weight:700;font-size:17px}
 .appd .bt.gh{background:none;color:var(--ink2);height:44px;margin-top:6px;font-weight:600}
+/* Kívánság pizza: alap és feltétek */
+dialog.pkd{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:92vh;max-height:92svh;border-radius:24px 24px 0 0;background:var(--card);color:var(--ink);box-shadow:0 -10px 40px #0003;flex-direction:column}
+dialog.pkd[open]{display:flex;animation:pkUp var(--t-move) var(--e-out)}
+@media (min-width:600px){dialog.pkd{margin:auto;border-radius:24px}}
+dialog.pkd::backdrop{background:#1a120c88}
+@keyframes pkUp{from{transform:translateY(48px);opacity:0}}
+.pkd .hd{display:flex;align-items:flex-start;gap:12px;padding:20px 20px 4px}
+.pkd h3{flex:1;font:italic 600 24px/1.15 Lora,serif;outline:0}
+.pkd h3 small{display:block;font:400 14px/1.4 Inter,system-ui,sans-serif;color:var(--ink2);margin-top:5px}
+.pkd .x{flex:none;width:44px;height:44px;margin:-8px -8px 0 0;border-radius:50%;background:#efe8da;display:grid;place-items:center}
+.pkd .x svg{width:18px;height:18px}
+.pkd .bd{overflow:auto;overscroll-behavior:contain;padding:4px 20px 16px}
+.pkd h4{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 8px;font-size:16px}
+.pkd h4 span{font-size:14px;color:var(--ink2);font-weight:600;transition:color var(--t-hover) var(--e-out)}
+.pkd h4 span.full{color:var(--green)}.pkd h4 span.no{color:var(--red);animation:shake .36s}
+.pkd .gn{margin:12px 0 6px;font-size:13px;font-weight:600;color:var(--ink2)}
+.pkd .chs{display:flex;flex-wrap:wrap;gap:8px}
+.pkd .ch{min-height:44px;padding:0 15px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-size:15px;display:inline-flex;align-items:center;gap:6px;transition:background var(--t-hover) var(--e-out),border-color var(--t-hover) var(--e-out),color var(--t-hover) var(--e-out),opacity var(--t-hover) var(--e-out),transform .2s var(--e-pop)}
+.pkd .ch:active{transform:scale(.93)}
+.pkd .ch.on{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+.pkd .ch.on::before{content:"✓"}
+.pkd .full .ch:not(.on){opacity:.4}
+.pkd .ft{padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.pkd .go{width:100%;height:54px;border-radius:16px;background:linear-gradient(180deg,#d4190d,#b5120a);color:#fff;font-weight:700;font-size:17px;box-shadow:0 8px 20px #c4140a44;transition:opacity var(--t-hover) var(--e-out),transform .2s var(--e-pop)}
+.pkd .go:disabled{opacity:.4;box-shadow:none;cursor:default}
+.pkd .go:not(:disabled):active{transform:scale(.97)}
 .notice{margin:14px auto 0;max-width:560px;border-radius:16px;padding:12px 16px;font-size:15px;text-align:left;display:flex;gap:12px;align-items:center}
 .notice svg{width:22px;height:22px;flex:none}
 .notice.off{background:var(--redt);color:var(--red2);border:1.5px solid color-mix(in srgb,var(--red) 40%,transparent)}
@@ -348,6 +374,7 @@ dialog.appd::backdrop{background:#1a120c88}
 </div>
 
 <dialog class="appd" id="appDlg"><div class="in" id="appIn"></div></dialog>
+<dialog class="pkd" id="pkDlg" aria-label="Alap és feltétek"></dialog>
 <dialog class="phd" id="phDlg" onclick="this.close()" aria-label="Ételfotó"><figure><img id="phImg" alt="" width="560" height="560"><figcaption id="phCap"></figcaption></figure><button class="x" aria-label="Bezárás"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></dialog>
 <div class="sheet" id="status"><div class="wrap"><div class="st" id="stBody"></div></div></div>
 <div class="toast" id="toast"></div>
@@ -399,7 +426,7 @@ async function load(){
   phone=M.phone||phone;$('phoneTop').textContent=phone;$('callTop').href=telHref();$('callFoot').textContent=phone;$('callFoot').href=telHref();
   isOpen=M.open!==false;closedToday=!!M.closed_today;renderNotices();
   M.sections.forEach(s=>s.items.forEach(it=>{idx[it.id]=it;it._s=s.id}));
-  for(const k in cart){const [id,v]=k.split('|');if(!idx[id]||!price(id,v))delete cart[k]}
+  for(const k in cart){const [id,v,c]=k.split('|');if(!idx[id]||!price(id,v)||(idx[id].pick&&!pkDec(idx[id],c)))delete cart[k]}
   const mn=Math.min(...M.fees.map(f=>f.fee));if(isFinite(mn))$('feeInfo').textContent=`Kiszállítás ${huf(mn)} Ft-tól, vagy elvitel`;
   $('city').innerHTML='<option value="">– válassz –</option>'+[...M.fees].sort((a,b)=>a.name.localeCompare(b.name,'hu')).map(f=>`<option value="${esc(f.name)}">${esc(f.name)} · ${huf(f.fee)} Ft</option>`).join('');
   $('chips').innerHTML=M.sections.map(s=>`<button class="chip" data-s="${s.id}" onclick="goSec('${s.id}')">${esc(s.short)}</button>`).join('');
@@ -484,16 +511,16 @@ function itemHTML(it){
   if(it.variants&&it.variants.every(v=>v.label.includes(' · '))){
     // burgerek: sorban a hús, oszlopban a kiszerelés (box hasábbal + szósszal, vagy csak a burger)
     const rows=[...new Set(it.variants.map(v=>v.label.split(' · ')[0]))],cols=[...new Set(it.variants.map(v=>v.label.split(' · ')[1]))];
-    const cell=(r,c)=>{const v=it.variants.find(x=>x.label===r+' · '+c);if(!v)return '<span></span>';const q=cart[key(it.id,v.label)]||0;
+    const cell=(r,c)=>{const v=it.variants.find(x=>x.label===r+' · '+c);if(!v)return '<span></span>';const q=qOf(it.id,v.label);
       return `<button class="var" onclick="add('${it.id}','${v.label}')" aria-label="${esc(it.name+', '+r+', '+c)} kosárba">${huf(v.price)} Ft${q?`<span class="q">${q}</span>`:''}</button>`};
     const gr=r=>esc(r)+(r==='Marha'?'<small>100% marhahús</small>':r==='Sertés'?'<small>sült hagymával</small>':'');
     const gh=c=>c==='Box'?'Box<small>hasábbal + szósszal</small>':esc(c);
-    return `<div class="it${it.img?' wp':''}${it.variants.some(v=>cart[key(it.id,v.label)])?' in':''}" id="i_${it.id}"><div class="tx">${ph}<div class="nm">${esc(it.name)}${nb}</div>${it.desc?`<div class="ds">${esc(it.desc)}</div>`:''}${al}
+    return `<div class="it${it.img?' wp':''}${it.variants.some(v=>qOf(it.id,v.label))?' in':''}" id="i_${it.id}"><div class="tx">${ph}<div class="nm">${esc(it.name)}${nb}</div>${it.desc?`<div class="ds">${esc(it.desc)}</div>`:''}${al}
       <div class="pg" style="--c:${cols.length}"><span></span>${cols.map(c=>`<span class="gh">${gh(c)}</span>`).join('')}${rows.map(r=>`<span class="gr">${gr(r)}</span>${cols.map(c=>cell(r,c)).join('')}`).join('')}</div></div></div>`;
   }
   if(it.variants){
-    return `<div class="it${it.img?' wp':''}${it.variants.some(v=>cart[key(it.id,v.label)])?' in':''}" id="i_${it.id}"><div class="tx">${ph}<div class="nm">${esc(it.name)}</div>${it.desc?`<div class="ds">${esc(it.desc)}</div>`:''}${al}
-      <div class="vars">${it.variants.map(v=>{const q=cart[key(it.id,v.label)]||0;return `<button class="var" onclick="add('${it.id}','${v.label}')">${pzOk(it.id,v.label)?`<span class="gf">+ ${esc(pz().gift)} üdítő</span>`:''}${esc(v.label)} <small>${huf(v.price)} Ft</small>${q?`<span class="q">${q}</span>`:''}</button>`}).join('')}</div></div></div>`;
+    return `<div class="it${it.img?' wp':''}${it.variants.some(v=>qOf(it.id,v.label))?' in':''}" id="i_${it.id}"><div class="tx">${ph}<div class="nm">${esc(it.name)}</div>${it.desc?`<div class="ds">${esc(it.desc)}</div>`:''}${al}
+      <div class="vars">${it.variants.map(v=>{const q=qOf(it.id,v.label);return `<button class="var" onclick="add('${it.id}','${v.label}')">${pzOk(it.id,v.label)?`<span class="gf">+ ${esc(pz().gift)} üdítő</span>`:''}${esc(v.label)} <small>${huf(v.price)} Ft</small>${q?`<span class="q">${q}</span>`:''}</button>`}).join('')}</div></div></div>`;
   }
   const q=cart[key(it.id)]||0;
   return `<div class="it${it.img?' wp':''}${q?' in':''}" id="i_${it.id}"><div class="tx">${ph}<div class="nm">${esc(it.name)}</div>${it.desc?`<div class="ds">${esc(it.desc)}</div>`:''}${al}<div class="pr">${huf(it.price)} Ft</div></div>
@@ -517,10 +544,11 @@ function phOpen(id){const it=idx[id];if(!it||!it.img)return;const im=$('phImg'),
   $('phCap').innerHTML=esc(it.name)+'<small>Az ételfotók illusztrációk, a tálalás eltérhet.</small>';try{$('phDlg').showModal()}catch(e){$('phDlg').setAttribute('open','')}}
 function rerenderItem(id){const el=$('i_'+id);if(el){const t=document.createElement('div');t.innerHTML=itemHTML(idx[id]);el.replaceWith(t.firstElementChild)}}
 let adds=0;
-function add(id,v){
+function add(id,v,c,from){
+  if(idx[id]&&idx[id].pick&&c===undefined){pkOpen(id,v);return}
   // where the tap was, before the item is drawn again
-  const ev=window.event,src=ev&&ev.target&&ev.target.closest?ev.target.closest('button'):null,from=src&&src.getBoundingClientRect();
-  const k=key(id,v);cart[k]=(cart[k]||0)+1;afterChange(id);adds++;
+  if(!from){const ev=window.event,src=ev&&ev.target&&ev.target.closest?ev.target.closest('button'):null;from=src&&src.getBoundingClientRect()}
+  const k=key(id,v)+(c?'|'+c:'');cart[k]=(cart[k]||0)+1;afterChange(id);adds++;
   // frequency decay: the first few adds get the full show, after that the bar just answers
   const gift=pzOk(id,v);if(adds<=3||gift)toast(`${label(id,v)} a kosárban${gift?' · 🎁 + ajándék üdítő':''}`);
   const land=()=>{const b=document.querySelector('.cartbar button'),n=$('cbN');b.classList.remove('bump');n.classList.remove('pop');void b.offsetWidth;b.classList.add('bump');n.classList.add('pop')};
@@ -535,6 +563,31 @@ function arcFly(r,done){
   o.animate([{transform:`translateX(${sx}px)`},{transform:`translateX(${sx}px)`,offset:.12},{transform:`translateX(${ex}px)`}],{duration:D,easing:'linear',fill:'forwards'});
   f.animate([{transform:`translateY(${sy}px) scale(.8)`},{transform:`translateY(${sy+6}px) scale(.9)`,offset:.12,easing:'cubic-bezier(.2,.7,.4,1)'},{transform:`translateY(${peak}px) scale(1.05)`,offset:.5,easing:'cubic-bezier(.6,0,.9,.5)'},{transform:`translateY(${ey}px) scale(.55)`}],{duration:D,fill:'forwards'}).onfinish=()=>{o.remove();done()};
 }
+// Kívánság pizza: alap + legfeljebb pick.max feltét. A kosárkulcs harmadik része a választás sorszámokkal: "alap-feltét.feltét".
+const pkTops=it=>it.pick.groups.flatMap(g=>g.tops);
+function pkDec(it,c){const m=/^(\d+)-(\d+(?:\.\d+)*)$/.exec(c||'');if(!it||!it.pick||!m)return null;
+  const b=it.pick.bases[+m[1]],all=pkTops(it),t=m[2].split('.').map(Number);
+  if(!b||t.length>it.pick.max||new Set(t).size!==t.length||t.some(i=>!all[i]))return null;return {base:b,tops:t.map(i=>all[i])}}
+function qOf(id,v){const p=key(id,v);let n=0;for(const k in cart)if(k===p||k.startsWith(p+'|'))n+=cart[k];return n}
+function cartItems(){return Object.keys(cart).map(k=>{const [id,v,c]=k.split('|'),o={id,variant:v,qty:cart[k]},p=c&&pkDec(idx[id],c);if(p){o.base=p.base;o.tops=p.tops}return o})}
+let PK=null;
+function pkOpen(id,v){const it=idx[id],pk=it.pick;let n=0;PK={id,v,b:0,t:[]};
+  $('pkDlg').innerHTML=`<div class="hd"><h3 tabindex="-1" autofocus>${esc(it.name)} · ${esc(v)}<small>A sajt mindig rajta van. Válassz alapot és legfeljebb ${pk.max} feltétet.</small></h3><button class="x" onclick="$('pkDlg').close()" aria-label="Bezárás">${SVG.x}</button></div>
+    <div class="bd" id="pkBd"><h4>Alap</h4><div class="seg" role="group" aria-label="Alap">${pk.bases.map((b,i)=>`<button class="${i?'':'on'}" aria-pressed="${!i}" onclick="pkBase(${i})">${esc(b)}</button>`).join('')}</div>
+    <h4>Feltétek <span id="pkN" aria-live="polite"></span></h4>${pk.groups.map(g=>`<div class="gn">${esc(g.name)}</div><div class="chs">${g.tops.map(t=>`<button class="ch" aria-pressed="false" onclick="pkTop(${n})" data-i="${n++}">${esc(t)}</button>`).join('')}</div>`).join('')}</div>
+    <div class="ft"><button class="go" id="pkGo" onclick="pkAdd(this)"></button></div>`;
+  pkUpd();try{$('pkDlg').showModal()}catch(e){$('pkDlg').setAttribute('open','')}$('pkBd').scrollTop=0}
+function pkBase(i){PK.b=i;document.querySelectorAll('#pkDlg .seg button').forEach((b,j)=>{b.classList.toggle('on',j===i);b.setAttribute('aria-pressed',j===i)})}
+function pkTop(i){const t=PK.t,at=t.indexOf(i),max=idx[PK.id].pick.max;
+  if(at>=0)t.splice(at,1);else if(t.length<max)t.push(i);
+  else{const n=$('pkN');n.classList.remove('no');void n.offsetWidth;n.classList.add('no');return}
+  pkUpd()}
+function pkUpd(){const t=PK.t,max=idx[PK.id].pick.max,n=$('pkN');n.classList.remove('no');
+  document.querySelectorAll('#pkDlg .ch').forEach(b=>{const on=t.includes(+b.dataset.i);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  $('pkBd').classList.toggle('full',t.length>=max);n.classList.toggle('full',t.length>=max);n.textContent=`${t.length} / ${max}`;
+  const g=$('pkGo');g.disabled=!t.length;g.textContent=t.length?`Kosárba · ${huf(price(PK.id,PK.v))} Ft`:'Válassz legalább egy feltétet'}
+function pkAdd(btn){if(!PK.t.length)return;const r=btn.getBoundingClientRect(),c=PK.b+'-'+[...PK.t].sort((a,b)=>a-b).join('.');$('pkDlg').close();add(PK.id,PK.v,c,r)}
+$('pkDlg').addEventListener('click',e=>{if(e.target===$('pkDlg'))$('pkDlg').close()});
 function chg(k,d){cart[k]=(cart[k]||0)+d;if(cart[k]<=0)delete cart[k];afterChange(k.split('|')[0])}
 function afterChange(id){store.set('vv_cart',cart);rerenderItem(id);updateCart();if($('checkout').classList.contains('open'))renderCheckout()}
 // Dobozdíj: a köretre szoruló főételek dobozába főételenként egy köret belefér (nincs külön doboz).
@@ -586,9 +639,9 @@ function renderCheckout(){
   $('cartLbl').textContent=quick?'Mit kérsz?':'A kosarad';$('lines').style.display=quick?'none':'';$('quickBox').style.display=quick?'':'none';$('quickHint').style.display=quick?'':'none';
   const ks=Object.keys(cart);
   if(!ks.length){$('lines').innerHTML='<div class="ln"><span class="tx">A kosár üres.</span></div>';}
-  else{const fr=packCalc().free;$('lines').innerHTML=ks.map(k=>{const [id,v]=k.split('|');const q=cart[k];const f=fr[k]||0;
+  else{const fr=packCalc().free;$('lines').innerHTML=ks.map(k=>{const [id,v,c]=k.split('|');const q=cart[k];const f=fr[k]||0;const pc=c&&pkDec(idx[id],c);
     const box=!pack(id,v)?'':f>=q?' <span style="white-space:nowrap">· a főétel dobozában</span>':f>0?` <span style="white-space:nowrap">· ${f} db a főétel dobozában, ${q-f} db + ${huf(pack(id,v))} Ft doboz</span>`:` <span style="white-space:nowrap">+ ${huf(pack(id,v))} Ft doboz / db</span>`;
-    return `<div class="ln"><span class="tx">${esc(label(id,v))}<small>${huf(price(id,v))} Ft / db · ${huf(price(id,v)*q)} Ft${box}</small></span><div class="step"><button onclick="chg('${k}',-1)">${q===1?SVG.trash:SVG.minus}</button><b>${q}</b><button onclick="chg('${k}',1)">${SVG.plus}</button></div></div>`}).join('')+giftHTML()}
+    return `<div class="ln"><span class="tx">${esc(label(id,v))}<small>${pc?`<b style="font-weight:600;color:var(--ink)">${esc(pc.base)}: ${esc(pc.tops.join(', '))}</b><br>`:''}${huf(price(id,v))} Ft / db · ${huf(price(id,v)*q)} Ft${box}</small></span><div class="step"><button onclick="chg('${k}',-1)">${q===1?SVG.trash:SVG.minus}</button><b>${q}</b><button onclick="chg('${k}',1)">${SVG.plus}</button></div></div>`}).join('')+giftHTML()}
   if(!ks.length||quick)$('advLines').innerHTML='';else advRender();
   renderSum();advCheck();
 }
@@ -600,7 +653,7 @@ fetch('/api/public/advent',{cache:'no-store'}).then(r=>r.json()).then(d=>{ADV.on
   try{const me=JSON.parse(localStorage.getItem('vvAdvMe')||'null');if(me&&me.phone&&!$('phone').value){$('phone').value=me.phone;if(!$('name').value)$('name').value=me.name||'';if(!$('email').value)$('email').value=me.email||''}}catch(e){}
   advCheck()}).catch(()=>{});
 function advCheck(){if(!ADV.on||quick)return;clearTimeout(ADV.t);ADV.t=setTimeout(async()=>{
-  const phone=$('phone').value,items=Object.keys(cart).map(k=>{const [id,v]=k.split('|');return {id,variant:v,qty:cart[k]}});
+  const phone=$('phone').value,items=cartItems();
   const sig=phone+'|'+JSON.stringify(items)+'|'+ADV.choice;if(sig===ADV.sig)return;ADV.sig=sig;
   if((phone.match(/\d/g)||[]).length<9||!items.length){ADV.gifts=[];ADV.hints=[];advRender();renderSum();return}
   try{const d=await (await fetch('/api/public/advent/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,items,choice:ADV.choice})})).json();
@@ -664,7 +717,7 @@ async function submitOrder(){
   if(mode==='delivery'){if(!city)bad.push('fCity');if(!v('street'))bad.push('fStreet')}
   bad.forEach(f=>$(f).classList.add('err'));
   if(bad.length){$('msg').textContent={fName:'Add meg a neved.',fPhone:'Adj meg egy telefonszámot, amin elérünk.',fEmail:'Az e-mail cím nem tűnik helyesnek.',fCity:'Válaszd ki a települést.',fStreet:'Add meg a címet.'}[bad[0]];$(bad[0]).scrollIntoView({behavior:'smooth',block:'center'});return}
-  const items=quick?[]:Object.keys(cart).map(k=>{const [id,vv]=k.split('|');return {id,variant:vv,qty:cart[k]}});
+  const items=quick?[]:cartItems();
   $('send').disabled=true;$('send').textContent='Küldés…';$('msg').textContent='';
   try{
     const r=await fetch(quick?'/api/public/quick':'/api/public/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items,advent:ADV.choice,text:quick?v('qtext'):'',mode,city:mode==='delivery'?city:'',street:mode==='delivery'?v('street'):'',name:v('name'),phone:v('phone'),email:v('email'),note:v('note'),payment:pay,website:$('website').value,gifts:quick?[]:giftPicks()})});

@@ -205,7 +205,8 @@
        "price": 5300
       }
      ],
-     "id": "pizzak-pizza-maffia"
+     "id": "pizzak-pizza-maffia",
+     "img": "pizza-maffia"
     },
     {
      "name": "Húsimádó pizza",
@@ -277,7 +278,7 @@
     },
     {
      "name": "Kívánság pizza",
-     "desc": "paradicsomos vagy tejfölös alap, 4 szabadon választott feltéttel",
+     "desc": "paradicsomos vagy tejfölös alap és sajt, plusz 4 választható feltét (rendeléskor választod ki)",
      "alg": "1, 7",
      "variants": [
       {
@@ -289,7 +290,53 @@
        "price": 5550
       }
      ],
-     "id": "pizzak-kivansag-pizza"
+     "id": "pizzak-kivansag-pizza",
+     "img": "kivansag-pizza",
+     "pick": {
+      "bases": [
+       "Paradicsomos alap",
+       "Tejfölös alap"
+      ],
+      "max": 4,
+      "groups": [
+       {
+        "name": "Húsok",
+        "tops": [
+         "sonka",
+         "szalámi",
+         "bacon",
+         "sült tarja",
+         "füstölt csülök",
+         "csirkemellcsík",
+         "tonhal",
+         "bolognai ragu"
+        ]
+       },
+       {
+        "name": "Zöldség, gyümölcs",
+        "tops": [
+         "gomba",
+         "kukorica",
+         "ananász",
+         "lilahagyma",
+         "pfefferoni",
+         "chili",
+         "olívabogyó",
+         "koktélparadicsom",
+         "jégsaláta"
+        ]
+       },
+       {
+        "name": "Extra sajt",
+        "tops": [
+         "cheddar",
+         "camembert",
+         "feta",
+         "füstölt sajt"
+        ]
+       }
+      ]
+     }
     },
     {
      "name": "Pizzakoszorú – Sonkás",
@@ -828,7 +875,8 @@
      "desc": "",
      "alg": "1, 7, 9",
      "price": 3890,
-     "id": "teszta-bolognai-spagetti"
+     "id": "teszta-bolognai-spagetti",
+     "img": "bolognai-spagetti"
     },
     {
      "name": "Zalai dödölle pirított hagymával, tejföllel",
@@ -976,28 +1024,32 @@
      "desc": "",
      "alg": "",
      "price": 950,
-     "id": "korete-hasabburgonya"
+     "id": "korete-hasabburgonya",
+     "img": "hasabburgonya"
     },
     {
      "name": "Édesburgonya-hasáb",
      "desc": "",
      "alg": "",
      "price": 1500,
-     "id": "korete-edesburgonya-hasab"
+     "id": "korete-edesburgonya-hasab",
+     "img": "edesburgonya"
     },
     {
      "name": "Parasztos burgonya, baconnel",
      "desc": "",
      "alg": "",
      "price": 1250,
-     "id": "korete-parasztos-burgonya-baconnel"
+     "id": "korete-parasztos-burgonya-baconnel",
+     "img": "parasztos-burgonya"
     },
     {
      "name": "Fűszeres steakburgonya",
      "desc": "",
      "alg": "",
      "price": 950,
-     "id": "korete-fuszeres-steakburgonya"
+     "id": "korete-fuszeres-steakburgonya",
+     "img": "steakburgonya"
     },
     {
      "name": "Házi burgonyagratin",
@@ -1011,28 +1063,32 @@
      "desc": "",
      "alg": "",
      "price": 950,
-     "id": "korete-parolt-rizs"
+     "id": "korete-parolt-rizs",
+     "img": "parolt-rizs"
     },
     {
      "name": "Párolt zöldség",
      "desc": "",
      "alg": "",
      "price": 1650,
-     "id": "korete-parolt-zoldseg"
+     "id": "korete-parolt-zoldseg",
+     "img": "parolt-zoldseg"
     },
     {
      "name": "Házi dödölle",
      "desc": "",
      "alg": "1",
      "price": 1850,
-     "id": "korete-hazi-dodolle"
+     "id": "korete-hazi-dodolle",
+     "img": "dodolle"
     },
     {
      "name": "Galuska",
      "desc": "",
      "alg": "1, 3",
      "price": 950,
-     "id": "korete-galuska"
+     "id": "korete-galuska",
+     "img": "galuska"
     }
    ],
    "short": "Köretek"
@@ -1089,56 +1145,64 @@
      "desc": "",
      "alg": "3, 10",
      "price": 400,
-     "id": "szoszo-tartarmartas"
+     "id": "szoszo-tartarmartas",
+     "img": "tartarmartas"
     },
     {
      "name": "Mézes chili szósz",
      "desc": "",
      "alg": "",
      "price": 400,
-     "id": "szoszo-mezes-chili-szosz"
+     "id": "szoszo-mezes-chili-szosz",
+     "img": "mezes-chili"
     },
     {
      "name": "BBQ szósz",
      "desc": "",
      "alg": "10",
      "price": 400,
-     "id": "szoszo-bbq-szosz"
+     "id": "szoszo-bbq-szosz",
+     "img": "bbq-szosz"
     },
     {
      "name": "Ketchup",
      "desc": "",
      "alg": "",
      "price": 400,
-     "id": "szoszo-ketchup"
+     "id": "szoszo-ketchup",
+     "img": "ketchup"
     },
     {
      "name": "Majonéz",
      "desc": "",
      "alg": "3, 10",
      "price": 400,
-     "id": "szoszo-majonez"
+     "id": "szoszo-majonez",
+     "img": "majonez"
     },
     {
      "name": "Mustár",
      "desc": "",
      "alg": "10",
      "price": 400,
-     "id": "szoszo-mustar"
+     "id": "szoszo-mustar",
+     "img": "mustar"
     },
     {
      "name": "„Pokoli Pista”",
      "desc": "erős pistás, fokhagymás tejföl",
      "alg": "7",
      "price": 400,
-     "id": "szoszo-pokoli-pista"
+     "id": "szoszo-pokoli-pista",
+     "img": "pokoli-pista"
     },
     {
      "name": "Fokhagymás tejföl",
      "desc": "",
      "alg": "7",
      "price": 400,
-     "id": "szoszo-fokhagymas-tejfol"
+     "id": "szoszo-fokhagymas-tejfol",
+     "img": "fokhagymas-tejfol"
     },
     {
      "name": "„Zalai zöldarany”",
@@ -1153,7 +1217,8 @@
      "desc": "",
      "alg": "",
      "price": 400,
-     "id": "szoszo-marinara-szosz"
+     "id": "szoszo-marinara-szosz",
+     "img": "marinara"
     }
    ],
    "short": "Szószok"
@@ -1167,21 +1232,24 @@
      "desc": "",
      "alg": "1, 3, 7",
      "price": 1490,
-     "id": "dessze-hazi-almasretes-vaniliasodo"
+     "id": "dessze-hazi-almasretes-vaniliasodo",
+     "img": "almasretes"
     },
     {
      "name": "Gundel palacsinta",
      "desc": "",
      "alg": "1, 3, 7, 8",
      "price": 1690,
-     "id": "dessze-gundel-palacsinta"
+     "id": "dessze-gundel-palacsinta",
+     "img": "gundel-palacsinta"
     },
     {
      "name": "Lekváros palacsinta",
      "desc": "",
      "alg": "1, 3, 7",
      "price": 1250,
-     "id": "dessze-lekvaros-palacsinta"
+     "id": "dessze-lekvaros-palacsinta",
+     "img": "lekvaros-palacsinta"
     },
     {
      "name": "Kakaós palacsinta",
@@ -1196,14 +1264,16 @@
      "desc": "",
      "alg": "7",
      "price": 1790,
-     "id": "dessze-gesztenyetatar"
+     "id": "dessze-gesztenyetatar",
+     "off": true
     },
     {
      "name": "Gesztenyepüré",
      "desc": "",
      "alg": "7",
      "price": 1490,
-     "id": "dessze-gesztenyepure"
+     "id": "dessze-gesztenyepure",
+     "img": "gesztenyepure"
     }
    ],
    "short": "Desszertek"

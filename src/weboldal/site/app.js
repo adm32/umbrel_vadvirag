@@ -542,6 +542,8 @@ $('heroAdv').addEventListener('click', () => track('ev', { n: 'adv_hero' }));
 function tidyHero() {
   const list = $('heroList'), vis = $$('.hero-pre').filter(a => !a.hidden);
   vis.sort((a, b) => (a.dataset.soon ? 1 : 0) - (b.dataset.soon ? 1 : 0) || (a.dataset.when || '9999').localeCompare(b.dataset.when || '9999'));
+  const dc = vis.indexOf($('heroDc'));                 // a Vadvirág Disco mindig a második
+  if (dc >= 0 && dc !== 1 && vis.length > 1) vis.splice(1, 0, vis.splice(dc, 1)[0]);
   vis.forEach(a => list.append(a));
   list.hidden = !vis.length;
 }

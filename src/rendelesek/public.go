@@ -37,12 +37,13 @@ type MenuItem struct {
 	Alg      string        `json:"alg,omitempty"`
 	Price    int           `json:"price,omitempty"`
 	Variants []MenuVariant `json:"variants,omitempty"`
-	Pack     int           `json:"pack"`            // csomagolás díja darabonként (a szerver tölti ki)
-	Role     string        `json:"role,omitempty"`  // "main": köretre szoruló főétel, "side": köret (közös doboz)
-	Badge    string        `json:"badge,omitempty"` // "new" = új étel, "recipe" = új recept (a weboldal címkét tesz mellé)
-	Off      bool          `json:"off,omitempty"`   // levett étel: nem látszik és nem rendelhető, de az ára megmarad a régi rendelésekhez
-	Img      string        `json:"img,omitempty"`   // ételfotó a weboldalon: /img/etel/<img>.webp és <img>-s.webp (illusztráció)
-	Pick     *ItemPick     `json:"pick,omitempty"`  // választható alap és feltétek (Kívánság pizza)
+	Pack     int           `json:"pack"`                // csomagolás díja darabonként (a szerver tölti ki)
+	Role     string        `json:"role,omitempty"`      // "main": köretre szoruló főétel, "side": köret (közös doboz)
+	Badge    string        `json:"badge,omitempty"`     // "new" = új étel, "recipe" = új recept (a weboldal címkét tesz mellé)
+	Off      bool          `json:"off,omitempty"`       // levett étel: nem látszik és nem rendelhető, de az ára megmarad a régi rendelésekhez
+	Img      string        `json:"img,omitempty"`       // ételfotó a weboldalon: /img/etel/<img>.webp és <img>-s.webp (illusztráció)
+	Pick     *ItemPick     `json:"pick,omitempty"`      // választható alap és feltétek (Kívánság pizza)
+	SauceBox bool          `json:"sauce_box,omitempty"` // a szósz külön kis dobozban megy (+ szószos doboz díja)
 }
 
 // ItemPick: a vendég rendeléskor választ egy alapot és 1–Max feltétet a csoportokból.

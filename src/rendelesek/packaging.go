@@ -4,32 +4,64 @@ package main
 //
 //   leveses doboz (0,5 l) ........................ 150 Ft  (csontleves, krémlevesek, kis kocsonya)
 //   gulyásleves, halászlé doboz (0,75 l) ......... 200 Ft  (nagy kocsonya is)
-//   pizzás doboz (32 cm) ......................... 200 Ft
+//   pizzás doboz (32 cm) ......................... 250 Ft
 //   50 cm-es pizza doboz ......................... 450 Ft  (a pizzakoszorú is ebbe fér)
 //   fedeles habtálca ............................. 200 Ft  (főételek, burgerek, saláták, köretek, desszertek)
 //   2 személyes tálakhoz habtálca ................ 450 Ft
 //   4 személyes habtálca ......................... 550 Ft
+//   szószos doboz (kis tégely) ................... 100 Ft  (minden külön dobozba kerülő szósz)
 //
-// A szószok (saját kis tégelyben), az üdítő és a burger-extrák (a burger dobozába kerülnek)
-// nem kerülnek pénzbe.
+// Szószos doboz jár: minden szószhoz a Szószok részből, az Extra szószhoz (kivéve a tubusos
+// ketchupot és majonézt), és az étlapon "sauce_box": true jelölésű ételekhez, amelyeknél a
+// szósz külön kis dobozban megy (pl. tartár a rántott sajthoz). Ahol a szósz rá van öntve az
+// ételre (pl. gyrostál), nincs külön díj. Az üdítő és a többi burger-extra ingyenes.
 //
 // Köretek: a köretre szoruló főételekkel (rántott hús, sült csirke, hal stb.) a köret ugyanabba
 // a dobozba kerül, ezért főételenként egy köretnek nincs külön dobozdíja.
 
-import "strings"
+import (
+	"strings"
+	"time"
+)
 
 const (
 	packSoup     = 150
 	packBigSoup  = 200
-	packPizza32  = 200
+	packPizza32  = 250
 	packPizza50  = 450
 	packTray     = 200
 	packPlatter2 = 450
 	packPlatter4 = 550
+	packSauce    = 100
 )
 
-// packFor: egy darab étel csomagolási díja.
+// packChange: ettől a naptól 250 Ft a 32 cm-es pizzadoboz (előtte 200), és ettől van szószos doboz.
+const packChange = "2026-12-18"
+
+// packFor: egy darab étel csomagolási díja (a szószos dobozzal együtt), a mai árakkal.
 func packFor(sectionID string, it *MenuItem, variant string) int {
+	return packForAt(sectionID, it, variant, time.Time{})
+}
+
+// packForAt: ugyanez a rendelés napján érvényes árakkal (a régi szöveges rendelések becsléséhez).
+func packForAt(sectionID string, it *MenuItem, variant string, at time.Time) int {
+	p := boxFor(sectionID, it, variant)
+	if !at.IsZero() && at.In(budapest()).Format("2006-01-02") < packChange {
+		switch p {
+		case packPizza32:
+			return 200
+		case packSauce:
+			return 0
+		}
+		return p
+	}
+	if it.SauceBox {
+		p += packSauce
+	}
+	return p
+}
+
+func boxFor(sectionID string, it *MenuItem, variant string) int {
 	n := norm(it.Name)
 	switch sectionID {
 	case "pizzak":
@@ -55,7 +87,15 @@ func packFor(sectionID string, it *MenuItem, variant string) int {
 			return packPlatter2
 		}
 		return packTray // pl. Erdélyi fatányéros 1 főre
-	case "szoszok-es-martogatosok", "burger-extrak-es-udito":
+	case "szoszok-es-martogatosok":
+		return packSauce
+	case "burger-extrak-es-udito":
+		if strings.HasPrefix(n, "extra szosz") {
+			if v := norm(variant); v == "ketchup" || v == "majonez" || v == "" {
+				return 0 // tubusban, nem kell doboz
+			}
+			return packSauce
+		}
 		return 0
 	}
 	return packTray

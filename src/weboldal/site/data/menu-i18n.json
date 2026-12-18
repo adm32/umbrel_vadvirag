@@ -1098,12 +1098,12 @@
 },
 "burger-extra-szosz-ketchup-majonez-bbq-mezes-chi": {
 "en": [
-"Extra sauce (ketchup, mayo, BBQ, honey chilli, house burger sauce)",
-""
+"Extra sauce",
+"ketchup and mayo in a tube, the others in a small sauce pot"
 ],
 "de": [
-"Extra Soße (Ketchup, Mayo, BBQ, Honig-Chili, Burgersoße)",
-""
+"Extra-Soße",
+"Ketchup und Mayo in der Tube, die anderen im kleinen Soßenbecher"
 ]
 },
 "burger-extra-marhahuspogacsa": {
@@ -1237,6 +1237,26 @@
 "Csirke · Csak burger": {
 "en": "Chicken · Burger only",
 "de": "Hähnchen · Nur Burger"
+},
+"ketchup": {
+"en": "ketchup",
+"de": "Ketchup"
+},
+"majonéz": {
+"en": "mayo",
+"de": "Mayo"
+},
+"BBQ": {
+"en": "BBQ",
+"de": "BBQ"
+},
+"mézes chili": {
+"en": "honey chilli",
+"de": "Honig-Chili"
+},
+"házi burgerszósz": {
+"en": "house burger sauce",
+"de": "hausgemachte Burgersoße"
 }
 }
 }

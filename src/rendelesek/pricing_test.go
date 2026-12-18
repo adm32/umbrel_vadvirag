@@ -14,10 +14,10 @@ func TestPriceText(t *testing.T) {
 		// szabadon leírt
 		{"Szabadon leírt rendelés:\n2 gulyásleves, 1 nagy Vadvirág pizza, 2 rántott szelet hasábbal", 2*2190 + 5000 + 2*3290 + 950, 2*200 + 450 + 2*200, false, true},
 		{"1 db Bolognai spagetti", 3890, 200, false, true},
-		{"Pizza Hawaii 32 cm x 2", 2 * 2650, 400, false, true},
+		{"Pizza Hawaii 32 cm x 2", 2 * 2650, 500, false, true},
 		{"két hasábburgonya", 1900, 400, false, true},
 		{"Udvarnok tál 4 fős", 23200, 550, false, true},
-		{"1 Rántott csirkemáj, tartármártással", 3190, 200, false, true},
+		{"1 Rántott csirkemáj, tartármártással", 3190, 300, false, true},
 		{"Hétvégi ajánlat: Sajtkrémleves + Dijoni töltött karaj bundában (3 990 Ft)\n+ desszert: Almás kelt palacsinta (1 290 Ft)", 5280, 550, true, true},
 		{"Heti menü – szerda (okt. 28.), háromfogásos (3 100 Ft)\nLeves: Burgonyakrémleves levesgyönggyel\nFőétel: B) Bolognai spagetti, reszelt sajt\nDesszert: a háromfogásos menü desszertje", 3100, 550, true, true},
 		{"valami amit nem ismerünk", 0, 0, false, false},

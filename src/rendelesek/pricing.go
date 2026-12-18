@@ -755,7 +755,7 @@ func (r *Priced) priceSegment(seg string, at time.Time, packs *[]packLine) {
 		}
 		r.Food += price * qty
 		r.line(qty, name, price*qty)
-		*packs = append(*packs, packLine{roleFor(ref.sec, ref.it), packFor(ref.sec, ref.it, label), qty})
+		*packs = append(*packs, packLine{roleFor(ref.sec, ref.it), packForAt(ref.sec, ref.it, label, at), qty})
 		r.Found, matched = true, true
 		burger := len(ref.it.Variants) > 0 && strings.Contains(ref.it.Variants[0].Label, " · ") || ref.sec == "burger-boxok"
 		var left []string
@@ -785,7 +785,7 @@ func (r *Priced) priceSegment(seg string, at time.Time, packs *[]packLine) {
 			label, price := pickVariant(it, rest)
 			r.Food += price * qty
 			r.line(qty, it.Name+" "+label, price*qty)
-			*packs = append(*packs, packLine{"", packFor("pizzak", it, label), qty})
+			*packs = append(*packs, packLine{"", packForAt("pizzak", it, label, at), qty})
 			r.Found = true
 			return
 		}

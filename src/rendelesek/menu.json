@@ -344,7 +344,8 @@
      "alg": "1, 7",
      "price": 4390,
      "id": "pizzak-pizza-koszoru-sonkas",
-     "img": "pizzakoszoru"
+     "img": "pizzakoszoru",
+     "sauce_box": true
     },
     {
      "name": "Pizzakoszorú – Csirkés",
@@ -352,7 +353,8 @@
      "alg": "1, 7",
      "price": 4590,
      "id": "pizzak-pizza-koszoru-csirkes",
-     "img": "pizzakoszoru"
+     "img": "pizzakoszoru",
+     "sauce_box": true
     },
     {
      "name": "Pizzakoszorú – Csülkös",
@@ -360,7 +362,8 @@
      "alg": "1, 7",
      "price": 4790,
      "id": "pizzak-pizza-koszoru-csulkos",
-     "img": "pizzakoszoru"
+     "img": "pizzakoszoru",
+     "sauce_box": true
     }
    ],
    "short": "Pizzák"
@@ -655,7 +658,8 @@
      "alg": "1, 3, 11",
      "price": 3490,
      "id": "szarny-szezammagos-rantott-csirkemellszalagok-me",
-     "img": "szezamos-csirke"
+     "img": "szezamos-csirke",
+     "sauce_box": true
     },
     {
      "name": "Vaslapon sült csirkemell baconbe tekerve, füstölt sajttal",
@@ -704,7 +708,8 @@
      "alg": "1, 3, 10",
      "price": 3190,
      "id": "szarny-rantott-csirkemaj-tartarmartassal",
-     "img": "rantott-csirkemaj"
+     "img": "rantott-csirkemaj",
+     "sauce_box": true
     }
    ],
    "short": "Szárnyasok"
@@ -837,7 +842,8 @@
      "alg": "1, 3, 4, 10",
      "price": 4690,
      "id": "halak-rantott-vagy-grillezett-fogasfile-tartarma",
-     "img": "fogasfile"
+     "img": "fogasfile",
+     "sauce_box": true
     },
     {
      "name": "Harcsapaprikás házi galuskával és tejföllel",
@@ -900,7 +906,8 @@
      "alg": "1, 3, 7",
      "price": 3290,
      "id": "teszta-grillezett-vagy-rantott-camembert-afonyal",
-     "img": "rantott-camembert"
+     "img": "rantott-camembert",
+     "sauce_box": true
     },
     {
      "name": "Rántott trappista sajt, tartárral",
@@ -908,7 +915,8 @@
      "alg": "1, 3, 7, 10",
      "price": 2890,
      "id": "teszta-rantott-trappista-sajt-tartarral",
-     "img": "rantott-sajt"
+     "img": "rantott-sajt",
+     "sauce_box": true
     },
     {
      "name": "Rántott füstölt sajt, tartárral",
@@ -916,7 +924,8 @@
      "alg": "1, 3, 7, 10",
      "price": 2890,
      "id": "teszta-rantott-fustolt-sajt-tartarral",
-     "img": "fustolt-sajt"
+     "img": "fustolt-sajt",
+     "sauce_box": true
     },
     {
      "name": "Rántott gombafejek, tartárral",
@@ -924,7 +933,8 @@
      "alg": "1, 3, 10",
      "price": 2790,
      "id": "teszta-rantott-gombafejek-tartarral",
-     "img": "rantott-gomba"
+     "img": "rantott-gomba",
+     "sauce_box": true
     }
    ],
    "short": "Tészta, vega"
@@ -1283,11 +1293,32 @@
    "name": "Burger extrák és üdítő",
    "items": [
     {
-     "name": "Extra szósz (ketchup, majonéz, BBQ, mézes chili, házi burgerszósz)",
-     "desc": "",
+     "name": "Extra szósz",
+     "desc": "ketchup és majonéz tubusban, a többi kis szószos dobozban",
      "alg": "3, 10",
-     "price": 400,
-     "id": "burger-extra-szosz-ketchup-majonez-bbq-mezes-chi"
+     "id": "burger-extra-szosz-ketchup-majonez-bbq-mezes-chi",
+     "variants": [
+      {
+       "label": "ketchup",
+       "price": 400
+      },
+      {
+       "label": "majonéz",
+       "price": 400
+      },
+      {
+       "label": "BBQ",
+       "price": 400
+      },
+      {
+       "label": "mézes chili",
+       "price": 400
+      },
+      {
+       "label": "házi burgerszósz",
+       "price": 400
+      }
+     ]
     },
     {
      "name": "Extra sertéspogácsa (sült hagymás)",

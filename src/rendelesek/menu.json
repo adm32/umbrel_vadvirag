@@ -1152,7 +1152,7 @@
    "items": [
     {
      "name": "Tartármártás",
-     "desc": "",
+     "desc": "nagy adag, szószos dobozban",
      "alg": "3, 10",
      "price": 400,
      "id": "szoszo-tartarmartas",
@@ -1160,7 +1160,7 @@
     },
     {
      "name": "Mézes chili szósz",
-     "desc": "",
+     "desc": "nagy adag, szószos dobozban",
      "alg": "",
      "price": 400,
      "id": "szoszo-mezes-chili-szosz",
@@ -1168,7 +1168,7 @@
     },
     {
      "name": "BBQ szósz",
-     "desc": "",
+     "desc": "nagy adag, szószos dobozban",
      "alg": "10",
      "price": 400,
      "id": "szoszo-bbq-szosz",
@@ -1176,7 +1176,7 @@
     },
     {
      "name": "Ketchup",
-     "desc": "",
+     "desc": "nagy adag, szószos dobozban",
      "alg": "",
      "price": 400,
      "id": "szoszo-ketchup",
@@ -1184,7 +1184,7 @@
     },
     {
      "name": "Majonéz",
-     "desc": "",
+     "desc": "nagy adag, szószos dobozban",
      "alg": "3, 10",
      "price": 400,
      "id": "szoszo-majonez",
@@ -1192,7 +1192,7 @@
     },
     {
      "name": "Mustár",
-     "desc": "",
+     "desc": "nagy adag, szószos dobozban",
      "alg": "10",
      "price": 400,
      "id": "szoszo-mustar",
@@ -1200,7 +1200,7 @@
     },
     {
      "name": "„Pokoli Pista”",
-     "desc": "erős pistás, fokhagymás tejföl",
+     "desc": "nagy adag, szószos dobozban · erős pistás, fokhagymás tejföl",
      "alg": "7",
      "price": 400,
      "id": "szoszo-pokoli-pista",
@@ -1208,7 +1208,7 @@
     },
     {
      "name": "Fokhagymás tejföl",
-     "desc": "",
+     "desc": "nagy adag, szószos dobozban",
      "alg": "7",
      "price": 400,
      "id": "szoszo-fokhagymas-tejfol",
@@ -1216,7 +1216,7 @@
     },
     {
      "name": "„Zalai zöldarany”",
-     "desc": "tökmagolajos, majonézes tartármártás",
+     "desc": "nagy adag, szószos dobozban · tökmagolajos, majonézes tartármártás",
      "alg": "3, 10",
      "price": 400,
      "id": "szoszo-zalai-zoldarany",
@@ -1224,7 +1224,7 @@
     },
     {
      "name": "Marinara szósz",
-     "desc": "",
+     "desc": "nagy adag, szószos dobozban",
      "alg": "",
      "price": 400,
      "id": "szoszo-marinara-szosz",
@@ -1294,28 +1294,28 @@
    "items": [
     {
      "name": "Extra szósz",
-     "desc": "ketchup és majonéz tubusban, a többi kis szószos dobozban",
+     "desc": "a ketchup és a majonéz kis tubusban, a többi szósz kis szószos dobozban (+100 Ft)",
      "alg": "3, 10",
      "id": "burger-extra-szosz-ketchup-majonez-bbq-mezes-chi",
      "variants": [
       {
-       "label": "ketchup",
+       "label": "kis tubusos ketchup",
        "price": 400
       },
       {
-       "label": "majonéz",
+       "label": "kis tubusos majonéz",
        "price": 400
       },
       {
-       "label": "BBQ",
+       "label": "BBQ (szószos dobozban)",
        "price": 400
       },
       {
-       "label": "mézes chili",
+       "label": "mézes chili (szószos dobozban)",
        "price": 400
       },
       {
-       "label": "házi burgerszósz",
+       "label": "házi burgerszósz (szószos dobozban)",
        "price": 400
       }
      ]

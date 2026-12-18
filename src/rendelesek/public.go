@@ -44,6 +44,7 @@ type MenuItem struct {
 	Img      string        `json:"img,omitempty"`       // ételfotó a weboldalon: /img/etel/<img>.webp és <img>-s.webp (illusztráció)
 	Pick     *ItemPick     `json:"pick,omitempty"`      // választható alap és feltétek (Kívánság pizza)
 	SauceBox bool          `json:"sauce_box,omitempty"` // a szósz külön kis dobozban megy (+ szószos doboz díja)
+	Kitchen  string        `json:"-"`                   // a konyhának szóló kiegészítés a rendelés sorában
 }
 
 // ItemPick: a vendég rendeléskor választ egy alapot és 1–Max feltétet a csoportokból.
@@ -105,6 +106,9 @@ func init() {
 			it := &menuSections[si].Items[ii]
 			it.Pack = packFor(menuSections[si].ID, it, "")
 			it.Role = roleFor(menuSections[si].ID, it)
+			if menuSections[si].ID == "szoszok-es-martogatosok" {
+				it.Kitchen = "nagy adag, szószos dobozban" // ne adjanak helyette kis tubust
+			}
 			for vi := range it.Variants {
 				it.Variants[vi].Pack = packFor(menuSections[si].ID, it, it.Variants[vi].Label)
 			}
@@ -379,6 +383,9 @@ func (a *App) handlePublicOrder(w http.ResponseWriter, r *http.Request) {
 				publicErr(w, 400, "Válassz méretet: "+it.Name)
 				return
 			}
+		}
+		if it.Kitchen != "" {
+			label += " (" + it.Kitchen + ")"
 		}
 		if it.Pick != nil {
 			c, ok := it.Pick.choice(l.Base, l.Tops)

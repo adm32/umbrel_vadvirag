@@ -25,10 +25,10 @@ func TestSauceBox(t *testing.T) {
 		{"pizzak-pizza-koszoru-sonkas", "", 550},                      // nagy doboz + mártogatós
 		{"szoszo-tartarmartas", "", 100},
 		{"szoszo-ketchup", "", 100},
-		{"burger-extra-szosz-ketchup-majonez-bbq-mezes-chi", "ketchup", 0}, // tubus
-		{"burger-extra-szosz-ketchup-majonez-bbq-mezes-chi", "majonéz", 0},
-		{"burger-extra-szosz-ketchup-majonez-bbq-mezes-chi", "BBQ", 100},
-		{"burger-extra-szosz-ketchup-majonez-bbq-mezes-chi", "házi burgerszósz", 100},
+		{"burger-extra-szosz-ketchup-majonez-bbq-mezes-chi", "kis tubusos ketchup", 0}, // tubus
+		{"burger-extra-szosz-ketchup-majonez-bbq-mezes-chi", "kis tubusos majonéz", 0},
+		{"burger-extra-szosz-ketchup-majonez-bbq-mezes-chi", "BBQ (szószos dobozban)", 100},
+		{"burger-extra-szosz-ketchup-majonez-bbq-mezes-chi", "házi burgerszósz (szószos dobozban)", 100},
 		{"burger-extra-cheddar-sajt", "", 0},
 	}
 	for _, c := range cases {

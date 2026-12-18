@@ -91,7 +91,7 @@ func boxFor(sectionID string, it *MenuItem, variant string) int {
 		return packSauce
 	case "burger-extrak-es-udito":
 		if strings.HasPrefix(n, "extra szosz") {
-			if v := norm(variant); v == "ketchup" || v == "majonez" || v == "" {
+			if v := norm(variant); strings.Contains(v, "tubus") || v == "" {
 				return 0 // tubusban, nem kell doboz
 			}
 			return packSauce

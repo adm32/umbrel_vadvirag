@@ -939,101 +939,101 @@
 "szoszo-tartarmartas": {
 "en": [
 "Tartar sauce",
-""
+"large portion, in a sauce pot"
 ],
 "de": [
 "Sauce Tartare",
-""
+"große Portion, im Soßenbecher"
 ]
 },
 "szoszo-mezes-chili-szosz": {
 "en": [
 "Honey chilli sauce",
-""
+"large portion, in a sauce pot"
 ],
 "de": [
 "Honig-Chili-Soße",
-""
+"große Portion, im Soßenbecher"
 ]
 },
 "szoszo-bbq-szosz": {
 "en": [
 "BBQ sauce",
-""
+"large portion, in a sauce pot"
 ],
 "de": [
 "BBQ-Soße",
-""
+"große Portion, im Soßenbecher"
 ]
 },
 "szoszo-ketchup": {
 "en": [
 "Ketchup",
-""
+"large portion, in a sauce pot"
 ],
 "de": [
 "Ketchup",
-""
+"große Portion, im Soßenbecher"
 ]
 },
 "szoszo-majonez": {
 "en": [
 "Mayonnaise",
-""
+"large portion, in a sauce pot"
 ],
 "de": [
 "Mayonnaise",
-""
+"große Portion, im Soßenbecher"
 ]
 },
 "szoszo-mustar": {
 "en": [
 "Mustard",
-""
+"large portion, in a sauce pot"
 ],
 "de": [
 "Senf",
-""
+"große Portion, im Soßenbecher"
 ]
 },
 "szoszo-pokoli-pista": {
 "en": [
 "“Pokoli Pista” (hellfire)",
-"hot paprika paste with garlic sour cream"
+"large portion, in a sauce pot · hot paprika paste with garlic sour cream"
 ],
 "de": [
 "„Pokoli Pista“ (höllisch scharf)",
-"scharfe Paprikapaste mit Knoblauch-Sauerrahm"
+"große Portion, im Soßenbecher · scharfe Paprikapaste mit Knoblauch-Sauerrahm"
 ]
 },
 "szoszo-fokhagymas-tejfol": {
 "en": [
 "Garlic sour cream",
-""
+"large portion, in a sauce pot"
 ],
 "de": [
 "Knoblauch-Sauerrahm",
-""
+"große Portion, im Soßenbecher"
 ]
 },
 "szoszo-zalai-zoldarany": {
 "en": [
 "“Zala green gold”",
-"tartar sauce with pumpkin seed oil and mayonnaise"
+"large portion, in a sauce pot · tartar sauce with pumpkin seed oil and mayonnaise"
 ],
 "de": [
 "„Zalaer Grüngold“",
-"Sauce Tartare mit Kürbiskernöl und Mayonnaise"
+"große Portion, im Soßenbecher · Sauce Tartare mit Kürbiskernöl und Mayonnaise"
 ]
 },
 "szoszo-marinara-szosz": {
 "en": [
 "Marinara sauce",
-""
+"large portion, in a sauce pot"
 ],
 "de": [
 "Marinara-Soße",
-""
+"große Portion, im Soßenbecher"
 ]
 },
 "dessze-hazi-almasretes-vaniliasodo": {
@@ -1099,11 +1099,11 @@
 "burger-extra-szosz-ketchup-majonez-bbq-mezes-chi": {
 "en": [
 "Extra sauce",
-"ketchup and mayo in a tube, the others in a small sauce pot"
+"ketchup and mayo in a small tube, the other sauces in a small sauce pot (+100 Ft)"
 ],
 "de": [
 "Extra-Soße",
-"Ketchup und Mayo in der Tube, die anderen im kleinen Soßenbecher"
+"Ketchup und Mayo in der kleinen Tube, die anderen Soßen im kleinen Soßenbecher (+100 Ft)"
 ]
 },
 "burger-extra-marhahuspogacsa": {
@@ -1238,25 +1238,25 @@
 "en": "Chicken · Burger only",
 "de": "Hähnchen · Nur Burger"
 },
-"ketchup": {
-"en": "ketchup",
-"de": "Ketchup"
+"kis tubusos ketchup": {
+"en": "small tube of ketchup",
+"de": "kleine Tube Ketchup"
 },
-"majonéz": {
-"en": "mayo",
-"de": "Mayo"
+"kis tubusos majonéz": {
+"en": "small tube of mayo",
+"de": "kleine Tube Mayo"
 },
-"BBQ": {
-"en": "BBQ",
-"de": "BBQ"
+"BBQ (szószos dobozban)": {
+"en": "BBQ (in a sauce pot)",
+"de": "BBQ (im Soßenbecher)"
 },
-"mézes chili": {
-"en": "honey chilli",
-"de": "Honig-Chili"
+"mézes chili (szószos dobozban)": {
+"en": "honey chilli (in a sauce pot)",
+"de": "Honig-Chili (im Soßenbecher)"
 },
-"házi burgerszósz": {
-"en": "house burger sauce",
-"de": "hausgemachte Burgersoße"
+"házi burgerszósz (szószos dobozban)": {
+"en": "house burger sauce (in a sauce pot)",
+"de": "hausgemachte Burgersoße (im Soßenbecher)"
 }
 }
 }

@@ -1294,18 +1294,10 @@
    "items": [
     {
      "name": "Extra szósz",
-     "desc": "a ketchup és a majonéz kis tasakban, a többi szósz kis szószos dobozban (+100 Ft)",
+     "desc": "kis szószos dobozban (+100 Ft)",
      "alg": "3, 10",
      "id": "burger-extra-szosz-ketchup-majonez-bbq-mezes-chi",
      "variants": [
-      {
-       "label": "kis tasakos ketchup",
-       "price": 400
-      },
-      {
-       "label": "kis tasakos majonéz",
-       "price": 400
-      },
       {
        "label": "BBQ (szószos dobozban)",
        "price": 400

@@ -25,7 +25,7 @@ func TestSauceBox(t *testing.T) {
 		{"pizzak-pizza-koszoru-sonkas", "", 550},                      // nagy doboz + mártogatós
 		{"szoszo-tartarmartas", "", 100},
 		{"szoszo-ketchup", "", 100},
-		{"burger-extra-szosz-ketchup-majonez-bbq-mezes-chi", "kis tasakos ketchup", 0}, // tasak
+		{"burger-extra-szosz-ketchup-majonez-bbq-mezes-chi", "kis tasakos ketchup", 0}, // régi rendelés
 		{"burger-extra-szosz-ketchup-majonez-bbq-mezes-chi", "kis tasakos majonéz", 0},
 		{"burger-extra-szosz-ketchup-majonez-bbq-mezes-chi", "kis tubusos ketchup", 0}, // 4.9.1 címke
 		{"burger-extra-szosz-ketchup-majonez-bbq-mezes-chi", "BBQ (szószos dobozban)", 100},

@@ -11,7 +11,7 @@ package main
 //   4 személyes habtálca ......................... 550 Ft
 //   szószos doboz (kis tégely) ................... 100 Ft  (minden külön dobozba kerülő szósz)
 //
-// Szószos doboz jár: minden szószhoz a Szószok részből, az Extra szószhoz (kivéve a tasakos
+// Szószos doboz jár: minden szószhoz a Szószok részből, az Extra szószhoz (kivéve a régi rendelésekben szereplő tasakos
 // ketchupot és majonézt), és az étlapon "sauce_box": true jelölésű ételekhez, amelyeknél a
 // szósz külön kis dobozban megy (pl. tartár a rántott sajthoz). Ahol a szósz rá van öntve az
 // ételre (pl. gyrostál), nincs külön díj. Az üdítő és a többi burger-extra ingyenes.

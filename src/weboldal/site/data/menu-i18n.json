@@ -1099,11 +1099,11 @@
 "burger-extra-szosz-ketchup-majonez-bbq-mezes-chi": {
 "en": [
 "Extra sauce",
-"ketchup and mayo in a small tube, the other sauces in a small sauce pot (+100 Ft)"
+"ketchup and mayo in a sachet, the other sauces in a small sauce pot (+100 Ft)"
 ],
 "de": [
 "Extra-Soße",
-"Ketchup und Mayo in der kleinen Tube, die anderen Soßen im kleinen Soßenbecher (+100 Ft)"
+"Ketchup und Mayo im Portionsbeutel, die anderen Soßen im kleinen Soßenbecher (+100 Ft)"
 ]
 },
 "burger-extra-marhahuspogacsa": {
@@ -1238,13 +1238,13 @@
 "en": "Chicken · Burger only",
 "de": "Hähnchen · Nur Burger"
 },
-"kis tubusos ketchup": {
-"en": "small tube of ketchup",
-"de": "kleine Tube Ketchup"
+"kis tasakos ketchup": {
+"en": "ketchup sachet",
+"de": "Ketchup-Portionsbeutel"
 },
-"kis tubusos majonéz": {
-"en": "small tube of mayo",
-"de": "kleine Tube Mayo"
+"kis tasakos majonéz": {
+"en": "mayo sachet",
+"de": "Mayo-Portionsbeutel"
 },
 "BBQ (szószos dobozban)": {
 "en": "BBQ (in a sauce pot)",

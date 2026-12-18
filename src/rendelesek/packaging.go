@@ -11,7 +11,7 @@ package main
 //   4 személyes habtálca ......................... 550 Ft
 //   szószos doboz (kis tégely) ................... 100 Ft  (minden külön dobozba kerülő szósz)
 //
-// Szószos doboz jár: minden szószhoz a Szószok részből, az Extra szószhoz (kivéve a tubusos
+// Szószos doboz jár: minden szószhoz a Szószok részből, az Extra szószhoz (kivéve a tasakos
 // ketchupot és majonézt), és az étlapon "sauce_box": true jelölésű ételekhez, amelyeknél a
 // szósz külön kis dobozban megy (pl. tartár a rántott sajthoz). Ahol a szósz rá van öntve az
 // ételre (pl. gyrostál), nincs külön díj. Az üdítő és a többi burger-extra ingyenes.
@@ -91,8 +91,8 @@ func boxFor(sectionID string, it *MenuItem, variant string) int {
 		return packSauce
 	case "burger-extrak-es-udito":
 		if strings.HasPrefix(n, "extra szosz") {
-			if v := norm(variant); strings.Contains(v, "tubus") || v == "" {
-				return 0 // tubusban, nem kell doboz
+			if v := norm(variant); strings.Contains(v, "tasak") || strings.Contains(v, "tubus") || v == "" {
+				return 0 // tasakban, nem kell doboz
 			}
 			return packSauce
 		}

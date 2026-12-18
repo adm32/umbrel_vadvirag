@@ -107,7 +107,7 @@ func init() {
 			it.Pack = packFor(menuSections[si].ID, it, "")
 			it.Role = roleFor(menuSections[si].ID, it)
 			if menuSections[si].ID == "szoszok-es-martogatosok" {
-				it.Kitchen = "nagy adag, szószos dobozban" // ne adjanak helyette kis tubust
+				it.Kitchen = "nagy adag, szószos dobozban" // ne adjanak helyette kis tasakot
 			}
 			for vi := range it.Variants {
 				it.Variants[vi].Pack = packFor(menuSections[si].ID, it, it.Variants[vi].Label)

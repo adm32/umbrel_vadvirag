@@ -1416,6 +1416,112 @@
      }
     }
    ]
+  },
+  {
+   "show_from": "2026-12-18 15:00",
+   "from": "2026-12-21",
+   "to": "2026-12-23",
+   "two": 2400,
+   "three": 3100,
+   "img": "heti-karacsony",
+   "days": [
+    {
+     "date": "2026-12-21",
+     "soups": [
+      {
+       "hu": "Húsleves finommetélttel",
+       "en": "Meat broth with fine noodles",
+       "de": "Fleischbrühe mit Fadennudeln"
+      },
+      {
+       "hu": "Lebbencsleves",
+       "en": "Lebbencs soup (potato soup with broken pasta)",
+       "de": "Lebbencs-Suppe (Kartoffelsuppe mit Teigflecken)"
+      }
+     ],
+     "mains": [
+      {
+       "hu": "Vadas sertésszelet házi knédlivel",
+       "en": "Pork cutlet in vadas sauce (creamy vegetable sauce) with homemade bread dumplings",
+       "de": "Schweineschnitzel in Vadas-Soße (Rahm-Gemüsesoße) mit hausgemachten Knödeln"
+      },
+      {
+       "hu": "Kemencés lepény gyrosos fűszerezésű csirkemellcsíkokkal, fokhagymás tejföllel, friss kevert salátával",
+       "en": "Wood-oven flatbread with gyros-spiced chicken breast strips, garlic sour cream and fresh mixed salad",
+       "de": "Holzofen-Fladenbrot mit Gyros-gewürzten Hähnchenbruststreifen, Knoblauch-Sauerrahm und frischem gemischtem Salat"
+      }
+     ],
+     "dessert": {
+      "hu": "Aranygaluska, vaníliasodó",
+      "en": "Golden dumpling cake (aranygaluska) with vanilla custard",
+      "de": "Goldene Nockerl (Aranygaluska) mit Vanillesauce"
+     }
+    },
+    {
+     "date": "2026-12-22",
+     "soups": [
+      {
+       "hu": "Húsleves finommetélttel",
+       "en": "Meat broth with fine noodles",
+       "de": "Fleischbrühe mit Fadennudeln"
+      },
+      {
+       "hu": "Tárkonyos belsőségleves (csirkezúza, csirkemáj)",
+       "en": "Tarragon giblet soup (chicken gizzard, chicken liver)",
+       "de": "Estragon-Innereiensuppe (Hühnermagen, Hühnerleber)"
+      }
+     ],
+     "mains": [
+      {
+       "hu": "Tanyasi töltött borda (kolbász, lilahagyma, csemege uborka, mustár, sajt), párolt rizs",
+       "en": "Farmhouse stuffed pork chop (sausage, red onion, gherkin, mustard, cheese), steamed rice",
+       "de": "Gefülltes Kotelett nach Bauernart (Wurst, rote Zwiebel, Gewürzgurke, Senf, Käse), Reis"
+      },
+      {
+       "hu": "Brassói aprópecsenye pirított burgonyával, házi céklasaláta",
+       "en": "Brassó-style pork stir-fry with fried potatoes, homemade beetroot salad",
+       "de": "Brassóer Geschnetzeltes mit Röstkartoffeln, hausgemachter Rote-Bete-Salat"
+      }
+     ],
+     "dessert": {
+      "hu": "Aranygaluska, vaníliasodó",
+      "en": "Golden dumpling cake (aranygaluska) with vanilla custard",
+      "de": "Goldene Nockerl (Aranygaluska) mit Vanillesauce"
+     }
+    },
+    {
+     "date": "2026-12-23",
+     "soups": [
+      {
+       "hu": "Húsleves finommetélttel",
+       "en": "Meat broth with fine noodles",
+       "de": "Fleischbrühe mit Fadennudeln"
+      },
+      {
+       "hu": "Krumplibombócleves",
+       "en": "Potato dumpling soup",
+       "de": "Kartoffelklößchensuppe"
+      }
+     ],
+     "mains": [
+      {
+       "hu": "Töltött csirkecombfilé, rizi-bizi, savanyúság",
+       "en": "Stuffed boneless chicken thigh, rice with peas, pickles",
+       "de": "Gefülltes Hähnchenschenkelfilet, Reis mit Erbsen, Sauergemüse"
+      },
+      {
+       "hu": "Paradicsomos édeskáposzta-főzelék, sült tarjaszelet",
+       "en": "Sweet cabbage in tomato sauce (főzelék), roast pork neck slice",
+       "de": "Weißkraut in Tomatensoße, gebratene Schweinenackenscheibe"
+      }
+     ],
+     "dessert": {
+      "hu": "Mákos guba, vaníliasodó",
+      "en": "Poppy-seed bread pudding (mákos guba) with vanilla sauce",
+      "de": "Mohn-Brotauflauf (Mákos guba) mit Vanillesauce"
+     }
+    }
+   ]
   }
  ],
  "holiday": {

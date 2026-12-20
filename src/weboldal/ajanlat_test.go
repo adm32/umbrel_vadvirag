@@ -52,7 +52,11 @@ func TestOffersVisibility(t *testing.T) {
 		{"2026-12-11 15:00", false, true, true}, // péntek 15:00-tól a dec. 14–18. heti menü
 		{"2026-12-12 09:00", false, true, true},
 		{"2026-12-16 12:00", false, true, false},
-		{"2026-12-19 09:00", false, false, false},
+		{"2026-12-18 14:59", false, true, false},
+		{"2026-12-18 15:00", false, true, true}, // péntek 15:00-tól a dec. 21–23. heti menü
+		{"2026-12-19 09:00", false, true, true},
+		{"2026-12-23 12:00", false, true, false},
+		{"2026-12-24 09:00", false, false, false}, // karácsony: nincs napi menü
 	}
 	for _, c := range cases {
 		o := at(c.when)

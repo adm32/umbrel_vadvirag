@@ -1907,7 +1907,8 @@
      "de": "Weihnachts-Disco-Party"
     },
     "poster": "/img/disco/rony-plakat-3.webp",
-    "poster_full": "/img/disco/rony-plakat-3-nagy.webp"
+    "poster_full": "/img/disco/rony-plakat-3-nagy.webp",
+    "event": "https://www.facebook.com/events/2595967790908836/"
    },
    {
     "id": "mr-rick",
@@ -1920,7 +1921,8 @@
      "de": "Silvester im Vadvirág · Prosit 2027"
     },
     "poster": "/img/disco/mr-rick-plakat-8.webp",
-    "poster_full": "/img/disco/mr-rick-plakat-8-nagy.webp"
+    "poster_full": "/img/disco/mr-rick-plakat-8-nagy.webp",
+    "event": "https://www.facebook.com/events/s/buek-2027--szilveszteri-party-/1152400203902657/"
    }
   ]
  }

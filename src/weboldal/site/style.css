@@ -1156,6 +1156,8 @@ p a[href^="tel:"]{padding-block:11px}
 /* két kártya egy sorban: egyforma magasak, a gombjaik egy vonalban */
 @media (max-width:900px){.dc-grid{align-items:stretch}}
 .dc-cta .btn{flex:1 1 auto;min-height:46px}
+.dc-fb svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform var(--t-hover) var(--e-out)}
+.dc-fb:hover svg{transform:translate(2px,-2px)}
 .dc-vid{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px;order:1}
 .dc-card{order:0}.dc-card+.dc-card{order:2}
 .dc-vid video{display:block;width:100%;aspect-ratio:9/16;border-radius:22px;background:#000;box-shadow:0 0 0 1px #e8b85c66,0 0 40px -6px #ff4f7a66,0 24px 40px -22px #000}

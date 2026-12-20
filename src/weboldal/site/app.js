@@ -286,7 +286,7 @@ function renderDisco() {
       <a class="dc-post" href="${esc(p.poster_full)}" target="_blank" rel="noopener" aria-label="${esc(T('dcPoster'))}: ${esc(p.star)}"><img src="${esc(p.poster)}" alt="${esc(p.star)} – ${esc(L10(p.title))}" width="720" height="900" loading="lazy" decoding="async"><span class="dc-zoom">${esc(T('dcPoster'))}</span></a>
       <div class="dc-meta"><p class="dc-k">${esc(T('dcStar', { n: p.n }))}<span>${esc(left)}</span></p>
         <h3>${esc(p.star)}</h3><p class="dc-t">${esc(L10(p.title))}</p><p class="dc-d">${esc(cap(evWhen(p)))}</p>
-        <div class="dc-cta"><a class="btn btn-light" href="tel:+36203395099"><span>${esc(T('dcInfo'))}<span class="dc-num">: 06 20 339 5099</span></span></a></div></div></article>`;
+        <div class="dc-cta">${/^https:\/\/(www\.)?facebook\.com\//.test(p.event || '') ? `<a class="btn btn-light dc-fb" href="${esc(p.event)}" target="_blank" rel="noopener"><span>${esc(T('dcInfo'))}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>` : `<a class="btn btn-light" href="tel:+36203395099"><span>${esc(T('dcInfo'))}<span class="dc-num">: 06 20 339 5099</span></span></a>`}</div></div></article>`;
   };
   el.innerHTML = `<div class="dc">
     <div class="dc-head"><img class="dc-logo" src="/img/disco/logo.webp" alt="${esc(L10(d.title))}" width="760" height="345" loading="lazy" decoding="async"><p class="dc-tag">${esc(L10(d.tagline))}</p></div>
@@ -301,6 +301,7 @@ function renderDisco() {
 $('disco').addEventListener('click', ev => {
   if (tgt(ev)?.closest('video')) track('ev', { n: 'disco_video' });
   if (tgt(ev)?.closest('.dc-post')) track('ev', { n: 'disco_poster' });
+  if (tgt(ev)?.closest('.dc-fb')) track('ev', { n: 'disco_fb' });
 });
 $('heroDc').addEventListener('click', () => track('ev', { n: 'disco_hero' }));
 $('dcTease').addEventListener('click', () => track('ev', { n: 'disco_tease' }));

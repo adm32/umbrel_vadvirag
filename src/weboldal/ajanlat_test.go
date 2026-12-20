@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"os"
+	"strings"
 	"testing"
 	"time"
 )
@@ -219,6 +220,11 @@ func TestDisco(t *testing.T) {
 	d, ok := at("2026-11-27 12:00")
 	if !ok || len(d.Parties) != 2 || d.Parties[0].Star != "Rony" || d.Parties[1].Date != "2026-12-31" || d.Parties[0].DaysLeft != 28 {
 		t.Errorf("wrong disco: %+v", d)
+	}
+	for _, p := range d.Parties {
+		if !strings.HasPrefix(p.Event, "https://www.facebook.com/events/") {
+			t.Errorf("%s: hiányzik vagy hibás a Facebook-esemény címe: %q", p.Star, p.Event)
+		}
 	}
 	if d, ok := at("2026-12-26 10:00"); !ok || len(d.Parties) != 1 || d.Parties[0].Star != "Mr. Rick" {
 		t.Errorf("after Christmas only Mr. Rick should stay: %+v", d)

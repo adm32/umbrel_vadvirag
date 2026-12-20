@@ -146,6 +146,7 @@ type discoParty struct {
 	Title      L10n   `json:"title"`
 	Poster     string `json:"poster"`
 	PosterFull string `json:"poster_full"`
+	Event      string `json:"event,omitempty"` // a Facebook-esemény címe (az Infó gomb ide visz)
 	DaysLeft   int    `json:"days_left"`
 }
 

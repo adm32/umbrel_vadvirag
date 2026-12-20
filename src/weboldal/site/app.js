@@ -264,16 +264,24 @@ addEventListener('hashchange', () => {
 // ---- Vadvirág Disco: a két decemberi buli plakáttal, a reklámvideóval és asztalfoglalással.
 // A szerver a "show_from" naptól szilveszterig küldi, és minden bulit a napja után kivesz.
 function renderDisco() {
-  const d = OFF && OFF.disco, el = $('disco'), hp = $('heroDc');
+  const d = OFF && OFF.disco, el = $('disco'), hp = $('heroDc'), tz = $('dcTease');
   el.hidden = !d || !DCPAGE; hp.hidden = !d || DCPAGE;
+  tz.hidden = !d || !!SUBPAGE || !(d.parties || []).length;
   if (!d) { if (DCPAGE && OFF) location.replace(homeHref()); return; }
   hp.href = dcHref();
   if (!DCPAGE && location.hash === '#disco') return location.replace(dcHref());
   const ps = d.parties || [];
   hp.dataset.when = (ps[0] && ps[0].date) || '';
   hp.innerHTML = `<span class="gi"><img src="/img/disco/pipacs-xs.webp" alt="" width="44" height="44"></span><span><b>${esc(L10(d.title))}</b><small>${esc(ps.map(p => `${evDay(p.date, { month: 'short', day: 'numeric' })} ${p.star}`).join(' · '))}</small></span><span class="go">›</span>`;
+  const leftOf = p => p.days_left <= 0 ? T('evToday') : p.days_left === 1 ? T('evTomorrow') : T('evDays', { n: p.days_left });
+  // kis ablak az Ajánlatok tetején: a következő bulik egy pillantásra, koppintásra a Disco oldal
+  tz.href = dcHref();
+  tz.innerHTML = `<span class="dctz-head"><img class="dctz-logo" src="/img/disco/logo.webp" alt="${esc(L10(d.title))}" width="760" height="345" decoding="async"><span class="dctz-k">${esc(T('dcTzTag'))}</span></span>
+    <span class="dctz-list">${ps.map((p, i) => `<span class="dctz-p" style="--i:${i}"><img class="dctz-post" src="${esc(p.poster)}" alt="" width="720" height="900" loading="lazy" decoding="async"><span class="dctz-tx"><span class="dctz-d">${esc(cap(evDay(p.date, { month: 'short', day: 'numeric', weekday: 'long' })))}<em>${esc(leftOf(p))}</em></span><b>${esc(p.star)}</b><small>${esc(L10(p.title))}</small></span></span>`).join('')}</span>
+    <span class="dctz-go">${esc(T('dcTzGo'))}<i aria-hidden="true">›</i></span>`;
+  requestAnimationFrame(() => { if (!tz.classList.contains('in')) seenIO ? seenIO.observe(tz) : tz.classList.add('in'); });
   const card = (p, i) => {
-    const left = p.days_left <= 0 ? T('evToday') : p.days_left === 1 ? T('evTomorrow') : T('evDays', { n: p.days_left });
+    const left = leftOf(p);
     return `<article class="dc-card" style="--i:${i}">
       <a class="dc-post" href="${esc(p.poster_full)}" target="_blank" rel="noopener" aria-label="${esc(T('dcPoster'))}: ${esc(p.star)}"><img src="${esc(p.poster)}" alt="${esc(p.star)} – ${esc(L10(p.title))}" width="720" height="900" loading="lazy" decoding="async"><span class="dc-zoom">${esc(T('dcPoster'))}</span></a>
       <div class="dc-meta"><p class="dc-k">${esc(T('dcStar', { n: p.n }))}<span>${esc(left)}</span></p>
@@ -295,6 +303,7 @@ $('disco').addEventListener('click', ev => {
   if (tgt(ev)?.closest('.dc-post')) track('ev', { n: 'disco_poster' });
 });
 $('heroDc').addEventListener('click', () => track('ev', { n: 'disco_hero' }));
+$('dcTease').addEventListener('click', () => track('ev', { n: 'disco_tease' }));
 // ---- Adventi naptár: naponta egy ajtó. Az ajándék a telefonszámhoz tartozik: online rendelésnél
 // magától bekerül, az étteremben a kódot (QR) kell megmutatni. A jövőbeli ajtók tartalmát a szerver se küldi el.
 const ADV = { d: null, me: null, st: null, sel: '', form: false, busy: false, err: '', msg: '', anim: '', fx: '', fxDay: '', kod: '', pv: null };
@@ -434,8 +443,10 @@ function advDrawBar(today) {
 }
 function renderAdv() {
   const el = $('advent'), hp = $('heroAdv'), d = ADV.d;
-  el.hidden = hp.hidden = !d;
-  if (!d) return syncOffers();
+  // a sorsolás lezárulta után eltűnik (a kódok e-mailben és az étteremben továbbra is működnek)
+  const over = d && d.draw_closed && !ADV.kod && !ADV.pv;
+  el.hidden = hp.hidden = !d || over;
+  if (!d || over) return syncOffers();
   const today = d.today, opened = advOpened(), td = advDayOf(today), first = d.days[0].date;
   hp.dataset.when = today; hp.dataset.soon = today < first ? '1' : '';
   hp.innerHTML = `<span class="gi">${EV_ICON.gift}</span><span><b>${esc(T('advTag'))}</b><small>${esc(today < first ? T('advHeroSoon', { range: advRange() }) : !td ? T('advOver') : opened.has(today) ? T('advHeroDone') : td.draw ? T('advHeroDraw') : T('advHeroSub', { gift: L10(td.gift) }))}</small></span><span class="go">›</span>`;
@@ -1592,7 +1603,7 @@ document.addEventListener('click', e => {
 }, true);
 // ha egy ajánlat sincs (se napi, se hétvégi, se alkalmi), az Ajánlataink rész és a menüpontja eltűnik
 function syncOffers() {
-  const any = ['advent', 'karacsony', 'pizzaAkcio', 'offPre', 'nyeremeny', 'offWeekend', 'kocsonya', 'offWeekly'].some(id => !$(id).hidden);
+  const any = ['advent', 'dcTease', 'karacsony', 'pizzaAkcio', 'offPre', 'nyeremeny', 'offWeekend', 'kocsonya', 'offWeekly'].some(id => !$(id).hidden);
   if (!any && !offersSettled) return;
   $('ajanlat').hidden = !any; $$('a[href="#ajanlat"]:not(.hero-pre)').forEach(a => { a.hidden = !any; });
 }

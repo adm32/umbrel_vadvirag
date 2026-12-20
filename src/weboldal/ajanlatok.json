@@ -1906,8 +1906,8 @@
      "en": "Christmas Disco Party",
      "de": "Weihnachts-Disco-Party"
     },
-    "poster": "/img/disco/rony-plakat.webp",
-    "poster_full": "/img/disco/rony-plakat-nagy.webp"
+    "poster": "/img/disco/rony-plakat-2.webp",
+    "poster_full": "/img/disco/rony-plakat-2-nagy.webp"
    },
    {
     "id": "mr-rick",
@@ -1915,12 +1915,12 @@
     "star": "Mr. Rick",
     "n": 2,
     "title": {
-     "hu": "Vadvirág Szilveszter · BÚEK 2027",
+     "hu": "Vadvirág Szilveszter · BÚÉK 2027",
      "en": "New Year’s Eve at Vadvirág · Happy 2027",
      "de": "Silvester im Vadvirág · Prosit 2027"
     },
-    "poster": "/img/disco/mr-rick-plakat-6.webp",
-    "poster_full": "/img/disco/mr-rick-plakat-6-nagy.webp"
+    "poster": "/img/disco/mr-rick-plakat-7.webp",
+    "poster_full": "/img/disco/mr-rick-plakat-7-nagy.webp"
    }
   ]
  }

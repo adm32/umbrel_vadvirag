@@ -20,7 +20,7 @@ import (
 	_ "time/tzdata"
 )
 
-const version = "3.1.2"
+const version = "3.2.0"
 
 //go:embed web
 var webRoot embed.FS
@@ -129,7 +129,7 @@ func main() {
 	}))
 	addr := ":" + env("PORT", "8080")
 	loadAuth()
-	srv := &http.Server{Addr: addr, Handler: requireLogin(mux), ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{Addr: addr, Handler: secHeaders(requireLogin(mux)), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: time.Minute, IdleTimeout: 2 * time.Minute}
 	go func() {
 		log.Printf("Vadvirág Irányítópult %s – %s", version, addr)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {

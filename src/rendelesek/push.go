@@ -266,8 +266,12 @@ func (a *App) notifyNewOrder(o Order) {
 	if items != "" {
 		body += "\n" + items
 	}
-	if !o.Test {
-		a.ntfyNotify("order", title, body, 4, "shopping_cart")
+	if !o.Test { // külső szerveren megy át: név és szabad szöveg nélkül
+		pub, _, _ := strings.Cut(body, "\n")
+		if it := clip(strings.ReplaceAll(alertItems(o.Items), "\n", ", "), 120); it != "" {
+			pub += "\n" + it
+		}
+		a.ntfyNotify("order", fmt.Sprintf("Új rendelés #%d", o.ID), pub, 4, "shopping_cart")
 	}
 	if push != nil && push.count() > 0 {
 		push.broadcast(map[string]any{"title": title, "body": body, "tag": fmt.Sprintf("order-%d", o.ID), "url": "/"})

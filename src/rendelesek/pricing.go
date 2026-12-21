@@ -33,6 +33,8 @@ const priceVersion = 2 // ha a becslés javul, emeld: induláskor minden régi r
 var (
 	explicitPriceRe = regexp.MustCompile(`(\d{1,3}(?:[ .\x{00a0}\x{202f}]?\d{3})*)\s*Ft`)
 	discountRe      = regexp.MustCompile(`–\s*−\s*([\d\s\x{00a0}\x{202f}]+)\s*Ft\s*$`)
+	tailPriceRe     = regexp.MustCompile(`\s*[–:]?\s*[–−-]?\s*[\d\s\x{00a0}\x{202f}]+Ft\s*$`)
+	adventGiftRe    = regexp.MustCompile(`^1× Adventi ajándék \(ADV-[0-9A-Z]{5}\): .+ – 0 Ft$`) // ezt a szerver írja a rendeléshez
 	cartLineRe      = regexp.MustCompile(`^\s*\d+\s*×\s.+–\s*[\d\s\x{00a0}\x{202f}]+Ft\s*$`)
 	leadQtyRe       = regexp.MustCompile(`^\s*(\d{1,2})\s*(?:x|×|db|darab|adag|porcio|porció|-?szor)?\.?\s+`)
 	tailQtyRe       = regexp.MustCompile(`(?:\s|^)(?:x\s*(\d{1,2})|(\d{1,2})\s*(?:x|×|db|darab|adag))\s*$`)
@@ -535,6 +537,23 @@ func (o *offer) detail(line, n string) bool {
 	return false
 }
 
+// distrust: a vendég által írt szövegben az ár átírható, ezért csak akkor fogadjuk el, ha egyezik a miénkkel.
+// Ha nem egyezik, a saját árunkkal számolunk, és becslésnek jelöljük (a személyzet ránéz).
+func (o *offer) distrust(at time.Time) {
+	want, dessert := dailyTwo, 0
+	if o.weekend {
+		want, dessert = weekendAt(at)
+	} else if o.courses == 3 || (o.courses == 0 && o.dessert) {
+		want = dailyThree
+	}
+	if o.price != want {
+		o.price = 0
+	}
+	if o.dessertPrice != dessert {
+		o.dessertPrice = 0
+	}
+}
+
 func (r *Priced) addOffer(o *offer, at time.Time, packs *[]packLine) (guess bool) {
 	type menu struct{ courses int }
 	var ms []menu
@@ -797,11 +816,15 @@ func (r *Priced) priceSegment(seg string, at time.Time, packs *[]packLine) {
 func priceItems(items string, at time.Time) Priced {
 	var r Priced
 	exact := true
+	guest := strings.HasPrefix(strings.TrimSpace(items), quickPrefix) // a vendég írta: a benne lévő árakat nem hisszük el
 	var packs []packLine
 	var cur *offer
 	var free []string
 	flush := func() {
 		if cur != nil {
+			if guest {
+				cur.distrust(at)
+			}
 			if r.addOffer(cur, at, &packs) {
 				exact = false
 			}
@@ -813,9 +836,16 @@ func priceItems(items string, at time.Time) Priced {
 		if line == "" || strings.HasPrefix(line, quickPrefix) {
 			continue
 		}
+		if guest && !adventGiftRe.MatchString(line) && (cartLineRe.MatchString(line) || strings.HasPrefix(line, "Adventi kedvezmény")) {
+			line = strings.TrimSpace(tailPriceRe.ReplaceAllString(line, "")) // „1× Pizza – 100 Ft”: az étlap ára számít
+			exact = false
+		}
 		n := norm(line)
 		// weboldali kosár: „2× Pizza – 4 600 Ft” és „Csomagolás (elviteles dobozok) – 600 Ft”
 		if strings.HasPrefix(n, "csomagolas") && strings.Contains(line, "Ft") {
+			if guest {
+				continue
+			}
 			if m := explicitPriceRe.FindAllStringSubmatch(line, -1); m != nil {
 				p := parsePrice(m[len(m)-1][1])
 				r.Pack += p

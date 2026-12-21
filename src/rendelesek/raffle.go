@@ -41,6 +41,12 @@ func (a *App) loadRaffles() []Raffle {
 	return rs
 }
 
+func (a *App) saveRaffles(rs []Raffle) {
+	if b, err := json.MarshalIndent(rs, "", "  "); err == nil {
+		writeFileAtomic(a.rafflePath(), b)
+	}
+}
+
 // Facebookról másolt listában gyakori, nem névnek számító sorok.
 var (
 	junkLine = regexp.MustCompile(`(?i)^(megosztás|megosztotta|megosztva|követés|követem|barátnak jelölés|ismerős hozzáadása|üzenet|kedvelem|tetszik|válasz|hozzászólás|add friend|follow|following|message|like|reply|share|shared|public|nyilvános|ismerősök|friends|\d+\s*(p|ó|n|h|m|perc|óra|nap|hét|mp|min|hr|d|w|y)\.?|·.*|\d+)$`)
@@ -136,12 +142,7 @@ func (a *App) handleRaffleDraw(w http.ResponseWriter, r *http.Request) {
 	if len(rs) > 200 {
 		rs = rs[len(rs)-200:]
 	}
-	if b, err := json.MarshalIndent(rs, "", "  "); err == nil {
-		tmp := a.rafflePath() + ".tmp"
-		if os.WriteFile(tmp, b, 0o600) == nil {
-			os.Rename(tmp, a.rafflePath())
-		}
-	}
+	a.saveRaffles(rs)
 	writeJSON(w, 200, rf)
 }
 

@@ -13,6 +13,7 @@ import (
 	"crypto/sha256"
 	"embed"
 	"encoding/hex"
+	"encoding/json"
 	"io"
 	"io/fs"
 	"log"
@@ -36,7 +37,7 @@ var siteRoot embed.FS
 //go:embed menu-fallback.json
 var fallbackMenu []byte
 
-const version = "3.18.3"
+const version = "3.19.0"
 
 var (
 	site    fs.FS
@@ -106,7 +107,9 @@ func main() {
 	statsServer()
 	addr := ":" + env("PORT", "8080")
 
-	srv := &http.Server{Addr: addr, Handler: routes(), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 120 * time.Second}
+	// ReadTimeout: lassan csöpögtetett kérésekkel se lehessen lekötni a programot
+	srv := &http.Server{Addr: addr, Handler: routes(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: time.Minute,
+		IdleTimeout: 120 * time.Second, MaxHeaderBytes: 64 << 10}
 	go func() {
 		log.Printf("Vadvirág weboldal %s – %s (rendeléskezelő: %s)", version, addr, orderURL())
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
@@ -153,10 +156,40 @@ func routes() http.Handler {
 	}
 
 	mux.HandleFunc("/", serveStatic)
-	return errorMW(gzipMW(mux))
+	return hstsMW(errorMW(gzipMW(mux)))
 }
 
 // ---------------------------------------------------------------- statikus fájlok
+
+// hstsMW: aki egyszer https-en járt itt, annak a böngészője fél évig csak https-en nyitja meg az oldalt.
+// A helyi hálózaton (http) nem küldjük.
+func hstsMW(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https" {
+			w.Header().Set("Strict-Transport-Security", "max-age=15552000")
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+var previewKeyRe = regexp.MustCompile(`^[2-9A-HJKMNP-Z]{24}$`)
+
+// validPreview: az adventi előnézet kulcsát a rendeléskezelő adja ki és ő ellenőrzi (3 óráig él).
+// Kulcs nélkül az oldal nem ágyazható be idegen lapba.
+func validPreview(key string) bool {
+	if !previewKeyRe.MatchString(key) {
+		return false
+	}
+	resp, err := client.Get(orderURL().String() + "/api/public/advent?elonezet=" + key)
+	if err != nil {
+		return false
+	}
+	defer resp.Body.Close()
+	var v struct {
+		Preview any `json:"preview"`
+	}
+	return json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&v) == nil && v.Preview != nil
+}
 
 func secHeaders(w http.ResponseWriter) {
 	h := w.Header()
@@ -183,7 +216,7 @@ func serveStatic(w http.ResponseWriter, r *http.Request) {
 	if langPages[p] || langPages[strings.TrimSuffix(p, "/")] {
 		// a Chrome/Edge/Samsung böngészők ezután megmondják a telefon pontos típusát és a rendszer verzióját
 		w.Header().Set("Accept-CH", "Sec-CH-UA-Model, Sec-CH-UA-Platform-Version")
-		if r.URL.Query().Get("elonezet") != "" {
+		if k := r.URL.Query().Get("elonezet"); k != "" && validPreview(k) {
 			// az Irányítópult előnézete: beágyazható, nem kerül keresőbe és gyorsítótárba
 			h := w.Header()
 			h.Del("X-Frame-Options")

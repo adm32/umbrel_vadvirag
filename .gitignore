@@ -2,3 +2,10 @@ Vadvirag_Rendeleskezelo.exe
 __pycache__/
 tools/szallitasi_dij_cache.json
 tools/szallitasi_dijak.*
+# a repó nyilvános: adatok, mentések és átadó jegyzetek soha
+data/
+!src/weboldal/site/data/
+beallitasok.json
+rendelesek.json
+vadvirag-mentes-*.json
+HANDOVER*

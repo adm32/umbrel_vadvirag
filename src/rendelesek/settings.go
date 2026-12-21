@@ -4,6 +4,7 @@ package main
 // hogy Umbrelen ne kelljen fájlokat szerkeszteni.
 
 import (
+	"crypto/subtle"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -15,10 +16,14 @@ import (
 	"time"
 )
 
-const appVersion = "4.9.3"
+const appVersion = "4.10.0"
 
-// viaFunnel: a kérés a nyilvános interneten (Tailscale Funnel) keresztül érkezett.
-func viaFunnel(r *http.Request) bool { return r.Header.Get("Tailscale-Funnel-Request") != "" }
+// viaInternet: a kérés a nyilvános interneten (Tailscale Funnel vagy Cloudflare) keresztül érkezett.
+func viaInternet(r *http.Request) bool {
+	return r.Header.Get("Tailscale-Funnel-Request") != "" || r.Header.Get("CF-Connecting-IP") != ""
+}
+
+const minPassword = 8 // ennyi karakter kell egy új jelszóhoz (a régi, rövidebb jelszó is működik tovább)
 
 type importFile struct {
 	Name    string `json:"name"`
@@ -113,7 +118,7 @@ func writeFileAtomic(path string, data []byte) error {
 // commitAndRestart: új beállítások / rendelések kiírása, majd újraindulás, hogy minden
 // (értesítések, díjtáblázat, Wix) az új adatokkal induljon. A zárakat szándékosan nem
 // engedjük el: így a régi példány már nem írhatja felül a fájlokat.
-func (a *App) commitAndRestart(w http.ResponseWriter, cfg Config, st *Store) {
+func (a *App) commitAndRestart(w http.ResponseWriter, r *http.Request, cfg Config, st *Store) {
 	a.st.mu.Lock()
 	a.cfgMu.Lock()
 	unlock := func() { a.cfgMu.Unlock(); a.st.mu.Unlock() }
@@ -130,7 +135,7 @@ func (a *App) commitAndRestart(w http.ResponseWriter, cfg Config, st *Store) {
 			return
 		}
 	}
-	a.setSession(w, sessionToken(cfg.Titok))
+	a.setSession(w, r, sessionToken(cfg.Titok))
 	writeJSON(w, 200, map[string]any{"ok": true, "restart": true})
 	if f, ok := w.(http.Flusher); ok {
 		f.Flush()
@@ -155,7 +160,7 @@ func (a *App) handleSetup(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 409, map[string]string{"error": "a program már be van állítva"})
 		return
 	}
-	if viaFunnel(r) {
+	if viaInternet(r) {
 		writeJSON(w, 403, map[string]string{"error": "Az első beállítást a helyi hálózatról végezd el (pl. http://umbrel.local)."})
 		return
 	}
@@ -165,8 +170,8 @@ func (a *App) handleSetup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.Password = strings.TrimSpace(in.Password)
-	if len([]rune(in.Password)) < 4 {
-		writeJSON(w, 400, map[string]string{"error": "A jelszó legalább 4 karakter legyen."})
+	if len([]rune(in.Password)) < minPassword {
+		writeJSON(w, 400, map[string]string{"error": "A jelszó legalább 8 karakter legyen."})
 		return
 	}
 	imp, st, err := parseImport(in.Files)
@@ -184,7 +189,7 @@ func (a *App) handleSetup(w http.ResponseWriter, r *http.Request) {
 	cfg.Titok = randStr(40, "abcdef0123456789")
 	ensureVapid(&cfg)
 	log.Printf("Első beállítás kész (régi beállítások: %v, régi rendelések: %v)", imp != nil, st != nil)
-	a.commitAndRestart(w, cfg, st)
+	a.commitAndRestart(w, r, cfg, st)
 }
 
 // POST /api/import – visszaállítás mentésből / régi gépről (bejelentkezve). A jelenlegi jelszó marad.
@@ -211,7 +216,7 @@ func (a *App) handleImport(w http.ResponseWriter, r *http.Request) {
 		ensureVapid(&cfg)
 	}
 	log.Printf("Visszaállítás (beállítások: %v, rendelések: %v)", imp != nil, st != nil)
-	a.commitAndRestart(w, cfg, st)
+	a.commitAndRestart(w, r, cfg, st)
 }
 
 // GET /api/backup – minden adat egy fájlban (beállítások + rendelések).
@@ -347,14 +352,14 @@ func (a *App) handleSettingsPassword(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 400, map[string]string{"error": "hibás kérés"})
 		return
 	}
-	if in.Current != a.conf().Jelszo {
+	if subtle.ConstantTimeCompare([]byte(in.Current), []byte(a.conf().Jelszo)) != 1 {
 		time.Sleep(1200 * time.Millisecond)
 		writeJSON(w, 403, map[string]string{"error": "A jelenlegi jelszó nem jó."})
 		return
 	}
 	in.New = strings.TrimSpace(in.New)
-	if len([]rune(in.New)) < 4 {
-		writeJSON(w, 400, map[string]string{"error": "Az új jelszó legalább 4 karakter legyen."})
+	if len([]rune(in.New)) < minPassword {
+		writeJSON(w, 400, map[string]string{"error": "Az új jelszó legalább 8 karakter legyen."})
 		return
 	}
 	var tok string
@@ -367,6 +372,6 @@ func (a *App) handleSettingsPassword(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 500, map[string]string{"error": err.Error()})
 		return
 	}
-	a.setSession(w, tok)
+	a.setSession(w, r, tok)
 	writeJSON(w, 200, map[string]any{"ok": true})
 }

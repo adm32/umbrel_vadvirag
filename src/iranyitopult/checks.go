@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
 	"sort"
 	"strings"
 	"syscall"
@@ -132,7 +133,7 @@ func checkOrders(s Settings) {
 				if o.Test {
 					t += " (teszt)"
 				}
-				send = append(send, Alert{Key: "order", Title: fmt.Sprintf("🛒 Új rendelés #%d%s", o.ID, t), Msg: where + "\n" + o.Items, Level: "order", Priority: 4})
+				send = append(send, Alert{Key: "order", Title: fmt.Sprintf("🛒 Új rendelés #%d%s", o.ID, t), Msg: where + "\n" + alertItems(o.Items), Level: "order", Priority: 4})
 			}
 		}
 		if o.Test {
@@ -143,13 +144,13 @@ func checkOrders(s Settings) {
 			now.Sub(o.Created) < 12*time.Hour && !mon.pendingSent[o.ID] {
 			mon.pendingSent[o.ID] = true
 			send = append(send, Alert{Key: "pending", Title: fmt.Sprintf("⏰ Rendelés #%d már %d perce vár", o.ID, int(now.Sub(o.Created).Minutes())),
-				Msg: "Még senki nem fogadta el vagy utasította el.\n" + o.Items, Level: "error", Priority: 5})
+				Msg: "Még senki nem fogadta el vagy utasította el.\n" + alertItems(o.Items), Level: "error", Priority: 5})
 		}
 		// a vendégnek szóló e-mail nem ment el
 		if o.EmailState == "failed" && !mon.emailSent[o.ID] && now.Sub(o.Created) < 24*time.Hour {
 			mon.emailSent[o.ID] = true
 			send = append(send, Alert{Key: "email", Title: fmt.Sprintf("✉️ Nem ment el az e-mail (#%d)", o.ID),
-				Msg: "A vendég nem kapta meg a visszaigazoló e-mailt: " + o.EmailErr + "\nÉrdemes felhívni.", Level: "error", Priority: 4})
+				Msg: "A vendég nem kapta meg a visszaigazoló e-mailt. Érdemes felhívni – a részletek a Rendelésekben.", Level: "error", Priority: 4})
 		}
 	}
 	mon.ordersPrimed = true
@@ -157,6 +158,23 @@ func checkOrders(s Settings) {
 	for _, a := range send {
 		notify(a)
 	}
+}
+
+var dailyHeadRe = regexp.MustCompile(`^(?:Napi ajánlat|Heti menü) – \pL+ \([^)]{3,12}\), (?:két|három)fogásos(?: \([\d \x{00a0}]+ Ft\))?`)
+
+// alertItems: a rendelés tételei az ntfy-értesítéshez. A szabadon írt szövegben név vagy cím is lehet,
+// ezért abból legfeljebb a napi ajánlat első sora megy ki. (Ugyanígy a Rendelésekben: privacy.go.)
+func alertItems(items string) string {
+	const quick = "Szabadon leírt rendelés:"
+	s := strings.TrimSpace(items)
+	if !strings.HasPrefix(s, quick) {
+		return s
+	}
+	first, _, _ := strings.Cut(strings.TrimSpace(strings.TrimPrefix(s, quick)), "\n")
+	if m := dailyHeadRe.FindString(first); m != "" {
+		return m
+	}
+	return "Szabadon leírt rendelés"
 }
 
 func checkMessages(s Settings) {
@@ -171,9 +189,9 @@ func checkMessages(s Settings) {
 		if !mon.seenMsgs[m.ID] {
 			mon.seenMsgs[m.ID] = true
 			if mon.msgsPrimed && s.NotifyMessages {
-				d := m.Name
+				d := "Nyisd meg a Rendelések appot (Üzenetek)." // külső szerver: név nélkül
 				if m.Date != "" {
-					d += ", " + m.Date + " " + m.Time
+					d = m.Date + " " + m.Time
 				}
 				if m.Guests > 0 {
 					d += fmt.Sprintf(", %d fő", m.Guests)

@@ -135,5 +135,5 @@ func loadConfig(path string) (Config, error) {
 
 func saveConfig(path string, cfg Config) error {
 	data, _ := json.MarshalIndent(cfg, "", "  ")
-	return os.WriteFile(path, data, 0o600)
+	return writeFileAtomic(path, data) // félbeszakadt mentés (pl. áramszünet) se rontsa el a beállításokat
 }

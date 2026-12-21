@@ -115,8 +115,8 @@ func TestDailyOffer(t *testing.T) {
 		ok   bool
 	}{
 		{wedTxt, at(24, 12, 0), false}, // szombat
-		{wedTxt, at(28, 9, 29), false}, // még korán
-		{wedTxt, at(28, 9, 30), true},  // előrendelés kezdete
+		{wedTxt, at(28, 8, 59), false}, // még korán
+		{wedTxt, at(28, 9, 0), true},   // előrendelés kezdete
 		{wedTxt, at(28, 13, 59), true}, // utolsó perc
 		{wedTxt, at(28, 14, 0), false}, // lejárt
 		{"Napi ajánlat – csütörtök (okt. 29.), kétfogásos", at(28, 10, 0), false}, // más nap
@@ -138,7 +138,7 @@ func TestDailyOffer(t *testing.T) {
 	}{
 		{wedTxt, modeDelivery, "Zalaszentgrót", at(28, 10, 15), true},
 		{wedTxt, modeDelivery, "8790 Zalaszentgrót, Csáford", at(28, 10, 15), false}, // Csáford drágább, az számít
-		{wedTxt, modeDelivery, "zalaudvarnok", at(28, 9, 30), true},
+		{wedTxt, modeDelivery, "zalaudvarnok", at(28, 9, 0), true},
 		{wedTxt, modeDelivery, "Zalaszentlászló", at(28, 10, 59), true},
 		{wedTxt, modeDelivery, "Zalaszentgrót", at(28, 11, 0), false}, // 11-től már díjas
 		{wedTxt, modeDelivery, "Kehidakustány", at(28, 10, 0), false},

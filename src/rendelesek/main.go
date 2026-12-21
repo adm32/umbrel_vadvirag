@@ -99,6 +99,7 @@ func main() {
 	app := newApp(cfg, st)
 	app.cfgPath, app.dataDir, app.container = cfgPath, dir, container
 	go app.wixLoop()
+	go app.privacyLoop()
 
 	fmt.Println("==================================================")
 	fmt.Println("  " + cfg.EtteremNeve + " – rendeléskezelő " + appVersion)

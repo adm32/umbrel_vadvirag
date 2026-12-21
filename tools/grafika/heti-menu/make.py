@@ -20,13 +20,13 @@ T = {
                xmas='<b>December 24–25.:</b> csak az előrendelt karácsonyi sültestálakat készítjük.',
                wish='Boldog, békés karácsonyt!',
                free='<b>Ingyenes kiszállítás</b> Zalaszentgrótra, Zalaudvarnokra és Zalaszentlászlóra',
-               cond='a 9:30 és 11:00 között leadott menürendeléseknél', file='vadvirag-heti-menu-dec-21-23'),
+               cond='a 9:00 és 11:00 között leadott menürendeléseknél', file='vadvirag-heti-menu-dec-21-23'),
     'de': dict(title='Wochenmenü', sub='Vierte Adventswoche · 21.–23. Dezember', daily='Täglich wählbar:',
                days=['Montag', 'Dienstag', 'Mittwoch'], two='Zwei Gänge', three='Drei Gänge', prices='Menüpreise', xt='Weihnachten', xd='24.–25. Dezember', xn='Nur vorbestellte Weihnachtsbratenplatten.',
                xmas='<b>24.–25. Dezember:</b> nur vorbestellte Weihnachtsbratenplatten.',
                wish='Frohe und besinnliche Weihnachten!',
                free='<b>Kostenlose Lieferung</b> nach Zalaszentgrót, Zalaudvarnok und Zalaszentlászló',
-               cond='bei Menübestellungen zwischen 9:30 und 11:00 Uhr', file='vadvirag-wochenmenue-21-23-dez'),
+               cond='bei Menübestellungen zwischen 9:00 und 11:00 Uhr', file='vadvirag-wochenmenue-21-23-dez'),
 }
 SHORT = {'Holzofen-Fladenbrot mit Gyros-gewürzten Hähnchenbruststreifen, Knoblauch-Sauerrahm und frischem gemischtem Salat':
          'Holzofen-Fladenbrot mit Gyros-Hähnchenstreifen, Knoblauch-Sauerrahm, frischem Salat',

@@ -19,8 +19,7 @@ and `playwright install chromium`. Every script works from its own folder; outpu
 - Layout: one card per day with a big red date "door" (advent-calendar look), a price card and a
   green note card, free-delivery line and phone + website at the bottom. A fit loop shrinks the
   text (`--k`) until everything fits; it prints the dish font size (aim for ≥ 50 px).
-- The free-delivery window printed is 9:30–11:00 (matches the website). Mom's flyer once said 9:00;
-  check with Ádám if it differs.
+- The free-delivery window printed is 9:00–11:00 (matches the website since 2026-12-22).
 
 ## Disco posters (`disco-plakat/`)
 

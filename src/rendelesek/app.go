@@ -95,7 +95,7 @@ func (a *App) ingest(o *Order) bool {
 	a.autoTest(o)
 	a.st.Orders = append(a.st.Orders, o)
 	a.st.saveLocked()
-	log.Printf("Új rendelés #%d (%s, %s)", o.ID, o.Name, o.Source)
+	log.Printf("Új rendelés #%d (%s)", o.ID, o.Source)
 	go a.notifyNewOrder(*o)
 	return true
 }

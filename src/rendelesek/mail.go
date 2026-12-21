@@ -254,7 +254,7 @@ func (a *App) emailAsync(id int) {
 		} else {
 			o.EmailState = "sent"
 			o.EmailErr = ""
-			log.Printf("E-mail elküldve (#%d → %s)", id, d.To)
+			log.Printf("E-mail elküldve (#%d)", id)
 		}
 		a.st.saveLocked()
 	}

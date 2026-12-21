@@ -866,10 +866,10 @@ function renderWeekly() {
   if ($('wkOrder')) $('wkOrder').href = quickHref(weeklyText(m, d));
   wkSwap = 0;
 }
-// Napi ajánlat: hétköznap 9:30–14:00 rendelhető, mindig az aznapi. 9:30 és 11:00 között előrendelés,
+// Napi ajánlat: hétköznap 9:00–14:00 rendelhető, mindig az aznapi. 9:00 és 11:00 között előrendelés,
 // ilyenkor Zalaszentgrótra, Zalaudvarnokra és Zalaszentlászlóra nincs szállítási díj (a rendeléskezelő
 // ellenőrzi és számolja; itt csak megmutatjuk). Az idő a szerver budapesti órájából jön.
-const DAILY = { from: 9 * 60 + 30, free: 11 * 60, to: 14 * 60 };
+const DAILY = { from: 9 * 60, free: 11 * 60, to: 14 * 60 };
 const nowMin = () => (OFF && OFF.now_min != null) ? OFF.now_min + Math.floor((Date.now() - (OFF._t || Date.now())) / 60000) : 12 * 60;
 function dailyState() { if (M && M.closed_today) return 'closed'; const n = nowMin(); return n < DAILY.from ? 'before' : n < DAILY.free ? 'pre' : n < DAILY.to ? 'open' : 'closed'; }
 function wkFoot(m, d) {
@@ -885,7 +885,7 @@ function wkFoot(m, d) {
   const past = d.date < OFF.today;
   return `<p>${esc(T('weeklyRule'))}</p>${past ? '' : free}<span class="btn btn-lg wk-later" aria-disabled="true">${esc(past ? T('weeklyPast') : T('weeklyOnDay', { day }))}</span>`;
 }
-// percenként: ha közben 9:30, 11:00 vagy 14:00 lett, frissítjük a gombot
+// percenként: ha közben 9:00, 11:00 vagy 14:00 lett, frissítjük a gombot
 let lastDaily = null;
 setInterval(() => { if (!OFF || !OFF.weekly) return; const s = dailyState(); if (lastDaily !== null && s !== lastDaily) renderWeekly(); lastDaily = s; }, 30000);
 function weeklyText(m, d) {

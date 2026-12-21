@@ -30,11 +30,11 @@ button:active{transform:scale(.98);filter:brightness(.92)}
 <form method="post" action="/setup" id="f">
 <img class="ic" src="/icon.png" alt="">
 <h1>Jelszó beállítása</h1><p>Az Irányítópult mostantól csak ezzel a jelszóval nyílik meg.</p>
-<div class="field top"><input type="password" name="jelszo" autofocus autocomplete="new-password" placeholder="Új jelszó" minlength="6" required></div>
-<div class="field"><input type="password" name="jelszo2" autocomplete="new-password" placeholder="Még egyszer" minlength="6" required></div>
+<div class="field top"><input type="password" name="jelszo" autofocus autocomplete="new-password" placeholder="Új jelszó" minlength="8" required></div>
+<div class="field"><input type="password" name="jelszo2" autocomplete="new-password" placeholder="Még egyszer" minlength="8" required></div>
 <button>Mentés és belépés</button>
-<div class="hint">Legalább 6 karakter. Később az Értesítések fülön módosíthatod.</div>
+<div class="hint">Legalább 8 karakter. Később az Értesítések fülön módosíthatod.</div>
 <div class="err" id="e"></div>
 </form>
-<script>const q=new URLSearchParams(location.search).get('hiba');if(q){const e=document.getElementById('e');e.textContent={rovid:'A jelszó legalább 6 karakter legyen.',nemegyezik:'A két jelszó nem egyezik.',mentes:'Nem sikerült menteni, próbáld újra.'}[q]||'Hiba történt.';e.style.display='block'}</script>
+<script>const q=new URLSearchParams(location.search).get('hiba');if(q){const e=document.getElementById('e');e.textContent={rovid:'A jelszó legalább 8 karakter legyen.',nemegyezik:'A két jelszó nem egyezik.',mentes:'Nem sikerült menteni, próbáld újra.'}[q]||'Hiba történt.';e.style.display='block'}</script>
 </body></html>

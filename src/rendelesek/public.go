@@ -715,15 +715,24 @@ func loginFailed() {
 	}
 }
 
-// Alap biztonsági fejlécek. A rendelőoldal beágyazható (pl. a Wix oldalba), a kezelőfelület nem.
+// pagePolicy: a lapok csak a saját szerverrel beszélhetnek, idegen címre nem küldhetnek és onnan nem tölthetnek
+// be semmit. (A lapok a saját szkriptjüket magukban hordják, ezért kell az 'unsafe-inline'.)
+const pagePolicy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; " +
+	"object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors "
+
+// Alap biztonsági fejlécek. A rendelőoldal csak a saját oldalunkba ágyazható, a kezelőfelület sehova.
 func secHeaders(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hd := w.Header()
 		hd.Set("X-Content-Type-Options", "nosniff")
 		hd.Set("Referrer-Policy", "same-origin")
 		p := r.URL.Path
-		if p != "/rendeles" && !strings.HasPrefix(p, "/api/public/") && p != "/logo.png" {
+		if p == "/rendeles" {
+			hd.Set("X-Frame-Options", "SAMEORIGIN")
+			hd.Set("Content-Security-Policy", pagePolicy+"'self'")
+		} else if !strings.HasPrefix(p, "/api/public/") && p != "/logo.png" {
 			hd.Set("X-Frame-Options", "DENY")
+			hd.Set("Content-Security-Policy", pagePolicy+"'none'")
 		}
 		h.ServeHTTP(w, r)
 	})
@@ -747,17 +756,20 @@ func visitorKey(r *http.Request) string {
 
 var huDays = []string{"vasárnap", "hétfő", "kedd", "szerda", "csütörtök", "péntek", "szombat"}
 
-// Napi ajánlat (a heti menü napjai): hétköznap 9:30 és 14:00 között rendelhető, mindig az aznapi.
-// 9:30 és 11:00 között előrendelés: Zalaszentgrótra, Zalaudvarnokra és Zalaszentlászlóra ilyenkor
+// Napi ajánlat (a heti menü napjai): hétköznap 9:00 és 14:00 között rendelhető, mindig az aznapi.
+// 9:00 és 11:00 között előrendelés: Zalaszentgrótra, Zalaudvarnokra és Zalaszentlászlóra ilyenkor
 // nincs szállítási díj. A weboldal gombja „Napi ajánlat – <nap> (…)” kezdetű szöveget küld
 // (a régebbi oldal „Heti menü – …”-t); ebből ismerjük fel.
 const (
-	dailyFrom    = 9*60 + 30 // 9:30
-	dailyFreeTil = 11 * 60   // 11:00-ig ingyenes a kiszállítás a lenti településekre
-	dailyTo      = 14 * 60   // 14:00
+	dailyFrom    = 9 * 60  // 9:00
+	dailyFreeTil = 11 * 60 // 11:00-ig ingyenes a kiszállítás a lenti településekre
+	dailyTo      = 14 * 60 // 14:00
 )
 
 var dailyFreeTowns = []string{"Zalaszentgrót", "Zalaudvarnok", "Zalaszentlászló"}
+
+// dailyHeadRe: a weboldal gombjának első sora („Napi ajánlat – kedd (dec. 22.), kétfogásos (2 400 Ft)”).
+var dailyHeadRe = regexp.MustCompile(`^(?:Napi ajánlat|Heti menü) – \pL+ \([^)]{3,12}\), (?:két|három)fogásos(?: \([\d \x{00a0}]+ Ft\))?`)
 
 func isDailyOffer(text string) bool {
 	t := strings.TrimSpace(text)

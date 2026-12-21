@@ -29,6 +29,7 @@ const (
 	authFileName = "jelszo.json"
 	cookieName   = "vv_dash"
 	pwRounds     = 60000
+	minPassword  = 8 // új jelszónál; a régi, rövidebb jelszó is működik tovább
 )
 
 type authData struct {
@@ -151,7 +152,7 @@ func servePage(w http.ResponseWriter, name string) {
 }
 
 func validNewPassword(pw, pw2 string) string {
-	if len([]rune(strings.TrimSpace(pw))) < 6 {
+	if len([]rune(strings.TrimSpace(pw))) < minPassword {
 		return "rovid"
 	}
 	if pw != pw2 {
@@ -196,6 +197,10 @@ func requireLogin(next http.Handler) http.Handler {
 func handleSetup(w http.ResponseWriter, r *http.Request) {
 	if hasPassword() {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+	if r.Header.Get("CF-Connecting-IP") != "" || r.Header.Get("Tailscale-Funnel-Request") != "" { // az első jelszót ne az internetről adja meg valaki
+		http.Error(w, "Az első beállítást a helyi hálózatról végezd el.", http.StatusForbidden)
 		return
 	}
 	r.ParseForm()
@@ -249,7 +254,7 @@ func handlePasswordChange(w http.ResponseWriter, r *http.Request) {
 	}
 	switch validNewPassword(in.New, in.New2) {
 	case "rovid":
-		writeJSON(w, 400, map[string]string{"error": "Az új jelszó legalább 6 karakter legyen."})
+		writeJSON(w, 400, map[string]string{"error": "Az új jelszó legalább 8 karakter legyen."})
 		return
 	case "nemegyezik":
 		writeJSON(w, 400, map[string]string{"error": "A két új jelszó nem egyezik."})

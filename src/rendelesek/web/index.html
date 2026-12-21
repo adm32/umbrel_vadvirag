@@ -674,7 +674,7 @@ function renderSettings(){
   let h=`<div class="flabel" style="padding-top:6px">Értesítés az ntfy appba</div>
   <div class="hint" style="padding-top:0;padding-bottom:8px">Telepítsd az <b>ntfy</b> appot a telefonodra (App Store / Google Play), nyomj a <b>+</b> gombra, és iratkozz fel az itt megadott témára. Így akkor is szól, ha a böngésző nincs nyitva.</div>
   <div class="list">
-    <div class="row"><span class="k">Téma</span><input id="nfTopic" autocomplete="off" spellcheck="false" placeholder="pl. vadvirag-rendeles-4821" value="${esc(nf.topic||'')}"><button class="copy" onclick="$('nfTopic').value='vadvirag-'+Math.random().toString(36).slice(2,8)">Új</button></div>
+    <div class="row"><span class="k">Téma</span><input id="nfTopic" autocomplete="off" spellcheck="false" placeholder="koppints az Új gombra" value="${esc(nf.topic||'')}"><button class="copy" onclick="$('nfTopic').value='vadvirag-'+[...crypto.getRandomValues(new Uint8Array(9))].map(b=>(b%36).toString(36)).join('')">Új</button></div>
     <div class="row"><span class="k">Szerver</span><input id="nfServer" type="url" autocomplete="off" value="${esc(nf.server||'https://ntfy.sh')}"></div>
     <div class="row"><span class="k">Token</span><input id="nfToken" type="password" autocomplete="new-password" placeholder="${nf.has_token?'•••• megadva – csak cseréhez':'nem kötelező'}"></div>
   </div>
@@ -701,7 +701,7 @@ function renderSettings(){
   <div class="flabel">Belépési jelszó</div>
   <div class="list">
     <div class="row"><span class="k">Jelenlegi</span><input id="spCur" type="password" autocomplete="current-password"></div>
-    <div class="row"><span class="k">Új jelszó</span><input id="spNew" type="password" autocomplete="new-password" placeholder="legalább 4 karakter"></div>
+    <div class="row"><span class="k">Új jelszó</span><input id="spNew" type="password" autocomplete="new-password" placeholder="legalább 8 karakter"></div>
   </div>
   <div class="hint">Csere után a többi eszközön újra be kell lépni.</div>
   <button class="bigbtn ghost" onclick="savePass(this)">Jelszó módosítása</button>

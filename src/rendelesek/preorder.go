@@ -422,7 +422,7 @@ func (a *App) notifyPreorder(p Preorder) {
 	if len([]rune(body)) > 160 {
 		body = string([]rune(body)[:160]) + "…"
 	}
-	a.ntfyNotify("preorder", "Előrendelés – "+p.Name, body, 4, "calendar")
+	a.ntfyNotify("preorder", fmt.Sprintf("Előrendelés #%d", p.ID), body, 4, "calendar") // külső szerver: név nélkül
 	if push != nil && push.count() > 0 {
 		push.broadcast(map[string]any{"title": "Előrendelés – " + p.Name, "body": body, "tag": fmt.Sprintf("pre-%d", p.ID), "url": "/#elorendeles"})
 	}

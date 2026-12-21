@@ -13,6 +13,7 @@ tools/szallitasi_dij.py   delivery-fee calculator (OpenStreetMap distances → f
 tools/grafika/            Facebook images: weekly menu, Disco posters, profile pictures (see its README)
 tools/dev/                local testing: a stand-in Rendelések (mock) and a screenshot helper
 check.sh                  builds and tests everything without touching bin/
+release.sh                one-step release: version, note, build, check, commit, push
 ```
 
 How the three fit together:
@@ -45,8 +46,10 @@ How the three fit together:
 | Disco parties (star guest, date, posters, Facebook event) | `disco` in `src/weboldal/ajanlatok.json`: each party has `poster` (720×900), `poster_full` (1080×1350) and `event` (Facebook event URL, the Info button opens it; without it the button calls the restaurant). A party disappears after its day. The main page shows a small "Közelgő bulik" card (`#dcTease`) that opens `/disco`. Posters are made with `tools/grafika/disco-plakat/` | website release |
 | Weekly menu image for Facebook (HU + DE) | after the week is in `ajanlatok.json`: `tools/grafika/heti-menu/make.py <from-date>` | nothing to release |
 
-**Release** = run `sh src/<app>/build.sh`, raise the version in **two** places, add a Hungarian
-release note, run `./check.sh`, commit and push. Then press Update on both Umbrels.
+**Release** = `./release.sh <app> <version> "<Hungarian note>"` (`+` as the version = next patch number; several
+apps in one go: repeat the three arguments). It pulls, raises the version in both places, adds the note, builds,
+runs `./check.sh`, refuses personal-data files, commits and pushes. `PUSH=0 ./release.sh …` stops before the push.
+Then press Update on both Umbrels.
 
 | App | Version lives in |
 |---|---|
@@ -85,6 +88,7 @@ release note, run `./check.sh`, commit and push. Then press Update on both Umbre
 | `akcio.go`, `preorder.go`, `giveaway.go`, `raffle.go` | Weekly promotion, pre-orders, giveaway, raffle |
 | `advent.go` + `advent.json`, `qr.go` | Advent calendar: one door a day per phone number, the gift is added to online orders with that number by itself (`adventClaim` reserves it in one step), dine-in guests show a code/QR that staff check under "Advent" in the kitchen app; code e-mail with QR, the draw. `adventNow` can be moved with the `ADVENT_NOW` env var for local testing only. Staff can practise with the code `PROBA` (nothing is saved). `adventSum` gives the numbers for the staff screen and `GET /dash/advent` (no personal data) for the Irányítópult. Preview: the Irányítópult gets a 3-hour key from `GET /dash/advent/preview` and embeds `/?elonezet=KEY&nap=DAY`; with a valid key the public advent endpoints answer as if it were that day and save nothing (the website then allows framing, skips tracking and the cookie banner). `qr.go` is a small QR encoder (no library) |
 | `messages.go` | Table booking, event sign-ups (e.g. Mikulás), inquiries and questions from the website, and their e-mails ("megkaptuk" at once, confirmation on "Visszaigazolom") |
+| `privacy.go` | Personal data: orders, messages, pre-orders and raffles lose it after 400 days, advent players 30 days after the prize expires. `alertItems` keeps names and free text out of ntfy alerts |
 | `guard.go` | Flood protection: per-guest limits (phone, e-mail, browser, IP), blocking unwanted guests, ntfy alert |
 | `http.go` + `web/index.html` | The kitchen's app: login, order list, accept/reject, API routes |
 | `settings.go` + `web/setup.html` | First setup, settings menu, backup and migration |
@@ -105,10 +109,17 @@ release note, run `./check.sh`, commit and push. Then press Update on both Umbre
 | `automation.go` | The "Automatikus" view and analysis export |
 | `cleanup.go` | Marking test orders and own devices |
 | `auth.go` + `authweb/` | Password lock |
+| `headers.go` | Security headers; only our own inline scripts may run (by hash, computed at start) |
 | `http.go` + `web/index.html` | The dashboard (UI and its JavaScript are in `index.html`) |
 
 ## Rules
 
-- Never commit anything from `data/` (orders, passwords, keys).
+- Never commit anything from `data/` (orders, passwords, keys). The repo is public: no guest names either
+  (`facebook_jatek.json` must be emptied after the draw).
+- Daily offer: orderable 9:00–14:00, free delivery to three villages 9:00–11:00. The times are in `public.go`
+  (`dailyFrom`…), `rendeles.html` (`dailyState`), `site/app.js` (`DAILY`) and `site/i18n.js`.
+- Prices never come from the guest: the cart is priced from `menu.json`, and prices typed into a free-text order
+  are ignored (`distrust` in `pricing.go`). A new weekend offer needs a line in `weekendPrices` too.
+- `security_test.go` in every app guards logins, hidden routes, headers and crafted orders. Keep it passing.
 - No external scripts, fonts or trackers. Fonts and images are served by the website itself.
 - UI work follows the 20 UX & animation principles (snappy, eased, big tap targets, few choices).

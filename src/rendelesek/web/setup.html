@@ -53,7 +53,7 @@ button.main:disabled{opacity:.5}
     <div class="row"><input id="p1" type="password" autocomplete="new-password" placeholder="Új jelszó"></div>
     <div class="row"><input id="p2" type="password" autocomplete="new-password" placeholder="Még egyszer"></div>
   </div>
-  <div class="hint">Ezzel lép be mindenki (pénztár, telefonok). Legalább 4 karakter – válassz új jelszót, ne a régit.</div>
+  <div class="hint">Ezzel lép be mindenki (pénztár, telefonok). Legalább 8 karakter – válassz új jelszót, ne a régit.</div>
 
   <details id="mv">
     <summary>Költözés a régi gépről (ajánlott)</summary>
@@ -80,7 +80,7 @@ $('fi').onchange=async()=>{
 async function go(){
   $('e').textContent='';
   const p1=$('p1').value.trim(),p2=$('p2').value.trim();
-  if(p1.length<4){$('e').textContent='A jelszó legalább 4 karakter legyen.';return}
+  if(p1.length<8){$('e').textContent='A jelszó legalább 8 karakter legyen.';return}
   if(p1!==p2){$('e').textContent='A két jelszó nem egyezik.';return}
   $('go').disabled=true;$('go').textContent='Mentés…';
   try{

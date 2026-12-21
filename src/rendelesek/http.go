@@ -24,8 +24,8 @@ import (
 
 func (a *App) token() string { return sessionToken(a.conf().Titok) }
 
-func (a *App) setSession(w http.ResponseWriter, tok string) {
-	http.SetCookie(w, &http.Cookie{Name: "sid", Value: tok, Path: "/", HttpOnly: true,
+func (a *App) setSession(w http.ResponseWriter, r *http.Request, tok string) {
+	http.SetCookie(w, &http.Cookie{Name: "sid", Value: tok, Path: "/", HttpOnly: true, Secure: r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https",
 		SameSite: http.SameSiteLaxMode, Expires: time.Now().Add(90 * 24 * time.Hour)})
 }
 
@@ -334,7 +334,12 @@ func (a *App) handleWebhook(w http.ResponseWriter, r *http.Request) {
 	o.Source = "webhook"
 	o.ExtID = extID
 	if o.Items == "" && o.Name == "" {
-		log.Printf("Webhook: nem ismertem fel a mezőket: %v", clean)
+		keys := make([]string, 0, len(clean)) // csak a mezők neve: az értékek személyes adatok
+		for k := range clean {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		log.Printf("Webhook: nem ismertem fel a mezőket: %s", strings.Join(keys, ", "))
 	}
 	a.ingest(o)
 	writeJSON(w, 200, map[string]bool{"ok": true})
@@ -358,7 +363,7 @@ func (a *App) serveIndex(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) handleLogin(w http.ResponseWriter, r *http.Request) {
 	r.ParseForm()
-	remote := viaFunnel(r)
+	remote := viaInternet(r)
 	// egy címről 15 percen belül legfeljebb 10 próbálkozás (a helyi hálózatról is, párhuzamosan is)
 	if !loginTry(r.RemoteAddr, time.Now()) {
 		time.Sleep(1500 * time.Millisecond)
@@ -371,7 +376,7 @@ func (a *App) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !a.needsSetup() && subtle.ConstantTimeCompare([]byte(r.FormValue("jelszo")), []byte(a.conf().Jelszo)) == 1 {
-		a.setSession(w, a.token())
+		a.setSession(w, r, a.token())
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}

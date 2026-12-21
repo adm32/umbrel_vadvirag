@@ -100,6 +100,12 @@ func (a *App) handlePublicMessage(w http.ResponseWriter, r *http.Request) {
 	}
 	in.Name, in.Phone, in.Email = clip(strings.TrimSpace(in.Name), 80), clip(strings.TrimSpace(in.Phone), 30), clip(strings.TrimSpace(in.Email), 120)
 	in.Date, in.Time, in.Text, in.Lang = clip(in.Date, 20), clip(in.Time, 10), clip(strings.TrimSpace(in.Text), 2000), clip(in.Lang, 5)
+	if !dateRe.MatchString(in.Date) { // a dátum az automatikus válaszlevélbe is bekerül: csak igazi dátum lehet
+		in.Date = ""
+	}
+	if !timeRe.MatchString(in.Time) {
+		in.Time = ""
+	}
 	if in.Guests < 0 || in.Guests > 1000 {
 		in.Guests = 0
 	}
@@ -174,7 +180,7 @@ func (a *App) handlePublicMessage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) notifyMessage(m Message) {
-	body := m.Text
+	body, pub := m.Text, "Nyisd meg a Rendelések appot (Üzenetek)."
 	if m.Date != "" {
 		d := m.Date
 		if m.Time != "" {
@@ -183,12 +189,12 @@ func (a *App) notifyMessage(m Message) {
 		if m.Guests > 0 {
 			d += fmt.Sprintf(", %d fő", m.Guests)
 		}
-		body = d + "\n" + body
+		body, pub = d+"\n"+body, d
 	}
 	if len([]rune(body)) > 140 {
 		body = string([]rune(body)[:140]) + "…"
 	}
-	a.ntfyNotify("message", msgKinds[m.Kind]+" – "+m.Name, strings.TrimSpace(body), 3, "envelope")
+	a.ntfyNotify("message", msgKinds[m.Kind], pub, 3, "envelope") // külső szerver: név és szöveg nélkül
 	if push != nil && push.count() > 0 {
 		push.broadcast(map[string]any{"title": msgKinds[m.Kind] + " – " + m.Name, "body": strings.TrimSpace(body), "tag": fmt.Sprintf("msg-%d", m.ID), "url": "/#uzenetek"})
 	}

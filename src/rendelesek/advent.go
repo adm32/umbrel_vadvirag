@@ -1579,7 +1579,7 @@ func (a *App) handleAdventDraw(w http.ResponseWriter, r *http.Request) {
 	d.Winners = append(d.Winners, AdventWinner{Tel: e.Tel, Name: e.Name, Phone: e.Phone, Email: src.Email, Code: pc.Code, At: now})
 	a.adventSave(d)
 	adventMu.Unlock()
-	log.Printf("Adventi sorsolás: %s (%d résztvevő)", e.Name, len(pool))
+	log.Printf("Adventi sorsolás kész (%d résztvevő)", len(pool))
 	if a.smtpEnabled() {
 		go a.adventMail(pc)
 	}

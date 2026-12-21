@@ -6,9 +6,9 @@ new function, because most helpers already exist.
 
 - `vadvirag-*/` is what Umbrel installs (yml, compose, prebuilt `bin/`). `src/<app>/` is the Go
   source. Build with `sh src/<app>/build.sh` and never edit `bin/`.
-- Every release raises the version in two places (see the README table), adds a one-line
-  Hungarian release note at the top of `releaseNotes`, passes `./check.sh`, then gets
-  committed and pushed. Run `git pull --rebase` before you start, because other sessions push here too.
+- Release with `./release.sh <app> <version> "<one-line Hungarian note>"`; it does the version bump, the
+  note, the build, the checks, the commit and the push. Run `git pull --rebase` before you start, because
+  other sessions push here too.
 - A change to `src/rendelesek/menu.json` or `fees.go` needs a website build as well, because
   `src/weboldal/menu-fallback.json` is generated from them.
 - The weekly menu lives in `src/weboldal/ajanlatok.json`. Keep `ajanlat_test.go` passing and

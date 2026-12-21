@@ -62,10 +62,10 @@ def post(lang):
     for i, dd in enumerate(week['days']):
         ls.append(f"{t['days'][i]}: " + ' · '.join(f"{'ABCD'[k]}) {m[lang]}" for k, m in enumerate(dd['mains'])))
     if lang == 'hu':
-        return (f"Mit főzünk a héten? Itt a heti menü, {span('hu')}\n\n" + '\n'.join(ls) + f"\n\nLevessel {two} Ft, desszerttel {three} Ft.\n"
+        return (f"Mit főzünk a héten? Itt a heti menü, {span('hu')}\n\n" + '\n'.join(ls) + f"\n\nLevessel {two} Ft, desszerttel is {three} Ft (elvitelnél plusz a doboz ára).\n"
                 "Ha 9 és 11 óra között rendelsz, ingyen visszük Zalaszentgrótra, Zalaudvarnokra és Zalaszentlászlóra.\n\n"
                 "Rendelés: vadviragetterem.com/heti\nTelefonon: 06 20 339 5099\n\nMelyik nap lesz a kedvenced?\n\n#vadviragetterem #zalaszentgrot #hetimenu\n")
-    return (f"Unser Wochenmenü, {span('de')}\n\n" + '\n'.join(ls) + f"\n\nMit Suppe {two} Ft, mit Dessert {three} Ft.\n"
+    return (f"Unser Wochenmenü, {span('de')}\n\n" + '\n'.join(ls) + f"\n\nMit Suppe {two} Ft, mit Suppe und Dessert {three} Ft (bei Abholung und Lieferung zzgl. Verpackung).\n"
             "Bei Bestellung zwischen 9 und 11 Uhr liefern wir kostenlos nach Zalaszentgrót, Zalaudvarnok und Zalaszentlászló.\n\n"
             "Bestellen: vadviragetterem.com/heti\nTelefon: +36 20 339 5099\n")
 

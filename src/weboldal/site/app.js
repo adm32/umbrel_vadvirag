@@ -109,7 +109,7 @@ function renderHours() {
 }
 setInterval(renderStatus, 60000);
 // a nyitva/zárva állapotot (szünetel, korábban zártunk) 3 percenként frissítjük, ha az oldal nyitva marad
-setInterval(async () => { if (document.hidden || !M) return; try { const m = await (await fetch('/api/menu', { cache: 'no-store' })).json(); if (m && m.sections) { const ch = m.closed_today !== M.closed_today || m.open !== M.open; M.open = m.open; M.closed_today = m.closed_today; if (ch) { renderStatus(); renderWeekly(); renderFood(); } } } catch (e) {} }, 180000);
+setInterval(async () => { if (document.hidden || !M) return; try { const m = await (await fetch('/api/menu', { cache: 'no-store' })).json(); if (m && m.sections) { const ch = m.closed_today !== M.closed_today || m.open !== M.open; M.open = m.open; M.closed_today = m.closed_today; if (ch) { renderStatus(); renderWeekly(); renderHeroNap(); renderFood(); } } } catch (e) {} }, 180000);
 
 /* ---------------------------------------------------------------- étlap */
 const trSec = s => (lang !== 'hu' && TR.sections[s.id] && TR.sections[s.id][lang]) || s.name;
@@ -137,7 +137,7 @@ async function loadOffers() {
 let wkeMain = 0; // hétvégi ajánlat: melyik főételt választotta (ha több van)
 function renderOffers() {
   if (!OFF) return;
-  renderEvents(); renderHoliday(); renderDisco();
+  renderEvents(); renderHoliday(); renderDisco(); renderTease(); renderHeroNap();
   const w = OFF.weekend, el = $('offWeekend');
   if (w) {
     const tag = w.days_left <= 0 ? T('wkendToday') : w.days_left === 1 ? T('wkendTomorrow') : T('wkendSunday');
@@ -264,9 +264,8 @@ addEventListener('hashchange', () => {
 // ---- Vadvirág Disco: a két decemberi buli plakáttal, a reklámvideóval és asztalfoglalással.
 // A szerver a "show_from" naptól szilveszterig küldi, és minden bulit a napja után kivesz.
 function renderDisco() {
-  const d = OFF && OFF.disco, el = $('disco'), hp = $('heroDc'), tz = $('dcTease');
+  const d = OFF && OFF.disco, el = $('disco'), hp = $('heroDc');
   el.hidden = !d || !DCPAGE; hp.hidden = !d || DCPAGE;
-  tz.hidden = !d || !!SUBPAGE || !(d.parties || []).length;
   if (!d) { if (DCPAGE && OFF) location.replace(homeHref()); return; }
   hp.href = dcHref();
   if (!DCPAGE && location.hash === '#disco') return location.replace(dcHref());
@@ -274,12 +273,6 @@ function renderDisco() {
   hp.dataset.when = (ps[0] && ps[0].date) || '';
   hp.innerHTML = `<span class="gi"><img src="/img/disco/pipacs-xs.webp" alt="" width="44" height="44"></span><span><b>${esc(L10(d.title))}</b><small>${esc(ps.map(p => `${evDay(p.date, { month: 'short', day: 'numeric' })} ${p.star}`).join(' · '))}</small></span><span class="go">›</span>`;
   const leftOf = p => p.days_left <= 0 ? T('evToday') : p.days_left === 1 ? T('evTomorrow') : T('evDays', { n: p.days_left });
-  // kis ablak az Ajánlatok tetején: a következő bulik egy pillantásra, koppintásra a Disco oldal
-  tz.href = dcHref();
-  tz.innerHTML = `<span class="dctz-head"><img class="dctz-logo" src="/img/disco/logo.webp" alt="${esc(L10(d.title))}" width="760" height="345" decoding="async"><span class="dctz-k">${esc(T('dcTzTag'))}</span></span>
-    <span class="dctz-list">${ps.map((p, i) => `<span class="dctz-p" style="--i:${i}"><img class="dctz-post" src="${esc(p.poster)}" alt="" width="720" height="900" loading="lazy" decoding="async"><span class="dctz-tx"><span class="dctz-d">${esc(cap(evDay(p.date, { month: 'short', day: 'numeric', weekday: 'long' })))}<em>${esc(leftOf(p))}</em></span><b>${esc(p.star)}</b><small>${esc(L10(p.title))}</small></span></span>`).join('')}</span>
-    <span class="dctz-go">${esc(T('dcTzGo'))}<i aria-hidden="true">›</i></span>`;
-  requestAnimationFrame(() => { if (!tz.classList.contains('in')) seenIO ? seenIO.observe(tz) : tz.classList.add('in'); });
   const card = (p, i) => {
     const left = leftOf(p);
     return `<article class="dc-card" style="--i:${i}">
@@ -304,7 +297,20 @@ $('disco').addEventListener('click', ev => {
   if (tgt(ev)?.closest('.dc-fb')) track('ev', { n: 'disco_fb' });
 });
 $('heroDc').addEventListener('click', () => track('ev', { n: 'disco_hero' }));
-$('dcTease').addEventListener('click', () => track('ev', { n: 'disco_tease' }));
+// ---- „Közelgő” ablak az Ajánlatok tetején: a bulik és a rendezvények dátum szerint, koppintásra a részletek.
+function renderTease() {
+  const tz = $('dcTease'), d = OFF && OFF.disco;
+  const dc = ((d && d.parties) || []).map(p => ({ date: p.date, left: p.days_left, img: p.poster, name: p.star, sub: L10(p.title), href: dcHref() }));
+  const ev = ((OFF && OFF.events) || []).map(e => ({ date: e.date, left: e.days_left, img: e.art || e.icon, name: L10(e.title), sub: e.time ? evWhen(e) : '', href: '#esemenyek', ev: 1 }));
+  const list = [...dc, ...ev].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
+  tz.hidden = !list.length || !!SUBPAGE; if (tz.hidden) return;
+  const left = n => n <= 0 ? T('evToday') : n === 1 ? T('evTomorrow') : T('evDays', { n });
+  tz.innerHTML = `<div class="dctz-head">${dc.length ? `<img class="dctz-logo" src="/img/disco/logo.webp" alt="${esc(L10(d.title))}" width="760" height="345" decoding="async">` : ''}<span class="dctz-k">${esc(T(ev.length ? 'dcTzAll' : 'dcTzTag'))}</span></div>
+    <div class="dctz-list">${list.map((p, i) => `<a class="dctz-p${p.ev ? ' ev' : ''}" href="${esc(p.href)}" style="--i:${i}">${p.img ? `<img class="dctz-post" src="${esc(p.img)}" alt="" width="720" height="900" loading="lazy" decoding="async">` : ''}<span class="dctz-tx"><span class="dctz-d">${esc(cap(evDay(p.date, { month: 'short', day: 'numeric', weekday: 'long' })))}<em>${esc(left(p.left))}</em></span><b>${esc(p.name)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</span></a>`).join('')}</div>
+    ${dc.length ? `<a class="dctz-go" href="${esc(dcHref())}">${esc(T('dcTzGo'))}<i aria-hidden="true">›</i></a>` : ''}`;
+  requestAnimationFrame(() => { if (!tz.classList.contains('in')) seenIO ? seenIO.observe(tz) : tz.classList.add('in'); });
+}
+$('dcTease').addEventListener('click', e => { if (tgt(e)?.closest('a')) track('ev', { n: 'disco_tease' }); });
 // ---- Adventi naptár: naponta egy ajtó. Az ajándék a telefonszámhoz tartozik: online rendelésnél
 // magától bekerül, az étteremben a kódot (QR) kell megmutatni. A jövőbeli ajtók tartalmát a szerver se küldi el.
 const ADV = { d: null, me: null, st: null, sel: '', form: false, busy: false, err: '', msg: '', anim: '', fx: '', fxDay: '', kod: '', pv: null };
@@ -556,6 +562,8 @@ function tidyHero() {
   vis.sort((a, b) => (a.dataset.soon ? 1 : 0) - (b.dataset.soon ? 1 : 0) || (a.dataset.when || '9999').localeCompare(b.dataset.when || '9999'));
   const dc = vis.indexOf($('heroDc'));                 // a Vadvirág Disco mindig a második
   if (dc >= 0 && dc !== 1 && vis.length > 1) vis.splice(1, 0, vis.splice(dc, 1)[0]);
+  const nap = vis.indexOf($('heroNap'));               // a mai napi ajánlat mindig az első
+  if (nap > 0) vis.unshift(vis.splice(nap, 1)[0]);
   vis.forEach(a => list.append(a));
   list.hidden = !vis.length;
 }
@@ -855,7 +863,7 @@ function renderWeekly() {
   const art = m.img ? `<div class="wk-art"><picture><source media="(max-width:760px)" srcset="/img/${esc(m.img)}-m.webp"><img src="/img/${esc(m.img)}.webp" alt="" width="1600" height="300" decoding="async"></picture><div class="wk-art-t">${ttl}</div></div>` : '';
   el.classList.toggle('has-art', !!m.img);
   el.innerHTML = `${art}<div class="wk-head">${m.img ? '' : ttl}
-    <div class="wk-prices" role="group">${price(2, m.two, 'weeklyTwoSub')}${price(3, m.three, 'weeklyThreeSub')}</div></div>
+    <div class="wk-prices" role="group">${price(2, m.two, 'weeklyTwoSub')}${price(3, m.three, 'weeklyThreeSub')}</div></div>${wkStar(d)}
     <div class="wk-days" role="tablist">${m.days.map(x => `<button class="wk-day" role="tab" data-day="${x.date}" aria-selected="${x.date === wkDay}">${esc(fmtDay(x.date, { weekday: 'long' }))}<small>${esc(isoDay(x.date).toLocaleDateString(LOC(), { month: 'short', day: 'numeric' }))}</small>${x.date === OFF.today ? `<small class="today">${esc(T('weeklyToday'))}</small>` : ''}</button>`).join('')}</div>
     <div class="wk-cols${wkSwap ? ' swap' : ''}" role="tabpanel" style="--dir:${wkSwap * 14}px">
       <fieldset class="wk-col" style="border:0;padding:0;margin:0"><legend><h4>${esc(T('weeklySoups'))}</h4></legend>${d.soups.map((s, i) => opt('wkSoup', i, '•', L10(s))).join('')}</fieldset>
@@ -864,6 +872,9 @@ function renderWeekly() {
     ${d.dessert ? `<p class="wk-dessert${wkCourses === 3 ? ' on' : ''}"><span class="k">${esc(T('weeklyDessert'))}</span><span>${esc(L10(d.dessert))}</span></p>` : ''}
     <div class="wk-foot">${wkFoot(m, d)}</div>`;
   if ($('wkOrder')) $('wkOrder').href = quickHref(weeklyText(m, d));
+  // keskeny telefonon a kiválasztott nap ne lógjon ki a sorból
+  const tabs = el.querySelector('.wk-days'), on = tabs && tabs.querySelector('[aria-selected="true"]');
+  if (on) tabs.scrollLeft = on.offsetLeft - tabs.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2;
   wkSwap = 0;
 }
 // Napi ajánlat: hétköznap 9:00–14:00 rendelhető, mindig az aznapi. 9:00 és 11:00 között előrendelés,
@@ -872,22 +883,36 @@ function renderWeekly() {
 const DAILY = { from: 9 * 60, free: 11 * 60, to: 14 * 60 };
 const nowMin = () => (OFF && OFF.now_min != null) ? OFF.now_min + Math.floor((Date.now() - (OFF._t || Date.now())) / 60000) : 12 * 60;
 function dailyState() { if (M && M.closed_today) return 'closed'; const n = nowMin(); return n < DAILY.from ? 'before' : n < DAILY.free ? 'pre' : n < DAILY.to ? 'open' : 'closed'; }
+// az ingyenes kiszállítás sávja: ma 11 óráig, illetve a következő napoknál látszik
+const wkStar = d => (d.date === OFF.today ? /before|pre/.test(dailyState()) : d.date > OFF.today) ? `<p class="wk-star"><b>9–11</b><span>${esc(T('wkFreeB'))}<small>Zalaszentgrót, Zalaudvarnok, Zalaszentlászló</small></span></p>` : '';
+// a nyitó rész első sora hétköznap 14 óráig: a mai napi ajánlat
+const NAP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h18a9 9 0 0 1-6 8.5V21H9v-1.5A9 9 0 0 1 3 11Z"/><path d="M8 7.5c0-1.5 1.5-1.5 1.5-3M13 7.5c0-1.5 1.5-1.5 1.5-3"/></svg>';
+function renderHeroNap() {
+  const m = OFF && OFF.weekly, st = dailyState(), hp = $('heroNap');
+  hp.hidden = !!SUBPAGE || !m || st === 'closed' || !m.days.some(d => d.date === OFF.today);
+  if (hp.hidden) return;
+  hp.dataset.when = OFF.today;
+  hp.innerHTML = `<span class="gi">${NAP_ICON}</span><span><b>${esc(T('heroNap', { p: huf(m.two) }))}</b><small>${esc(T(st === 'open' ? 'heroNapOpen' : 'heroNapFree'))}</small></span><span class="go">›</span>`;
+}
+$('heroNap').addEventListener('click', e => { e.preventDefault(); track('ev', { n: 'weekly_hero' }); toNapi(true); });
+// #napi (nyitó rész, /heti link, rendelőoldal): egyenesen a napi ajánlat kártyájára; ha épp nincs, az ajánlatokhoz
+function toNapi(smooth) { const el = $('offWeekly'); (el.hidden ? $('ajanlat') : el).scrollIntoView({ behavior: smooth && !reduced ? 'smooth' : 'auto', block: 'start' }); }
+addEventListener('hashchange', () => { if (location.hash === '#napi') toNapi(true); });
 function wkFoot(m, d) {
   const price = huf(wkCourses === 3 ? m.three : m.two);
-  const free = `<p class="wk-free">${esc(T('weeklyFree'))}</p>`;
   if (d.date === OFF.today) {
     const st = dailyState();
-    if (st === 'pre' || st === 'open') return `<p>${esc(T('weeklyHint'))}</p>${st === 'pre' ? free : ''}<a class="btn btn-red btn-lg" id="wkOrder" href="#">${esc(T(st === 'pre' ? 'weeklyPre' : 'weeklyOrder'))} · ${price} Ft</a>`;
-    if (st === 'before') return `<p>${esc(T('weeklyRule'))}</p>${free}<span class="btn btn-lg wk-later" aria-disabled="true">${esc(T('weeklyLater'))}</span>`;
+    if (st === 'pre' || st === 'open') return `<p>${esc(T('weeklyHint'))}</p><a class="btn btn-red btn-lg" id="wkOrder" href="#">${esc(T(st === 'pre' ? 'weeklyPre' : 'weeklyOrder'))} · ${price} Ft</a>`;
+    if (st === 'before') return `<p>${esc(T('weeklyRule'))}</p><span class="btn btn-lg wk-later" aria-disabled="true">${esc(T('weeklyLater'))}</span>`;
     return `<p>${esc(T('weeklyRule'))}</p><span class="btn btn-lg wk-later" aria-disabled="true">${esc(T('weeklyClosed'))}</span>`;
   }
   const day = isoDay(d.date).toLocaleDateString(LOC(), { weekday: 'long' });
   const past = d.date < OFF.today;
-  return `<p>${esc(T('weeklyRule'))}</p>${past ? '' : free}<span class="btn btn-lg wk-later" aria-disabled="true">${esc(past ? T('weeklyPast') : T('weeklyOnDay', { day }))}</span>`;
+  return `<p>${esc(T('weeklyRule'))}</p><span class="btn btn-lg wk-later" aria-disabled="true">${esc(past ? T('weeklyPast') : T('weeklyOnDay', { day }))}</span>`;
 }
 // percenként: ha közben 9:00, 11:00 vagy 14:00 lett, frissítjük a gombot
 let lastDaily = null;
-setInterval(() => { if (!OFF || !OFF.weekly) return; const s = dailyState(); if (lastDaily !== null && s !== lastDaily) renderWeekly(); lastDaily = s; }, 30000);
+setInterval(() => { if (!OFF || !OFF.weekly) return; const s = dailyState(); if (lastDaily !== null && s !== lastDaily) { renderWeekly(); renderHeroNap(); } lastDaily = s; }, 30000);
 function weeklyText(m, d) {
   const three = wkCourses === 3;
   const dd = isoDay(d.date);
@@ -1608,7 +1633,7 @@ function syncOffers() {
   if (!any && !offersSettled) return;
   $('ajanlat').hidden = !any; $$('a[href="#ajanlat"]:not(.hero-pre)').forEach(a => { a.hidden = !any; });
 }
-Promise.allSettled([loadMenu(), loadOffers(), loadPz(), loadPre(), loadGw(), loadAdv()]).then(() => { offersSettled = true; syncOffers(); });
+Promise.allSettled([loadMenu(), loadOffers(), loadPz(), loadPre(), loadGw(), loadAdv()]).then(() => { offersSettled = true; syncOffers(); if (location.hash === '#napi' && !SUBPAGE) requestAnimationFrame(() => toNapi()); });
 requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('ready')));
 }
 

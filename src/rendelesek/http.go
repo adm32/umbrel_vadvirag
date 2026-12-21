@@ -448,6 +448,7 @@ func (a *App) routes() http.Handler {
 	mux.HandleFunc("GET /api/public/promo", a.handlePublicPromo)
 	mux.HandleFunc("POST /api/public/order", a.handlePublicOrder)
 	mux.HandleFunc("POST /api/public/quick", a.handlePublicQuick)
+	mux.HandleFunc("POST /api/public/quote", a.handlePublicQuote)
 	mux.HandleFunc("GET /api/public/order/{token}", a.handlePublicStatus)
 	mux.HandleFunc("POST /api/public/message", a.handlePublicMessage)
 	mux.HandleFunc("GET /api/public/preorder", a.handlePublicPreorder)

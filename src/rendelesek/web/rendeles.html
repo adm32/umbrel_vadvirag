@@ -63,7 +63,7 @@ header h1{font:italic 600 26px Lora,serif;margin-top:6px}
 .search input{flex:1;border:0;outline:0;background:transparent;height:100%;min-width:0}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:10px 16px 2px;margin:0 -16px;scroll-padding:0 16px}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--ink2);white-space:nowrap;transition:background var(--t-hover) var(--e-out),color var(--t-hover) var(--e-out),border-color var(--t-hover) var(--e-out)}
+.chip{flex:none;padding:9px 15px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:15px;font-weight:600;color:var(--ink2);white-space:nowrap;transition:background var(--t-hover) var(--e-out),color var(--t-hover) var(--e-out),border-color var(--t-hover) var(--e-out)}
 .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .chip{position:relative}.chip::after{content:"";position:absolute;inset:-4px -2px}
 .chip:active{transform:scale(.95)}
@@ -78,7 +78,7 @@ section h2{font:italic 600 26px Lora,serif;margin:0 2px 10px}
 .it .tx{flex:1;min-width:0}
 .it .nm{font:600 17px/1.25 Lora,serif}
 .it .ds{color:var(--ink2);font-size:14px;margin-top:3px}
-.it .al{color:var(--ink2);font-size:12px;margin-top:4px}
+.it .al{color:var(--ink2);font-size:13px;margin-top:4px}
 .it .pr{font-weight:700;font-size:15px;white-space:nowrap;margin-top:6px}
 .add{width:44px;height:44px;border-radius:50%;background:linear-gradient(180deg,#d4190d,#b5120a);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 4px 12px #c4140a40;transition:transform var(--t-move) var(--e-out)}
 .add:active{transform:scale(.9)}
@@ -89,12 +89,12 @@ section h2{font:italic 600 26px Lora,serif;margin:0 2px 10px}
 .step b{min-width:18px;text-align:center;font-size:16px}
 .vars{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .var{display:flex;align-items:center;gap:8px;text-align:left;border:1.5px solid var(--red);color:var(--red);border-radius:12px;padding:8px 12px;min-height:44px;font-size:14px;font-weight:600;position:relative;transition:background var(--t-hover) var(--e-out),color var(--t-hover) var(--e-out)}
-.var small{font-weight:500;color:var(--ink2);white-space:nowrap}
+.var small{font-size:15px;font-weight:600;color:var(--ink);white-space:nowrap}
 .var .q{position:absolute;top:-9px;right:-9px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--red);color:#fff;font-size:12px;line-height:22px;text-align:center;box-shadow:0 0 0 2px var(--card)}
 .var:active{background:var(--red);color:#fff}
 .pg{display:grid;grid-template-columns:6.6em repeat(var(--c),minmax(0,1fr));gap:6px 8px;align-items:center;margin-top:10px;max-width:420px}
-.pg .gh{align-self:end;font-size:12px;font-weight:700;color:var(--ink2);text-align:center;line-height:1.2}.pg .gh small{display:block;font-weight:500;font-size:11px}
-.pg .gr{font-size:14px;font-weight:700;padding-right:4px;line-height:1.15}.pg .gr small{display:block;font-size:11px;font-weight:500;color:var(--ink2)}
+.pg .gh{align-self:end;font-size:14px;font-weight:700;color:var(--ink2);text-align:center;line-height:1.2}.pg .gh small{display:block;font-weight:500;font-size:12.5px}
+.pg .gr{font-size:14px;font-weight:700;padding-right:4px;line-height:1.15}.pg .gr small{display:block;font-size:12.5px;font-weight:500;color:var(--ink2)}
 .pg .var{justify-content:center;padding:8px 6px;font-weight:700}
 /* ételfotó: kicsi kép a kártya bal felén, koppintásra nagyban */
 .ph{position:relative;display:block;padding:0;-webkit-appearance:none;appearance:none;width:108px;height:108px;border-radius:16px;overflow:hidden;background:#ece3d1;box-shadow:0 1px 2px #2a28231f,0 8px 16px -12px #2a282380;transition:transform var(--t-move) var(--e-out)}
@@ -109,7 +109,7 @@ section h2{font:italic 600 26px Lora,serif;margin:0 2px 10px}
 .it.wp .pr{grid-column:2;grid-row:5;align-self:center;margin-top:8px}
 .it.wp>.add,.it.wp>.step{grid-column:3;grid-row:5;align-self:end}
 .it.wp .vars,.it.wp .pg{grid-column:1/-1;grid-row:6}
-.phn{color:var(--ink2);font-size:13px;text-align:center;margin:18px 0 0}
+.phn{color:var(--ink2);font-size:14px;text-align:center;margin:18px 0 0}
 dialog.phd{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent}
 dialog.phd[open]{display:grid;place-items:center}
 dialog.phd::backdrop{background:#120b08ee}
@@ -120,7 +120,7 @@ dialog.phd::backdrop{background:#120b08ee}
 .phd .x{position:fixed;top:14px;right:14px;width:44px;height:44px;border-radius:50%;background:#ffffff1f;color:#fff;display:grid;place-items:center}
 .phd .x svg{width:22px;height:22px}
 @keyframes phIn{from{transform:scale(.94);opacity:0}}
-.nb{display:inline-block;vertical-align:2px;margin-left:6px;background:var(--red);color:#fff;font-size:11px;font-weight:700;line-height:1;padding:4px 8px;border-radius:99px;letter-spacing:.02em}
+.nb{display:inline-block;vertical-align:2px;margin-left:6px;background:var(--red);color:#fff;font-size:12.5px;font-weight:700;line-height:1;padding:4px 8px;border-radius:99px;letter-spacing:.02em}
 .empty{color:var(--ink2);text-align:center;padding:40px 0}
 
 /* kosár sáv */
@@ -199,9 +199,9 @@ dialog.phd::backdrop{background:#120b08ee}
 .btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 22px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--red);font-weight:700;text-decoration:none;margin-top:18px}
 .btn2 svg{width:20px;height:20px}
 .recap{text-align:left;margin-top:26px;white-space:pre-line;font-size:15px;line-height:1.55;padding:14px 16px}
-.toast{position:fixed;left:50%;top:14px;z-index:90;transform:translate(-50%,-150%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:15px;font-weight:600;transition:transform var(--t-pop) var(--e-pop);white-space:nowrap}
+.toast{position:fixed;left:50%;top:14px;z-index:90;transform:translate(-50%,calc(-100% - 24px));background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:15px;font-weight:600;transition:transform var(--t-pop) var(--e-pop);white-space:nowrap}
 .toast.show{transform:translate(-50%,0)}
-.foot{text-align:center;color:var(--ink2);font-size:13px;margin:34px 0 10px;line-height:1.5}
+.foot{text-align:center;color:var(--ink2);font-size:14px;margin:34px 0 10px;line-height:1.5}
 /* kezdőképernyőre tehető alkalmazás */
 .appc{display:flex;align-items:center;gap:12px;width:100%;max-width:520px;margin:14px auto 0;padding:12px 12px 12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);text-align:left}
 .appc img{flex:none;width:46px;height:46px;border-radius:12px;box-shadow:0 4px 10px #c4140a33}
@@ -262,7 +262,7 @@ dialog.pkd::backdrop{background:#1a120c88}
 /* heti akció: családi pizza + ajándék üdítő */
 .offer.pz{background:linear-gradient(120deg,#c4140a,#e0420c 60%,#f08a12);box-shadow:0 12px 26px -12px #e0420ccc}
 .offer.pz .ic{flex:none;width:40px;height:40px;border-radius:12px;background:#ffd23f;color:#7a1500;display:grid;place-items:center;font-size:22px;transform:rotate(-6deg)}
-.var .gf{position:absolute;top:-9px;left:8px;background:#ffd23f;color:#5a1a00;font-size:10.5px;font-weight:700;line-height:17px;padding:0 6px;border-radius:6px;white-space:nowrap;box-shadow:0 0 0 2px var(--card)}
+.var .gf{position:absolute;top:-10px;left:8px;background:#ffd23f;color:#5a1a00;font-size:12px;font-weight:700;line-height:17px;padding:0 6px;border-radius:6px;white-space:nowrap;box-shadow:0 0 0 2px var(--card)}
 .ln.gift{background:#fff8e1}.ln.gift .tx{font-weight:600}
 .gseg{display:flex;gap:4px;background:#f1e6c8;border-radius:11px;padding:3px;flex:none}
 .gseg button{height:36px;padding:0 11px;border-radius:9px;font-size:14px;font-weight:700;color:#7a5a32;transition:background var(--t-hover) var(--e-out),color var(--t-hover) var(--e-out),box-shadow var(--t-hover) var(--e-out)}
@@ -283,7 +283,7 @@ dialog.pkd::backdrop{background:#1a120c88}
 .track .s.cur i{box-shadow:0 0 0 5px color-mix(in srgb,var(--green) 22%,transparent)}
 .track .s.bad i{background:var(--red)}
 .nudge{margin:16px auto 0;max-width:420px;background:#fff6e6;border:1px solid #f1d7a6;color:#7a4a00;border-radius:14px;padding:12px 14px;font-size:15px}
-.priv{color:var(--ink3);font-size:12.5px;text-align:center;margin-top:14px;line-height:1.5}
+.priv{color:var(--ink2);font-size:14px;text-align:center;margin-top:14px;line-height:1.5}
 @media (min-width:700px){header{padding-top:36px}.it{padding:16px 18px}}
 /* telefonon a „Főoldal” gomb külön sorban, ne lógjon rá a logóra; a felső kártyák tömörebben */
 @media (max-width:699px){header:has(.home:not([hidden])){padding-top:64px}.offer,.quick{margin-top:10px}.quick small{display:none}}
@@ -327,7 +327,7 @@ dialog.pkd::backdrop{background:#1a120c88}
     <div class="box" id="lines"></div>
     <div class="box" id="advLines"></div>
     <div class="box" id="quickBox" style="display:none"><textarea id="qtext" rows="5" placeholder="pl. 2 gulyásleves, 1 nagy (50 cm) Vadvirág pizza, 2 rántott szelet hasábburgonyával, 1 kóla"></textarea></div>
-    <div class="hint" id="quickHint" style="display:none">Írd le nyugodtan a saját szavaiddal. Ha valami nem egyértelmű, visszahívunk. A végösszeget visszaigazoláskor közöljük.</div>
+    <div class="hint" id="quickHint" style="display:none">Írd le nyugodtan a saját szavaiddal. Ha valami nem egyértelmű, visszahívunk.</div>
 
     <div class="lbl">Átvétel</div>
     <div class="seg" id="modeSeg">
@@ -420,7 +420,7 @@ function toast(t){if(document.querySelector('.sheet.open'))return;const e=$('toa
 
 async function load(){
   try{
-    const r=await fetch('/api/public/menu',{cache:'no-store'});if(!r.ok)throw 0;if(r.headers.get('X-Vadvirag-Site')){$('homeLink').hidden=false;viaSite=true;siteTrack('ev',{n:'order_page'})} // a weboldalon keresztül nyitották meg
+    const r=await fetch('/api/public/menu',{cache:'no-store'});if(!r.ok)throw 0;if(r.headers.get('X-Vadvirag-Site')){$('homeLink').hidden=false;viaSite=true;if(/[?&]utm_/.test(location.search))siteTrack('view',{q:location.search,r:document.referrer,l:'hu',w:screen.width,h:screen.height});siteTrack('ev',{n:'order_page'})} // a weboldalon keresztül nyitották meg
     M=await r.json();if(!M.sections)throw 0;
   }catch(e){$('menu').innerHTML=`<div class="empty">Az étlap most nem tölthető be.<br>Próbáld újra pár perc múlva, vagy rendelj telefonon: <a href="${telHref()}"><b>${phone}</b></a></div>`;return}
   phone=M.phone||phone;$('phoneTop').textContent=phone;$('callTop').href=telHref();$('callFoot').textContent=phone;$('callFoot').href=telHref();
@@ -433,7 +433,7 @@ async function load(){
   renderMenu();updateCart();
   const tok=(location.hash.match(/r=([a-z0-9]+)/)||[])[1];
   if(tok)showStatus(tok);else checkActive();
-  {const lq=new URLSearchParams(location.search);if((location.hash==='#leiras'||lq.has('leiras'))&&isOpen)setTimeout(()=>{openQuick();const t=lq.get('leiras');if(t)$('qtext').value=t.slice(0,1500)},300)}
+  {const lq=new URLSearchParams(location.search);if((location.hash==='#leiras'||lq.has('leiras'))&&isOpen)setTimeout(()=>openQuick(lq.get('leiras')),300)}
   fromSite();setTimeout(showConsent,1500);
   renderAppSlot();if(APP.standalone)siteTrack('ev',{n:'app_open'});
   loadOffers();
@@ -615,11 +615,11 @@ $('q').addEventListener('input',()=>renderMenu());
 // Ajánlatok (hétvégi ajánlat, heti menü) – a weboldal küldi; a rendeléskezelő saját címén nincs, ilyenkor nem látszik.
 async function loadOffers(){$('offers').innerHTML=pzOffer();try{const r=await fetch('/api/ajanlat',{cache:'no-store'});if(!r.ok)return;const o=await r.json();let h='';
   const w=o.weekend;if(w&&isOpen){const names=w.courses.map(c=>c.name.hu).join(' + ');const tag=w.days_left<=0?'csak ma':w.days_left===1?'ma és holnap':'vasárnapig';
-    h+=`<button class="offer" onclick="openQuick();$('qtext').value=this.dataset.t" data-t="${esc('Hétvégi ajánlat: '+names+' ('+huf(w.price)+' Ft)')}"><span><b>${esc(w.title.hu)} · <span style="white-space:nowrap">${huf(w.price)} Ft</span></b><small>${esc(names)} (${tag})</small></span><span class="go">Kérem ›</span></button>`}
+    h+=`<button class="offer" onclick="openQuick(this.dataset.t)" data-t="${esc('Hétvégi ajánlat: '+names+' ('+huf(w.price)+' Ft)')}"><span><b>${esc(w.title.hu)} · <span style="white-space:nowrap">${huf(w.price)} Ft</span></b><small>${esc(names)} (${tag})</small></span><span class="go">Kérem ›</span></button>`}
   if(o.now_min!=null)dailyClock={min:o.now_min,t:Date.now()};
   const m=o.weekly;if(m){const td=m.days.some(d=>d.date===o.today),st=dailyState();const can=td&&(st==='pre'||st==='open');
     const sm=!td?'Hétköznap 9:00–14:00, mindig az aznapi':st==='before'?'Ma 9:00–14:00 között rendelhető · 9:00–11:00 között ingyenes kiszállítás Zalaszentgrótra, Zalaudvarnokra, Zalaszentlászlóra':st==='pre'?'11:00-ig rendelve ingyenes kiszállítás Zalaszentgrótra, Zalaudvarnokra és Zalaszentlászlóra':st==='open'?'Leves + főétel – ma 14:00-ig rendelhető':'A mai napi ajánlat 14:00-ig volt rendelhető';
-    h+=`<a class="offer wk" href="/#ajanlat"><span><b>${td?'Mai napi ajánlat':m.upcoming?'Jövő heti napi ajánlatok':'Napi ajánlat'} · <span style="white-space:nowrap">${huf(m.two)} Ft-tól</span></b><small>${esc(sm)}</small></span><span class="go">${can?'Kérem ›':'Megnézem ›'}</span></a>`}
+    h+=`<a class="offer wk" href="/#napi"><span><b>${td?'Mai napi ajánlat':m.upcoming?'Jövő heti napi ajánlatok':'Napi ajánlat'} · <span style="white-space:nowrap">${huf(m.two)} Ft-tól</span></b><small>${esc(sm)}</small></span><span class="go">${can?'Kérem ›':'Megnézem ›'}</span></a>`}
   try{const pr=await (await fetch('/api/public/preorder',{cache:'no-store'})).json();if(pr.open){const of=pr.offer;
     h=`<a class="offer" href="/#ajanlat"><span><b>${esc(of.title.hu)} · <span style="white-space:nowrap">${huf(of.main_price)} Ft-tól</span></b><small>Előrendelés helyben, elvitelre vagy kiszállítással</small></span><span class="go">Megnézem ›</span></a>`+h}}catch(e){}
   $('offers').innerHTML=pzOffer()+h}catch(e){}}
@@ -628,7 +628,7 @@ let dailyClock=null;const DAILY_FREE=['Zalaszentgrót','Zalaudvarnok','Zalaszent
 function dailyMin(){return dailyClock?dailyClock.min+Math.floor((Date.now()-dailyClock.t)/60000):-1}
 function dailyState(){const n=dailyMin();return n<0?'':n<540?'before':n<660?'pre':n<840?'open':'closed'}
 function dailyFree(){if(mode!=='delivery'||dailyState()!=='pre'||!/^\s*(Napi ajánlat|Heti menü)/.test($('qtext').value))return false;return DAILY_FREE.includes($('city').value)}
-function openQuick(){quick=true;siteTrack('ev',{n:'quick_open'});openCheckout(true);setTimeout(()=>$('qtext').focus(),350)}
+function openQuick(tx){if(tx)$('qtext').value=tx.slice(0,1500);quick=true;siteTrack('ev',{n:'quick_open'});openCheckout(true);setTimeout(()=>$('qtext').focus(),350)}
 function openCheckout(q){quick=!!q;renderCheckout();$('toast').classList.remove('show');$('checkout').classList.add('open');pushSheet();$('cartbar').classList.remove('show');document.body.style.overflow='hidden';
   const saved=meGet();['name','phone','email','street'].forEach(f=>{if(saved[f]&&!$(f).value)$(f).value=saved[f]});if(saved.city&&!$('city').value){$('city').value=saved.city}if(saved.mode)setMode(saved.mode);renderSum()}
 function closeCheckout(fromPop){$('checkout').classList.remove('open');document.body.style.overflow='';updateCart();if(!fromPop)popSheet()}
@@ -684,10 +684,15 @@ function renderSum(){if(quick)return renderQuickSum();const t=totals();let feeTx
   $('send').textContent=closedToday?'Ma már bezártunk':!isOpen?'Az online rendelés most szünetel':t.n?`Rendelés elküldése · ${huf(tot)}${mode==='delivery'&&t.fee<0?' Ft + szállítás':' Ft'}`:'A kosár üres';$('send').disabled=!t.n||!isOpen;
   $('feeHint').textContent=mode!=='delivery'?'':t.fee===null?'Csak a listában szereplő településekre szállítunk. Ha a tiéd nincs köztük, válaszd az elvitelt, vagy hívj minket.':t.fee<0?'Erre a településre egyedileg egyeztetjük a díjat – visszahívunk.':`Szállítási díj ide: ${huf(t.fee)} Ft.`;
 }
-function renderQuickSum(){const t=totals();const free=dailyFree();
+// a napi ajánlat pontos ára még küldés előtt (a szerver számolja); szabad szövegnél marad a „visszaigazoláskor közöljük”
+let QP={k:'',r:null},qpT;
+const qpKey=()=>[$('qtext').value.trim(),mode,mode==='delivery'?$('city').value:'',dailyFree()].join('|');
+function quote(k){if(k===QP.k)return;QP={k,r:null};clearTimeout(qpT);if($('qtext').value.trim().length<3)return;
+  qpT=setTimeout(async()=>{try{const r=await fetch('/api/public/quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:$('qtext').value,mode,city:$('city').value})});const d=r.ok?await r.json():null;if(QP.k===k&&d&&d.exact){QP.r=d;if(quick)renderSum()}}catch(e){}},350)}
+function renderQuickSum(){const t=totals();const free=dailyFree();const k=qpKey();quote(k);const q=QP.r,ft=!q||(mode==='delivery'&&t.fee===null)?null:q.total;
   const fee=mode==='delivery'?(t.fee===null?'válassz települést':free?'ingyenes (előrendelés 11:00 előtt)':huf(t.fee)+' Ft'):'';
-  $('sum').innerHTML=`${mode==='delivery'?`<div><span>Szállítás</span><span>${fee}</span></div>`:''}<div><span>Ételek és csomagolás</span><span>visszaigazoláskor közöljük</span></div>${isOpen?gwLine(null):''}${pz()&&isOpen?`<span class="gw">🎁 ${esc(pz().variant)}-es pizza mellé ${esc(pz().gift)} ${pz().choices.map(esc).join(' vagy ')} jár ajándékba – írd mellé, melyiket kéred.</span>`:''}`;
-  $('send').textContent=closedToday?'Ma már bezártunk':!isOpen?'Az online rendelés most szünetel':'Rendelés elküldése';$('send').disabled=!isOpen;
+  $('sum').innerHTML=`${mode==='delivery'?`<div><span>Szállítás</span><span>${fee}</span></div>`:''}${q?`<div><span>Ételek</span><span>${huf(q.food)} Ft</span></div><div><span>Csomagolás (elviteles dobozok)</span><span>${huf(q.pack)} Ft</span></div>${ft===null?'':`<div class="tot"><span>Végösszeg</span><span>${huf(ft)} Ft</span></div>`}`:'<div><span>Ételek és csomagolás</span><span>visszaigazoláskor közöljük</span></div>'}${isOpen?gwLine(null):''}${pz()&&isOpen?`<span class="gw">🎁 ${esc(pz().variant)}-es pizza mellé ${esc(pz().gift)} ${pz().choices.map(esc).join(' vagy ')} jár ajándékba – írd mellé, melyiket kéred.</span>`:''}`;
+  $('send').textContent=closedToday?'Ma már bezártunk':!isOpen?'Az online rendelés most szünetel':'Rendelés elküldése'+(ft?` · ${huf(ft)} Ft`:'');$('send').disabled=!isOpen;
   $('feeHint').textContent=mode!=='delivery'?'':t.fee===null?'Csak a listában szereplő településekre szállítunk. Ha a tiéd nincs köztük, válaszd az elvitelt, vagy hívj minket.':free?'A napi ajánlat 11:00 előtti előrendelésénél ide nincs szállítási díj.':`Szállítási díj ide: ${huf(t.fee)} Ft.`;
 }
 $('qtext').addEventListener('input',()=>{if(quick)renderSum()});

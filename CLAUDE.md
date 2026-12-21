@@ -11,9 +11,10 @@ new function, because most helpers already exist.
   other sessions push here too.
 - A change to `src/rendelesek/menu.json` or `fees.go` needs a website build as well, because
   `src/weboldal/menu-fallback.json` is generated from them.
-- The weekly menu lives in `src/weboldal/ajanlatok.json`. Keep `ajanlat_test.go` passing and
-  extend it when the format changes.
+- Weekly menu: use `python3 tools/heti.py` (see its header), don't type the JSON by hand. It fills in known
+  translations and makes the Facebook images and post texts.
+- Before a UI release run `sh tools/dev/elonezet.sh` and look at the screenshots. It also fails on browser errors.
 - Don't add external libraries, fonts or scripts, and keep comments in served files short,
   because speed matters.
-- Facebook images (weekly menu HU/DE, Disco posters, profile pictures) are made with the scripts in
+- Facebook images (weekly menu HU/DE through `tools/heti.py --kepek`, Disco posters, profile pictures) are made with the scripts in
   `tools/grafika/` (see its README). Keep their output out of git.

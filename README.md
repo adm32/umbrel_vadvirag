@@ -11,7 +11,9 @@ vadvirag-iranyitopult/    Irányítópult: monitoring, statistics, ntfy (4749)  
 src/                      Go source, one folder per program
 tools/szallitasi_dij.py   delivery-fee calculator (OpenStreetMap distances → fee table), runs on a Mac
 tools/grafika/            Facebook images: weekly menu, Disco posters, profile pictures (see its README)
-tools/dev/                local testing: a stand-in Rendelések (mock) and a screenshot helper
+tools/heti.py             weekly menu: text → ajanlatok.json, Facebook images and post texts
+tools/dev/                local testing: `sh tools/dev/elonezet.sh` runs all three apps and takes screenshots (`NAP=…  PERC=600` = as if it were that day, 10:00); also a mock Rendelések and a screenshot helper
+docs/advent.md            how to run the advent calendar again
 check.sh                  builds and tests everything without touching bin/
 release.sh                one-step release: version, note, build, check, commit, push
 ```
@@ -30,7 +32,8 @@ How the three fit together:
 
 | Job | Edit | Then |
 |---|---|---|
-| Weekly menu, weekend offer, events (bál), holiday offer (karácsony, phone orders only) | `src/weboldal/ajanlatok.json` (tests: `ajanlat_test.go`). For a new event, copy an entry from `src/weboldal/testdata/esemenyek-pelda.json` (the past ball and Mikulás) into `"events"` | website release |
+| **Weekly menu** | Write the week in Hungarian into a text file (format: top of `tools/heti.py`), run `python3 tools/heti.py het.txt`. Dishes served before get their English and German from `tools/heti-archiv.json`; for new ones it prints the lines to fill in. Finished weeks move to the archive by themselves. Then `python3 tools/heti.py --kepek` makes both Facebook images and the post texts | website release |
+| Weekend offer, events (bál), holiday offer (karácsony, phone orders only) | `src/weboldal/ajanlatok.json` (live data checked by `ajanlat_elo_test.go`; rules tested on the frozen `testdata/ajanlatok-2026.json`). A weekend offer also needs its price in `weekendPrices` (`src/rendelesek/pricing.go`). For a new event, copy an entry from `src/weboldal/testdata/esemenyek-pelda.json` (the past ball and Mikulás) into `"events"` | website release |
 | Menu items, prices, sizes | `src/rendelesek/menu.json` (translations: `src/weboldal/site/data/menu-i18n.json`) | Rendelések **and** website release (the website's fallback menu is built from it) |
 | Drinks list | `src/weboldal/site/data/drinks.json` | website release |
 | Delivery fees per village | `defaultFees()` in `src/rendelesek/fees.go` (calculator: `tools/szallitasi_dij.py`) | Rendelések + website release |
@@ -39,12 +42,12 @@ How the three fit together:
 | Giveaway | `src/rendelesek/nyeremenyjatek.json` | Rendelések release |
 | Advent calendar (days, gifts, rules, draw) | `src/rendelesek/advent.json` (`show_from`/`show_until` turn it on and off; `art` = the drawing behind the door; tests: `advent_test.go`) | Rendelések release |
 | Christmas platters page | `/karacsony` is `index.html` with `class="pg-xm"` on `<html>` (made in `main.go`, `xmPage`); `site/app.js` shows only `#karacsony` there (`XMPAGE`), the main page only shows the hero button. Content: `holiday` in `ajanlatok.json` | weboldal release |
-| Advent calendar look (board picture, door drawings, door positions) | `src/weboldal/site/img/advent/` (`tabla.webp` 16:9 for computers, `tabla-m.webp` 3:4 for phones, one `<art>.webp` per door with a transparent background; made with Nano Banana) and `ADV_LAY` in `site/app.js` (door rectangles in picture units; `h` is the house door for the draw day). A new board picture must keep the same aspect ratio, and the doors must be moved to match it. Before the first door day the site shows only a "coming soon" card with a countdown (`advTease` in `site/app.js`). Once the draw has closed (`draw_closed` from Rendelések) the calendar and its hero item disappear from the website; codes keep working by e-mail and in the kitchen app | weboldal release |
+| Advent calendar look (board picture, door drawings, door positions) | `src/weboldal/site/img/advent/` (`tabla.webp` 16:9 for computers, `tabla-m.webp` 3:4 for phones, one `<art>.webp` per door with a transparent background; made with Nano Banana) and `ADV_LAY` in `site/app.js` (door rectangles in picture units; `h` is the house door for the draw day). A new board picture must keep the same aspect ratio, and the doors must be moved to match it. Before the first door day the site shows only a "coming soon" card with a countdown (`advTease` in `site/app.js`). Once the draw has closed (`draw_closed` from Rendelések) the calendar and its hero item disappear from the website; codes keep working by e-mail and in the kitchen app. Next year: `docs/advent.md` | weboldal release |
 | Facebook giveaway with a fixed list of names | `src/rendelesek/facebook_jatek.json` (empty `id` turns it off) | Rendelések release |
 | Dish photos | Square photo → `src/weboldal/site/img/etel/<slug>.webp` (800 px) and `<slug>-s.webp` (320 px), then `"img": "<slug>"` on the item in `src/rendelesek/menu.json` (several items may share one photo). `etelfoto_test.go` checks that every photo is used and exists in both sizes | Rendelések + website release |
 | Website texts (HU/DE/EN) | `src/weboldal/site/i18n.js` and `index.html` (`data-t="key"`) | website release |
-| Disco parties (star guest, date, posters, Facebook event) | `disco` in `src/weboldal/ajanlatok.json`: each party has `poster` (720×900), `poster_full` (1080×1350) and `event` (Facebook event URL, the Info button opens it; without it the button calls the restaurant). A party disappears after its day. The main page shows a small "Közelgő bulik" card (`#dcTease`) that opens `/disco`. Posters are made with `tools/grafika/disco-plakat/` | website release |
-| Weekly menu image for Facebook (HU + DE) | after the week is in `ajanlatok.json`: `tools/grafika/heti-menu/make.py <from-date>` | nothing to release |
+| Disco parties (star guest, date, posters, Facebook event) | `disco` in `src/weboldal/ajanlatok.json`: each party has `poster` (720×900), `poster_full` (1080×1350) and `event` (Facebook event URL, the Info button opens it; without it the button calls the restaurant). A party disappears after its day. The main page shows them in the "Közelgő" card (`#dcTease`, `renderTease`) together with the coming `events`, by date. Posters are made with `tools/grafika/disco-plakat/` | website release |
+| Short, measurable links for posters and posts (`/heti`, `/ebed`, `/rendelj`…) | `src/weboldal/rovidlinkek.json`; visitors show up under Látogatók → Kampánylinkek in the Irányítópult | website release |
 
 **Release** = `./release.sh <app> <version> "<Hungarian note>"` (`+` as the version = next patch number; several
 apps in one go: repeat the three arguments). It pulls, raises the version in both places, adds the note, builds,
@@ -68,6 +71,7 @@ Then press Update on both Umbrels.
 | `schedule.go` | Automatic changes (seasonal theme, offers) and their manual overrides |
 | `stats.go` | Visitor statistics without cookies, and the internal :9090 port for the Irányítópult |
 | `cleanup.go` | Cleaning the statistics (bots, own devices) |
+| `links.go` + `rovidlinkek.json` | Short links that carry a campaign name |
 | `menu-fallback.json` | **Generated** by `build.sh` from `../rendelesek/menu.json`. Don't edit it. |
 | `site/index.html` | The page: hero, offers, menu, events, gallery, delivery, contact. `/karacsony` and `/disco` are the same page with `pg-xm` / `pg-dc` on `<html>` (`subPages` in `main.go`), showing only that block. The hero's current offers sit in one light list (`#heroList`); `tidyHero` in `app.js` shows all of them, live ones first by date, "coming soon" ones last |
 | `site/app.js` | Everything interactive. Sections are marked `/* ---- name */`: nyelv, fejléc, nyitvatartás, étlap, ajánlatok (advent calendar, giveaway, events, weekly promotion, pre-order, daily offer, new burgers), allergének, „Mit egyek ma?”, kiszállítás, galéria, üzenet/foglalás, évszakok (falling decorations, fireworks, Christmas lights). |

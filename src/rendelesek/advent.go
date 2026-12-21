@@ -174,7 +174,14 @@ type adventData struct {
 
 var adventMu sync.Mutex
 
-func (a *App) adventPath() string { return filepath.Join(a.dataDir, "adventi.json") }
+// adventPath: minden év naptára külön fájlba kerül (2026: adventi.json, utána pl. adventi-2027.json),
+// így a régi nyertes és a régi kódok nem keverednek az újjal.
+func (a *App) adventPath() string {
+	if advent != nil && advent.ID != "advent-2026" {
+		return filepath.Join(a.dataDir, "adventi-"+strings.TrimPrefix(filepath.Base(advent.ID), "advent-")+".json")
+	}
+	return filepath.Join(a.dataDir, "adventi.json")
+}
 
 func (a *App) adventLoad() *adventData {
 	d := &adventData{}

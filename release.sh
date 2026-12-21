@@ -47,7 +47,7 @@ for app, ver, note in jobs:
     out[go], out[yml] = s, y
     msg.append(f'{title} {ver}: {note}')
 for f, s in out.items(): open(f, 'w', encoding='utf-8').write(s)
-open(sys.argv[1], 'w', encoding='utf-8').write('\n'.join(msg) + '\n')
+open(sys.argv[1], 'w', encoding='utf-8').write(', '.join(m.split(':')[0] for m in msg) + '\n\n' + '\n'.join(msg) + '\n')
 print('\n'.join(msg))
 PY
 

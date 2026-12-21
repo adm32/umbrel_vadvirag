@@ -6,19 +6,21 @@ and `playwright install chromium`. Every script works from its own folder; outpu
 
 | Folder | Makes | Run |
 |---|---|---|
-| `heti-menu/` | Weekly menu image for Facebook, Hungarian + German, 2160×2700 (4:5), on a watercolor background (`hatter.webp`, made with Gemini) | `python3 make.py 2026-12-21` (the week's `from` date in `src/weboldal/ajanlatok.json`; default: last week in the file) → `kesz/*.jpg` |
+| `heti-menu/` | Weekly menu image for Facebook, Hungarian + German, 2160×2700 (4:5), on a watercolor background (`hatter.webp`, made with Gemini) | `python3 tools/heti.py --kepek [2026-12-21]` (the week's `from` date; default: last week in the file) → `kesz/*.jpg` and `*.txt` |
 | `disco-plakat/` | Disco star-guest posters: portrait 1080×1350 (website + Facebook post) and landscape 1920×1005 (Facebook event cover) | `sh fetch_fonts.sh` once, then `python3 bg.py && python3 seq.py && python3 make.py && python3 grade.py` → `final-*.png` |
 | `profilkep/` | Round-safe 1080×1080 profile pictures with the Vadvirág Disco logo: `lila.py` (purple, the one chosen for the "Vadvirág Rendezvények" page), `piros.py` (red-gold, with and without "RENDEZVÉNYEK") | `python3 lila.py` |
 | `archiv/` | Older one-off scripts kept for reference (Facebook cover, narrated Disco TikTok video, advent TikTok story, earlier weekly-menu designs). Their inputs (videos, audio, Gemini pictures) are not in the repo and their paths point to the old session's `/tmp`. | read, adapt |
 
 ## Weekly menu (`heti-menu/make.py`)
 
-- Data comes from the week in `ajanlatok.json` (soups, A/B mains, C dessert, prices). The texts in
-  `T` (subtitle like "Advent negyedik hete", the Christmas note, file names) and the `SHORT` map
-  (shorter German dish names so lines don't wrap badly) are **per week: edit them each time**.
+- Data comes from the week in `ajanlatok.json` (or the archive). Per-week texts are optional: `fb` in the week (subtitle and
+  the four lines of the green card) and `de_s` on a dish (shorter German name). `tools/heti.py` writes both.
+- Between late November and Christmas it uses the advent-wreath background, otherwise `hatter-alap.webp` with the logo.
+  Weeks of 4–5 days get a slim price bar, so the dishes stay readable.
+- It also writes the post text next to each image (`kesz/*.txt`), with the measurable `/heti` link.
 - Layout: one card per day with a big red date "door" (advent-calendar look), a price card and a
   green note card, free-delivery line and phone + website at the bottom. A fit loop shrinks the
-  text (`--k`) until everything fits; it prints the dish font size (aim for ≥ 50 px).
+  text (`--k`) until everything fits; it prints the dish font size (aim for ≥ 50 px on 3-day weeks, ≥ 40 px on 5-day weeks).
 - The free-delivery window printed is 9:00–11:00 (matches the website since 2026-12-22).
 
 ## Disco posters (`disco-plakat/`)

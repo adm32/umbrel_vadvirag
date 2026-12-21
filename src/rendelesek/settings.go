@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const appVersion = "4.10.0"
+const appVersion = "4.11.0"
 
 // viaInternet: a kérés a nyilvános interneten (Tailscale Funnel vagy Cloudflare) keresztül érkezett.
 func viaInternet(r *http.Request) bool {

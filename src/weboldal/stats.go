@@ -730,8 +730,11 @@ type beacon struct {
 
 var allowedEvents = map[string]bool{"add": true, "wheel": true, "wheel_order": true, "town": true, "form": true, "lang": true, "call": true,
 	"route": true, "fb": true, "order_sent": true, "order_page": true, "order_btn": true, "consent_yes": true, "consent_no": true, "drinks": true, "search": true, "gallery": true, "alg": true, "quick": true,
-	"quick_open": true, "weekend_order": true, "weekly_order": true, "pre_open": true, "pre_sent": true,
-	"disco_hero": true, "disco_tease": true, "disco_fb": true, "disco_poster": true, "disco_video": true, "hero_more": true, "bar_order": true, "bar_call": true}
+	"quick_open": true, "weekend_order": true, "weekly_order": true, "weekly_hero": true, "pre_open": true, "pre_sent": true,
+	"disco_hero": true, "disco_tease": true, "disco_fb": true, "disco_poster": true, "disco_video": true, "hero_more": true, "bar_order": true, "bar_call": true,
+	"xmas_hero": true, "xmas_more": true, "xmas_call": true, "event_hero": true, "event_book": true, "pre_card_open": true,
+	"adv_hero": true, "adv_open": true, "adv_order": true, "adv_resend": true,
+	"app_open": true, "app_click": true, "app_prompt": true, "app_installed": true, "app_hide": true}
 var allowedSections = map[string]bool{"hero": true, "ajanlat": true, "rolunk": true, "etlap": true, "rendezvenyek": true, "kiszallitas": true, "galeria": true, "kapcsolat": true}
 
 func campaignOf(q string) string {

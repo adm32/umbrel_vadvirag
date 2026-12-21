@@ -85,3 +85,24 @@ func TestHSTS(t *testing.T) {
 		}
 	}
 }
+
+// Rövid linkek: élő oldalra visznek, a kampány jele megmarad, és nem takarnak el meglévő oldalt vagy fájlt.
+func TestShortLinks(t *testing.T) {
+	h, _ := secSite(t)
+	if len(shortLinks) < 3 {
+		t.Fatal("a rovidlinkek.json üres vagy hibás")
+	}
+	for p, l := range shortLinks {
+		if _, err := fs.Stat(site, strings.TrimPrefix(p, "/")); err == nil || langPages[p] || subPages[p] != "" {
+			t.Errorf("%s: ilyen oldal már van", p)
+		}
+		w := get(h, strings.ToUpper(p)+"/")
+		u, err := url.Parse(w.Header().Get("Location"))
+		if w.Code != 302 || err != nil || u.Host != "" || campaignOf(u.RawQuery) != l.Source+" · "+l.Campaign {
+			t.Errorf("%s: %d %q (%q)", p, w.Code, w.Header().Get("Location"), campaignOf(u.RawQuery))
+		}
+		if w := get(h, u.Path); w.Code != 200 {
+			t.Errorf("%s: a cél (%s) nem él: %d", p, u.Path, w.Code)
+		}
+	}
+}

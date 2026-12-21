@@ -1,0 +1,10 @@
+{
+ "_info": "Rövid linkek plakátra, Facebookra, szórólapra: vadviragetterem.com/<név>. A 'to' oldalra visz, és az Irányítópult → Látogatók → Kampányok alatt 'source · campaign' néven látszik, hányan jöttek onnan.",
+ "heti":     {"to": "/#napi", "source": "Facebook", "campaign": "heti menü"},
+ "menu":     {"to": "/#napi", "source": "szórólap", "campaign": "napi ajánlat"},
+ "ebed":     {"to": "/#napi", "source": "munkahelyi ebéd", "campaign": "ajánlat"},
+ "rendelj":  {"to": "/rendeles", "source": "QR-kód", "campaign": "rendelés"},
+ "insta":    {"to": "/", "source": "Instagram", "campaign": "bio"},
+ "google":   {"to": "/", "source": "Google Cégprofil", "campaign": "weboldal gomb"},
+ "bulik":    {"to": "/disco", "source": "Facebook", "campaign": "Rendezvények"}
+}

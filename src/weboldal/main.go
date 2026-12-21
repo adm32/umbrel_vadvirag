@@ -37,7 +37,7 @@ var siteRoot embed.FS
 //go:embed menu-fallback.json
 var fallbackMenu []byte
 
-const version = "3.19.0"
+const version = "3.20.0"
 
 var (
 	site    fs.FS
@@ -230,6 +230,10 @@ func serveStatic(w http.ResponseWriter, r *http.Request) {
 	}
 	if p == "/karacsony" || p == "/disco" {
 		sendFile(w, r, subPages[p], "no-cache")
+		return
+	}
+	if l, ok := shortLinkFor(p); ok {
+		redirectShort(w, r, l)
 		return
 	}
 	name := strings.TrimPrefix(p, "/")

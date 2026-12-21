@@ -231,6 +231,19 @@ func TestForgetOld(t *testing.T) {
 	}
 }
 
+func TestAdventFilePerYear(t *testing.T) {
+	a := secApp(t)
+	old := *advent
+	defer func() { *advent = old }()
+	if filepath.Base(a.adventPath()) != "adventi.json" {
+		t.Errorf("2026: %s", a.adventPath())
+	}
+	advent.ID = "advent-2027"
+	if filepath.Base(a.adventPath()) != "adventi-2027.json" {
+		t.Errorf("2027: %s", a.adventPath())
+	}
+}
+
 func TestForgetAdvent(t *testing.T) {
 	a := secApp(t)
 	d := &adventData{Opens: []AdventOpen{{Tel: "301234567", Day: advent.Days[0].Date, Device: "d"}, {Tel: "301234567", Day: advent.Days[1].Date}},
@@ -251,5 +264,42 @@ func TestForgetAdvent(t *testing.T) {
 	}
 	if after := a.adventSum(a.adventLoad(), bpTime("2027-03-01")); after.Phones != before.Phones || after.Opens != before.Opens || after.Phones != 1 {
 		t.Errorf("a számok változtak: %+v → %+v", before, after)
+	}
+}
+
+// Az előre mutatott ár ugyanannyi, mint amennyit a rendelés után számolunk, és becsült árat nem mutatunk.
+func TestQuoteMatchesOrder(t *testing.T) {
+	a := secApp(t)
+	text := "Napi ajánlat – " + huDays[time.Now().Weekday()] + " (ma), kétfogásos (2 400 Ft)\nLeves: Húsleves\nFőétel: A) Rántott szelet"
+	quote := func(text, mode, city string) (q struct {
+		Exact                  bool
+		Food, Pack, Fee, Total int
+	}) {
+		b, _ := json.Marshal(map[string]string{"text": text, "mode": mode, "city": city})
+		if err := json.Unmarshal(req(a, "POST", "/api/public/quote", string(b)).Body.Bytes(), &q); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	for _, c := range []struct{ mode, city string }{{"pickup", ""}, {"delivery", "Kehidakustány"}} {
+		q := quote(text, c.mode, c.city)
+		o := &Order{Mode: normMode(map[string]string{"pickup": modePickup, "delivery": modeDelivery}[c.mode]), City: c.city, Items: quickPrefix + "\n" + text}
+		a.ingest(o)
+		if !q.Exact || q.Total != o.Total || q.Food != 2400 || q.Total == 0 {
+			t.Errorf("%s: előre %+v, rendelésben %d", c.mode, q, o.Total)
+		}
+	}
+	if q := quote("2 gulyás meg valami finom", "pickup", ""); q.Exact || q.Total != 0 {
+		t.Errorf("becsült árat is mutat: %+v", q)
+	}
+	if len(a.st.Orders) != 2 {
+		t.Errorf("az árlekérés rendelést mentett: %d", len(a.st.Orders))
+	}
+}
+
+func BenchmarkQuote(b *testing.B) {
+	text := quickPrefix + "\n" + strings.Repeat("2 adag rántott csirkemell rizzsel és 1 pizza maffia, ", 28)
+	for i := 0; i < b.N; i++ {
+		priceItems(text, time.Now())
 	}
 }

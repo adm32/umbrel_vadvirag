@@ -298,6 +298,33 @@ func (a *App) handlePublicQuick(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"ok": true, "id": o.ID, "token": o.Token})
 }
 
+// POST /api/public/quote {text, mode, city} – a napi ajánlat pontos végösszege még a küldés előtt. Csak akkor ad
+// árat, ha a szövegből pontosan kiszámolható (exact); nem ment semmit.
+func (a *App) handlePublicQuote(w http.ResponseWriter, r *http.Request) {
+	var in struct{ Text, Mode, City string }
+	if err := readJSON(r, &in, 8<<10); err != nil {
+		publicErr(w, 400, "Hibás kérés.")
+		return
+	}
+	now := time.Now()
+	var p Priced
+	if isDailyOffer(in.Text) || strings.HasPrefix(strings.TrimSpace(in.Text), "Hétvégi ajánlat") { // más szövegnek úgysem lehet pontos ára
+		p = priceItems(quickPrefix+"\n"+clip(in.Text, 1500), now)
+	}
+	if !p.Exact {
+		writeJSON(w, 200, map[string]any{"exact": false})
+		return
+	}
+	mode, fee := modePickup, 0
+	if in.Mode == "delivery" {
+		mode = modeDelivery
+		if fee = a.fee(mode, clip(in.City, 80)); fee > 0 && a.dailyFreeDelivery(in.Text, mode, in.City, now) {
+			fee = 0
+		}
+	}
+	writeJSON(w, 200, map[string]any{"exact": true, "food": p.Food, "pack": p.Pack, "fee": fee, "total": p.Food + p.Pack + max(fee, 0)})
+}
+
 // checkContact: név, telefon, e-mail, cím és fizetés ellenőrzése (mindkét rendeléstípushoz).
 func (a *App) checkContact(w http.ResponseWriter, in *publicOrderReq) (mode, payment string, ok bool) {
 	in.Name, in.Phone, in.Email = clip(in.Name, 80), clip(in.Phone, 30), clip(in.Email, 120)

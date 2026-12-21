@@ -8,7 +8,25 @@ import (
 	"time"
 )
 
+// offers2026: a megjelenítés szabályait a 2026-os ajánlatok változatlan másolatán ellenőrizzük, így az élő
+// ajanlatok.json hetente szabadon változhat. (Az élő adatokat az ajanlat_elo_test.go nézi át.)
+func offers2026(t *testing.T) {
+	t.Helper()
+	b, err := os.ReadFile("testdata/ajanlatok-2026.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f offersFile
+	if err := json.Unmarshal(b, &f); err != nil {
+		t.Fatal(err)
+	}
+	old := offers
+	offers = f
+	t.Cleanup(func() { offers = old })
+}
+
 func TestOffersVisibility(t *testing.T) {
+	offers2026(t)
 	at := func(s string) map[string]any {
 		tm, _ := time.ParseInLocation("2006-01-02 15:04", s, budapestTZ)
 		return activeOffers(tm)
@@ -97,6 +115,7 @@ func TestOffersVisibility(t *testing.T) {
 }
 
 func TestSeasonsAndSwitches(t *testing.T) {
+	offers2026(t)
 	at := func(s string) time.Time { tm, _ := time.ParseInLocation("2006-01-02 15:04", s, budapestTZ); return tm }
 	for when, want := range map[string]string{
 		"2026-08-31 23:59": "base", "2026-09-01 00:00": "autumn", "2026-11-30 22:00": "autumn", "2026-12-01 00:01": "winter",
@@ -137,6 +156,7 @@ func TestSeasonsAndSwitches(t *testing.T) {
 }
 
 func TestEvents(t *testing.T) {
+	offers2026(t)
 	// a lezajlott bál és Mikulás adatai mintának a testdata-ban maradtak (az élő ajanlatok.json-ból kikerültek)
 	b, err := os.ReadFile("testdata/esemenyek-pelda.json")
 	if err != nil {
@@ -175,6 +195,7 @@ func TestEvents(t *testing.T) {
 }
 
 func TestWeekFixes(t *testing.T) {
+	offers2026(t)
 	tm, _ := time.ParseInLocation("2006-01-02 15:04", "2026-11-17 10:00", budapestTZ)
 	w := activeOffers(tm)["weekly"].(weeklyMenu)
 	if w.Days[1].Mains[0]["hu"] != "Rántott csirkemáj és gomba, kukoricás rizs" || w.Days[4].Dessert["hu"] != "Krumplis nudli édes morzsával, sárgabaracklekvár" {
@@ -183,6 +204,7 @@ func TestWeekFixes(t *testing.T) {
 }
 
 func TestHoliday(t *testing.T) {
+	offers2026(t)
 	at := func(s string) map[string]any {
 		tm, _ := time.ParseInLocation("2006-01-02 15:04", s, budapestTZ)
 		return activeOffers(tm)
@@ -209,6 +231,7 @@ func TestHoliday(t *testing.T) {
 }
 
 func TestDisco(t *testing.T) {
+	offers2026(t)
 	at := func(s string) (discoOffer, bool) {
 		tm, _ := time.ParseInLocation("2006-01-02 15:04", s, budapestTZ)
 		d, ok := activeOffers(tm)["disco"].(discoOffer)

@@ -15,3 +15,5 @@ new function, because most helpers already exist.
   extend it when the format changes.
 - Don't add external libraries, fonts or scripts, and keep comments in served files short,
   because speed matters.
+- Facebook images (weekly menu HU/DE, Disco posters, profile pictures) are made with the scripts in
+  `tools/grafika/` (see its README). Keep their output out of git.

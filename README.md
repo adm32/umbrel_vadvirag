@@ -10,6 +10,8 @@ vadvirag-rendelesek/      Rendelések: online orders + the kitchen's app (4747) 
 vadvirag-iranyitopult/    Irányítópult: monitoring, statistics, ntfy (4749)  ← built from src/iranyitopult
 src/                      Go source, one folder per program
 tools/szallitasi_dij.py   delivery-fee calculator (OpenStreetMap distances → fee table), runs on a Mac
+tools/grafika/            Facebook images: weekly menu, Disco posters, profile pictures (see its README)
+tools/dev/                local testing: a stand-in Rendelések (mock) and a screenshot helper
 check.sh                  builds and tests everything without touching bin/
 ```
 
@@ -36,10 +38,12 @@ How the three fit together:
 | Giveaway | `src/rendelesek/nyeremenyjatek.json` | Rendelések release |
 | Advent calendar (days, gifts, rules, draw) | `src/rendelesek/advent.json` (`show_from`/`show_until` turn it on and off; `art` = the drawing behind the door; tests: `advent_test.go`) | Rendelések release |
 | Christmas platters page | `/karacsony` is `index.html` with `class="pg-xm"` on `<html>` (made in `main.go`, `xmPage`); `site/app.js` shows only `#karacsony` there (`XMPAGE`), the main page only shows the hero button. Content: `holiday` in `ajanlatok.json` | weboldal release |
-| Advent calendar look (board picture, door drawings, door positions) | `src/weboldal/site/img/advent/` (`tabla.webp` 16:9 for computers, `tabla-m.webp` 3:4 for phones, one `<art>.webp` per door with a transparent background; made with Nano Banana) and `ADV_LAY` in `site/app.js` (door rectangles in picture units; `h` is the house door for the draw day). A new board picture must keep the same aspect ratio, and the doors must be moved to match it. Before the first door day the site shows only a "coming soon" card with a countdown (`advTease` in `site/app.js`) | weboldal release |
+| Advent calendar look (board picture, door drawings, door positions) | `src/weboldal/site/img/advent/` (`tabla.webp` 16:9 for computers, `tabla-m.webp` 3:4 for phones, one `<art>.webp` per door with a transparent background; made with Nano Banana) and `ADV_LAY` in `site/app.js` (door rectangles in picture units; `h` is the house door for the draw day). A new board picture must keep the same aspect ratio, and the doors must be moved to match it. Before the first door day the site shows only a "coming soon" card with a countdown (`advTease` in `site/app.js`). Once the draw has closed (`draw_closed` from Rendelések) the calendar and its hero item disappear from the website; codes keep working by e-mail and in the kitchen app | weboldal release |
 | Facebook giveaway with a fixed list of names | `src/rendelesek/facebook_jatek.json` (empty `id` turns it off) | Rendelések release |
 | Dish photos | Square photo → `src/weboldal/site/img/etel/<slug>.webp` (800 px) and `<slug>-s.webp` (320 px), then `"img": "<slug>"` on the item in `src/rendelesek/menu.json` (several items may share one photo). `etelfoto_test.go` checks that every photo is used and exists in both sizes | Rendelések + website release |
 | Website texts (HU/DE/EN) | `src/weboldal/site/i18n.js` and `index.html` (`data-t="key"`) | website release |
+| Disco parties (star guest, date, posters, Facebook event) | `disco` in `src/weboldal/ajanlatok.json`: each party has `poster` (720×900), `poster_full` (1080×1350) and `event` (Facebook event URL, the Info button opens it; without it the button calls the restaurant). A party disappears after its day. The main page shows a small "Közelgő bulik" card (`#dcTease`) that opens `/disco`. Posters are made with `tools/grafika/disco-plakat/` | website release |
+| Weekly menu image for Facebook (HU + DE) | after the week is in `ajanlatok.json`: `tools/grafika/heti-menu/make.py <from-date>` | nothing to release |
 
 **Release** = run `sh src/<app>/build.sh`, raise the version in **two** places, add a Hungarian
 release note, run `./check.sh`, commit and push. Then press Update on both Umbrels.

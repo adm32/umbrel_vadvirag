@@ -1,0 +1,11 @@
+# generált fájlok: betűk, hátterek, köztes és kész képek
+disco-plakat/fonts/
+disco-plakat/*.html
+disco-plakat/bg-*.png
+disco-plakat/bgr-*.png
+disco-plakat/out-*.png
+disco-plakat/final-*.png
+heti-menu/kesz/
+profilkep/*.html
+profilkep/*.png
+__pycache__/

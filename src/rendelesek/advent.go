@@ -30,6 +30,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"vadvirag/kozos"
 )
 
 //go:embed advent.json
@@ -920,7 +922,7 @@ func (a *App) handlePublicAdventQR(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	b, err := qrPNG(adventQRText(code), 10)
+	b, err := kozos.QRPNG(adventQRText(code), 10)
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
@@ -1012,7 +1014,7 @@ func (a *App) adventMail(c AdventCode) {
 	adventMailCount.Unlock()
 	if state == "" {
 		subj, text, htm := a.adventMailBody(c)
-		img, _ := qrPNG(adventQRText(c.Code), 8)
+		img, _ := kozos.QRPNG(adventQRText(c.Code), 8)
 		if err := sendMailHTML(a.conf().SMTP, c.Email, subj, text, htm, img); err != nil {
 			log.Printf("Adventi e-mail hiba (%s): %v", c.Code, err)
 			state = "failed"

@@ -1,7 +1,6 @@
 // Vadvirág Irányítópult – rendelések, látogatottság, állapotfigyelés és ntfy értesítések.
 //
-// Az Umbrel csak bejelentkezés után engedi megnyitni (PROXY_AUTH_ADD), így csak
-// a tulajdonos látja. Az adatokat a másik két app belső portjáról kérdezi le,
+// Saját jelszó (és bekapcsolható második lépés, kód a telefonról) védi, lásd auth.go. Az adatokat a másik két app belső portjáról kérdezi le,
 // amelyek nincsenek kivezetve se a gépre, se az internetre.
 package main
 
@@ -18,9 +17,11 @@ import (
 	"syscall"
 	"time"
 	_ "time/tzdata"
+
+	"vadvirag/kozos"
 )
 
-const version = "3.2.1"
+const version = "3.3.0"
 
 //go:embed web
 var webRoot embed.FS
@@ -129,7 +130,7 @@ func main() {
 	}))
 	addr := ":" + env("PORT", "8080")
 	loadAuth()
-	srv := &http.Server{Addr: addr, Handler: secHeaders(requireLogin(mux)), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: time.Minute, IdleTimeout: 2 * time.Minute}
+	srv := &http.Server{Addr: addr, Handler: secHeaders(kozos.OwnPagesOnly(requireLogin(mux), nil)), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: time.Minute, IdleTimeout: 2 * time.Minute}
 	go func() {
 		log.Printf("Vadvirág Irányítópult %s – %s", version, addr)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {

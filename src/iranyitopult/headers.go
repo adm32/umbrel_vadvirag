@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+
+	"vadvirag/kozos"
 )
 
 var inlineScriptRe = regexp.MustCompile(`(?s)<script>(.*?)</script>`)
@@ -38,6 +40,7 @@ func secHeaders(next http.Handler) http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "SAMEORIGIN")
 		h.Set("Referrer-Policy", "same-origin")
+		kozos.StaffHeaders(w, r)
 		next.ServeHTTP(w, r)
 	})
 }

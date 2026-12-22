@@ -18,33 +18,39 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"vadvirag/kozos"
 )
 
 // ---------------------------------------------------------------- HTTP
 
-func (a *App) token() string { return sessionToken(a.conf().Titok) }
-
-func (a *App) setSession(w http.ResponseWriter, r *http.Request, tok string) {
-	http.SetCookie(w, &http.Cookie{Name: "sid", Value: tok, Path: "/", HttpOnly: true, Secure: r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https",
-		SameSite: http.SameSiteLaxMode, Expires: time.Now().Add(90 * 24 * time.Hour)})
-}
-
+// sessionToken: a 2026 decembere előtti belépő süti (a frissítés után még egy ideig jó, lásd kozos.Gate).
 func sessionToken(titok string) string {
 	m := hmac.New(sha256.New, []byte(titok))
 	m.Write([]byte("vadvirag-session"))
 	return hex.EncodeToString(m.Sum(nil))
 }
 
-func (a *App) authed(r *http.Request) bool {
-	if a.needsSetup() {
-		return false
+func (a *App) newGate() *kozos.Gate {
+	return &kozos.Gate{App: "Vadvirág Rendelések", Cookie: "sid",
+		Secret: func() string {
+			if a.needsSetup() {
+				return ""
+			}
+			return a.conf().Titok
+		},
+		CheckPassword: func(pw string) bool {
+			return !a.needsSetup() && subtle.ConstantTimeCompare([]byte(pw), []byte(a.conf().Jelszo)) == 1
+		},
+		Load:   func() kozos.TwoFA { return a.conf().Ketlepcsos },
+		Save:   func(t kozos.TwoFA) error { return a.updateConf(func(c *Config) { c.Ketlepcsos = t }) },
+		Legacy: func() string { return sessionToken(a.conf().Titok) },
+		Rotate: func() error { return a.updateConf(func(c *Config) { c.Titok = newTitok() }) },
+		Alert:  func(title, msg string) { a.ntfyNotify("alert", title, msg, 4, "lock") },
 	}
-	c, err := r.Cookie("sid")
-	if err != nil {
-		return false
-	}
-	return subtle.ConstantTimeCompare([]byte(c.Value), []byte(a.token())) == 1
 }
+
+func (a *App) authed(r *http.Request) bool { return a.gate.Authed(r) }
 
 func (a *App) requireAuth(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -52,6 +58,7 @@ func (a *App) requireAuth(h http.HandlerFunc) http.HandlerFunc {
 			http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
 			return
 		}
+		a.gate.Renew(w, r) // a nyitva hagyott konyhai kijelző se essen ki
 		h(w, r)
 	}
 }
@@ -358,43 +365,25 @@ func (a *App) serveIndex(w http.ResponseWriter, r *http.Request) {
 		name = "web/login.html"
 	}
 	data, _ := webFS.ReadFile(name)
+	switch name {
+	case "web/index.html":
+		a.gate.Renew(w, r)
+	case "web/login.html":
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.Write(a.gate.Page(r, data))
+		return
+	}
 	sendStatic(w, r, name, data, "text/html; charset=utf-8", "no-store")
-}
-
-func (a *App) handleLogin(w http.ResponseWriter, r *http.Request) {
-	r.ParseForm()
-	remote := viaInternet(r)
-	// egy címről 15 percen belül legfeljebb 10 próbálkozás (a helyi hálózatról is, párhuzamosan is)
-	if !loginTry(r.RemoteAddr, time.Now()) {
-		time.Sleep(1500 * time.Millisecond)
-		http.Redirect(w, r, "/?hiba=2", http.StatusSeeOther)
-		return
-	}
-	if remote && loginLocked() {
-		time.Sleep(1500 * time.Millisecond)
-		http.Redirect(w, r, "/?hiba=2", http.StatusSeeOther)
-		return
-	}
-	if !a.needsSetup() && subtle.ConstantTimeCompare([]byte(r.FormValue("jelszo")), []byte(a.conf().Jelszo)) == 1 {
-		a.setSession(w, r, a.token())
-		http.Redirect(w, r, "/", http.StatusSeeOther)
-		return
-	}
-	if remote {
-		loginFailed()
-	}
-	time.Sleep(1500 * time.Millisecond)
-	http.Redirect(w, r, "/?hiba=1", http.StatusSeeOther)
 }
 
 func (a *App) routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", a.serveIndex)
-	mux.HandleFunc("POST /login", a.handleLogin)
-	mux.HandleFunc("GET /logout", func(w http.ResponseWriter, r *http.Request) {
-		http.SetCookie(w, &http.Cookie{Name: "sid", Value: "", Path: "/", MaxAge: -1})
-		http.Redirect(w, r, "/", http.StatusSeeOther)
-	})
+	mux.HandleFunc("POST /login", a.gate.Login)
+	mux.HandleFunc("GET /logout", a.gate.Logout)
+	mux.HandleFunc("/api/2fa", a.requireAuth(a.gate.API))
+	mux.HandleFunc("/api/2fa/", a.requireAuth(a.gate.API))
 	mux.HandleFunc("GET /api/orders", a.requireAuth(a.handleList))
 	mux.HandleFunc("POST /api/orders", a.requireAuth(a.handleManual))
 	mux.HandleFunc("POST /api/orders/{id}/accept", a.requireAuth(a.handleAccept))
@@ -489,5 +478,7 @@ func (a *App) routes() http.Handler {
 			w.Write(data)
 		})
 	}
-	return secHeaders(mux)
+	return secHeaders(kozos.OwnPagesOnly(mux, func(p string) bool {
+		return strings.HasPrefix(p, "/api/public/") || strings.HasPrefix(p, "/webhook/")
+	}))
 }

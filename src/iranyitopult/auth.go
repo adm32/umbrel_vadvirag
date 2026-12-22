@@ -4,7 +4,8 @@ package main
 //
 // Első megnyitáskor jelszót kell beállítani, utána belépés nélkül semmi nem látszik.
 // A jelszót nem tároljuk, csak sózott, sokszor ismételt HMAC-SHA256 lenyomatát (jelszo.json).
-// A belépés egy aláírt sütiben marad meg; jelszócserénél minden eszköz kijelentkezik.
+// A sütiket, a kétlépcsős belépést és a próbálkozások korlátját a közös kozos.Gate adja;
+// jelszócserénél minden eszköz kijelentkezik.
 
 import (
 	"crypto/hmac"
@@ -19,7 +20,8 @@ import (
 	"net/http"
 	"strings"
 	"sync"
-	"time"
+
+	"vadvirag/kozos"
 )
 
 //go:embed authweb
@@ -36,13 +38,44 @@ type authData struct {
 	Salt   string `json:"salt"`
 	Hash   string `json:"hash"`
 	Secret string `json:"secret"`
+	// kétlépcsős belépés (kód a telefonról)
+	TwoFA kozos.TwoFA `json:"ketlepcsos"`
 }
 
 var (
-	authMu    sync.Mutex
-	auth      authData
-	failTimes []time.Time
+	authMu sync.Mutex
+	auth   authData
 )
+
+func getAuth() authData {
+	authMu.Lock()
+	defer authMu.Unlock()
+	return auth
+}
+
+func changeAuth(fn func(a *authData)) error {
+	authMu.Lock()
+	defer authMu.Unlock()
+	n := auth
+	fn(&n)
+	if err := saveJSON(authFileName, n); err != nil {
+		return err
+	}
+	auth = n
+	return nil
+}
+
+var gate = &kozos.Gate{App: "Vadvirág Irányítópult", Cookie: cookieName,
+	Secret:        func() string { return getAuth().Secret },
+	CheckPassword: checkPassword,
+	Load:          func() kozos.TwoFA { return getAuth().TwoFA },
+	Save:          func(t kozos.TwoFA) error { return changeAuth(func(a *authData) { a.TwoFA = t }) },
+	Legacy:        sessionValue,
+	Rotate:        func() error { return changeAuth(func(a *authData) { a.Secret = randHex(32) }) },
+	Alert: func(title, msg string) {
+		go notify(Alert{Key: "login", Title: title, Msg: msg, Level: "info", Priority: 4})
+	},
+}
 
 func loadAuth() {
 	authMu.Lock()
@@ -69,82 +102,34 @@ func pwHash(salt, pw string) string {
 	return hex.EncodeToString(sum)
 }
 
-func hasPassword() bool {
-	authMu.Lock()
-	defer authMu.Unlock()
-	return auth.Hash != ""
-}
+func hasPassword() bool { return getAuth().Hash != "" }
 
+// sessionValue: a 2026 decembere előtti belépő süti (a frissítés után még egy ideig jó).
 func sessionValue() string {
-	authMu.Lock()
-	defer authMu.Unlock()
-	if auth.Secret == "" {
+	secret := getAuth().Secret
+	if secret == "" {
 		return ""
 	}
-	m := hmac.New(sha256.New, []byte(auth.Secret))
+	m := hmac.New(sha256.New, []byte(secret))
 	m.Write([]byte("vadvirag-iranyitopult-session"))
 	return hex.EncodeToString(m.Sum(nil))
 }
 
-func authed(r *http.Request) bool {
-	want := sessionValue()
-	if want == "" {
-		return false
-	}
-	c, err := r.Cookie(cookieName)
-	return err == nil && subtle.ConstantTimeCompare([]byte(c.Value), []byte(want)) == 1
-}
-
-func setSessionCookie(w http.ResponseWriter, r *http.Request) {
-	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: sessionValue(), Path: "/", MaxAge: 180 * 24 * 3600,
-		HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"})
-}
-
 // setPassword: új jelszó és új titok (így a régi belépések érvénytelenek lesznek).
 func setPassword(pw string) error {
-	authMu.Lock()
-	defer authMu.Unlock()
 	salt := randHex(16)
-	n := authData{Salt: salt, Hash: pwHash(salt, pw), Secret: randHex(32)}
-	if err := saveJSON(authFileName, n); err != nil {
-		return err
-	}
-	auth = n
-	return nil
+	hash := pwHash(salt, pw)
+	return changeAuth(func(a *authData) { a.Salt, a.Hash, a.Secret = salt, hash, randHex(32) })
 }
 
 func checkPassword(pw string) bool {
-	authMu.Lock()
-	a := auth
-	authMu.Unlock()
-	if a.Hash == "" {
-		return false
-	}
-	return subtle.ConstantTimeCompare([]byte(pwHash(a.Salt, pw)), []byte(a.Hash)) == 1
+	a := getAuth()
+	return a.Hash != "" && subtle.ConstantTimeCompare([]byte(pwHash(a.Salt, pw)), []byte(a.Hash)) == 1
 }
 
-// túl sok hibás próbálkozás: 15 percen belül 8 hiba után 15 percig nem enged belépni
-func locked() bool {
-	authMu.Lock()
-	defer authMu.Unlock()
-	keep := failTimes[:0]
-	for _, t := range failTimes {
-		if time.Since(t) < 15*time.Minute {
-			keep = append(keep, t)
-		}
-	}
-	failTimes = keep
-	return len(failTimes) >= 8
-}
-
-func failed() {
-	authMu.Lock()
-	failTimes = append(failTimes, time.Now())
-	authMu.Unlock()
-}
-
-func servePage(w http.ResponseWriter, name string) {
+func servePage(w http.ResponseWriter, r *http.Request, name string) {
 	b, _ := authWeb.ReadFile("authweb/" + name)
+	b = gate.Page(r, b)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Frame-Options", "SAMEORIGIN")
@@ -172,24 +157,26 @@ func requireLogin(next http.Handler) http.Handler {
 		case p == "/setup" && r.Method == http.MethodPost:
 			handleSetup(w, r)
 		case p == "/login" && r.Method == http.MethodPost:
-			handleLogin(w, r)
+			gate.Login(w, r)
 		case p == "/logout":
-			http.SetCookie(w, &http.Cookie{Name: cookieName, Value: "", Path: "/", MaxAge: -1})
-			http.Redirect(w, r, "/", http.StatusSeeOther)
+			gate.Logout(w, r)
 		case p == "/api/password" && r.Method == http.MethodPost:
-			if !authed(r) {
+			if !gate.Authed(r) {
 				writeJSON(w, 401, map[string]string{"error": "Lejárt a belépés, töltsd újra az oldalt."})
 				return
 			}
 			handlePasswordChange(w, r)
-		case authed(r):
+		case gate.Authed(r) && (p == "/api/2fa" || strings.HasPrefix(p, "/api/2fa/")):
+			gate.API(w, r)
+		case gate.Authed(r):
+			gate.Renew(w, r)
 			next.ServeHTTP(w, r)
 		case strings.HasPrefix(p, "/api/"):
 			writeJSON(w, 401, map[string]string{"error": "Lejárt a belépés, töltsd újra az oldalt."})
 		case !hasPassword():
-			servePage(w, "setup.html")
+			servePage(w, r, "setup.html")
 		default:
-			servePage(w, "login.html")
+			servePage(w, r, "login.html")
 		}
 	})
 }
@@ -199,7 +186,7 @@ func handleSetup(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
-	if r.Header.Get("CF-Connecting-IP") != "" || r.Header.Get("Tailscale-Funnel-Request") != "" { // az első jelszót ne az internetről adja meg valaki
+	if kozos.ViaInternet(r) { // az első jelszót ne az internetről adja meg valaki
 		http.Error(w, "Az első beállítást a helyi hálózatról végezd el.", http.StatusForbidden)
 		return
 	}
@@ -214,25 +201,8 @@ func handleSetup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	log.Printf("Jelszó beállítva")
-	setSessionCookie(w, r)
+	gate.Enter(w, r, getAuth().Secret)
 	http.Redirect(w, r, "/", http.StatusSeeOther)
-}
-
-func handleLogin(w http.ResponseWriter, r *http.Request) {
-	r.ParseForm()
-	if locked() {
-		time.Sleep(1500 * time.Millisecond)
-		http.Redirect(w, r, "/?hiba=2", http.StatusSeeOther)
-		return
-	}
-	if checkPassword(r.FormValue("jelszo")) {
-		setSessionCookie(w, r)
-		http.Redirect(w, r, "/", http.StatusSeeOther)
-		return
-	}
-	failed()
-	time.Sleep(1500 * time.Millisecond)
-	http.Redirect(w, r, "/?hiba=1", http.StatusSeeOther)
 }
 
 // POST /api/password {current, new, new2} – jelszócsere; minden más eszköz kijelentkezik.
@@ -246,9 +216,7 @@ func handlePasswordChange(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 400, map[string]string{"error": "hibás kérés"})
 		return
 	}
-	if locked() || !checkPassword(in.Current) {
-		failed()
-		time.Sleep(1200 * time.Millisecond)
+	if !gate.Confirm(r, in.Current) {
 		writeJSON(w, 403, map[string]string{"error": "A jelenlegi jelszó nem jó."})
 		return
 	}
@@ -260,10 +228,9 @@ func handlePasswordChange(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 400, map[string]string{"error": "A két új jelszó nem egyezik."})
 		return
 	}
-	if err := setPassword(in.New); err != nil {
+	if err := gate.Rekey(w, r, func() error { return setPassword(in.New) }); err != nil {
 		writeJSON(w, 500, map[string]string{"error": "Nem sikerült menteni: " + err.Error()})
 		return
 	}
-	setSessionCookie(w, r)
 	writeJSON(w, 200, map[string]bool{"ok": true})
 }

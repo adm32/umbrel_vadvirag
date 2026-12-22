@@ -11,7 +11,6 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"net"
 	"net/http"
 	"regexp"
 	"slices"
@@ -19,6 +18,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"vadvirag/kozos"
 )
 
 //go:embed menu.json
@@ -681,67 +682,6 @@ func (a *App) handleSettingsClosed(w http.ResponseWriter, r *http.Request) {
 
 // ---------------------------------------------------------------- biztonság
 
-// Az internet felől (Funnel) érkező belépési próbálkozások korlátozása:
-// 15 percen belül 8 hibás jelszó után 15 percre lezár. Otthonról (helyi hálózat,
-// Tailscale) a belépés ettől függetlenül működik.
-var (
-	lockMu    sync.Mutex
-	lockFails []time.Time
-	lockUntil time.Time
-)
-
-var loginTries = map[string][]time.Time{}
-
-// loginTry: a próbálkozást a jelszó ellenőrzése előtt számoljuk, így a párhuzamos próbák is beleszámítanak.
-// Sikeres belépés után sem töröljük: 10 próba / 15 perc a személyzetnek bőven elég.
-func loginTry(addr string, now time.Time) bool {
-	host, _, err := net.SplitHostPort(addr)
-	if err != nil {
-		host = addr
-	}
-	lockMu.Lock()
-	defer lockMu.Unlock()
-	keep := loginTries[host][:0]
-	for _, t := range loginTries[host] {
-		if now.Sub(t) < 15*time.Minute {
-			keep = append(keep, t)
-		}
-	}
-	if len(keep) >= 10 {
-		loginTries[host] = keep
-		return false
-	}
-	loginTries[host] = append(keep, now)
-	if len(loginTries) > 5000 {
-		loginTries = map[string][]time.Time{host: loginTries[host]}
-	}
-	return true
-}
-
-func loginLocked() bool {
-	lockMu.Lock()
-	defer lockMu.Unlock()
-	return time.Now().Before(lockUntil)
-}
-
-func loginFailed() {
-	lockMu.Lock()
-	defer lockMu.Unlock()
-	now := time.Now()
-	keep := lockFails[:0]
-	for _, t := range lockFails {
-		if now.Sub(t) < 15*time.Minute {
-			keep = append(keep, t)
-		}
-	}
-	lockFails = append(keep, now)
-	if len(lockFails) >= 8 {
-		lockUntil = now.Add(15 * time.Minute)
-		lockFails = nil
-		log.Printf("Figyelem: túl sok hibás belépés az internet felől – a távoli belépés 15 percre zárolva.")
-	}
-}
-
 // pagePolicy: a lapok csak a saját szerverrel beszélhetnek, idegen címre nem küldhetnek és onnan nem tölthetnek
 // be semmit. (A lapok a saját szkriptjüket magukban hordják, ezért kell az 'unsafe-inline'.)
 const pagePolicy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; " +
@@ -760,6 +700,7 @@ func secHeaders(h http.Handler) http.Handler {
 		} else if !strings.HasPrefix(p, "/api/public/") && p != "/logo.png" {
 			hd.Set("X-Frame-Options", "DENY")
 			hd.Set("Content-Security-Policy", pagePolicy+"'none'")
+			kozos.StaffHeaders(w, r)
 		}
 		h.ServeHTTP(w, r)
 	})

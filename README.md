@@ -8,7 +8,7 @@ An Umbrel community app store (store id `vadvirag`) with three apps for Vadvirá
 vadvirag-weboldal/        the website, vadviragetterem.com (port 4748)       ← built from src/weboldal
 vadvirag-rendelesek/      Rendelések: online orders + the kitchen's app (4747) ← built from src/rendelesek
 vadvirag-iranyitopult/    Irányítópult: monitoring, statistics, ntfy (4749)  ← built from src/iranyitopult
-src/                      Go source, one folder per program
+src/                      Go source, one folder per program; src/kozos is shared by the two staff apps
 tools/szallitasi_dij.py   delivery-fee calculator (OpenStreetMap distances → fee table), runs on a Mac
 tools/grafika/            Facebook images: weekly menu, Disco posters, profile pictures (see its README)
 tools/heti.py             weekly menu: text → ajanlatok.json, Facebook images and post texts
@@ -90,7 +90,7 @@ Then press Update on both Umbrels.
 | `public.go` + `web/rendeles.html` | The guest's order page `/rendeles` and its API (menu, cart, live status) |
 | `pricing.go`, `packaging.go`, `fees.go` | Order price (free text and daily/weekend offers too, old prices by date), take-away boxes (32 cm pizza 250 Ft since 2026-12-18; sauce pot 100 Ft for the sauce section, Extra szósz except tube ketchup/mayo, and dishes with `"sauce_box": true` in menu.json), delivery fees and travel times. Real orders as tests: `pricing_real_test.go` |
 | `akcio.go`, `preorder.go`, `giveaway.go`, `raffle.go` | Weekly promotion, pre-orders, giveaway, raffle |
-| `advent.go` + `advent.json`, `qr.go` | Advent calendar: one door a day per phone number, the gift is added to online orders with that number by itself (`adventClaim` reserves it in one step), dine-in guests show a code/QR that staff check under "Advent" in the kitchen app; code e-mail with QR, the draw. `adventNow` can be moved with the `ADVENT_NOW` env var for local testing only. Staff can practise with the code `PROBA` (nothing is saved). `adventSum` gives the numbers for the staff screen and `GET /dash/advent` (no personal data) for the Irányítópult. Preview: the Irányítópult gets a 3-hour key from `GET /dash/advent/preview` and embeds `/?elonezet=KEY&nap=DAY`; with a valid key the public advent endpoints answer as if it were that day and save nothing (the website then allows framing, skips tracking and the cookie banner). `qr.go` is a small QR encoder (no library) |
+| `advent.go` + `advent.json` | Advent calendar: one door a day per phone number, the gift is added to online orders with that number by itself (`adventClaim` reserves it in one step), dine-in guests show a code/QR that staff check under "Advent" in the kitchen app; code e-mail with QR, the draw. `adventNow` can be moved with the `ADVENT_NOW` env var for local testing only. Staff can practise with the code `PROBA` (nothing is saved). `adventSum` gives the numbers for the staff screen and `GET /dash/advent` (no personal data) for the Irányítópult. Preview: the Irányítópult gets a 3-hour key from `GET /dash/advent/preview` and embeds `/?elonezet=KEY&nap=DAY`; with a valid key the public advent endpoints answer as if it were that day and save nothing (the website then allows framing, skips tracking and the cookie banner). `qr.go` is a small QR encoder (no library) |
 | `messages.go` | Table booking, event sign-ups (e.g. Mikulás), inquiries and questions from the website, and their e-mails ("megkaptuk" at once, confirmation on "Visszaigazolom") |
 | `privacy.go` | Personal data: orders, messages, pre-orders and raffles lose it after 400 days, advent players 30 days after the prize expires. `alertItems` keeps names and free text out of ntfy alerts |
 | `guard.go` | Flood protection: per-guest limits (phone, e-mail, browser, IP), blocking unwanted guests, ntfy alert |
@@ -112,7 +112,7 @@ Then press Update on both Umbrels.
 | `monitor.go`, `checks.go` | Status, alerts and the checks that run every minute |
 | `automation.go` | The "Automatikus" view and analysis export |
 | `cleanup.go` | Marking test orders and own devices |
-| `auth.go` + `authweb/` | Password lock |
+| `auth.go` + `authweb/` | Password lock; the login steps themselves are in `src/kozos` |
 | `headers.go` | Security headers; only our own inline scripts may run (by hash, computed at start) |
 | `http.go` + `web/index.html` | The dashboard (UI and its JavaScript are in `index.html`) |
 
@@ -124,6 +124,11 @@ Then press Update on both Umbrels.
   (`dailyFrom`…), `rendeles.html` (`dailyState`), `site/app.js` (`DAILY`) and `site/i18n.js`.
 - Prices never come from the guest: the cart is priced from `menu.json`, and prices typed into a free-text order
   are ignored (`distrust` in `pricing.go`). A new weekend offer needs a line in `weekendPrices` too.
+- Staff login (`src/kozos/belepes.go`, `Gate`): password, then a code from the phone (TOTP) if it is turned on under
+  Beállítások. The code is only asked from the internet and once per device; the local network needs just the password,
+  so nobody can be locked out for good. Wrong tries are counted per address, known devices have their own allowance,
+  a new device or repeated wrong codes send an ntfy alert. Never trust a client address other than `CF-Connecting-IP`
+  when that header is present.
 - `security_test.go` in every app guards logins, hidden routes, headers and crafted orders. Keep it passing.
 - No external scripts, fonts or trackers. Fonts and images are served by the website itself.
 - UI work follows the 20 UX & animation principles (snappy, eased, big tap targets, few choices).

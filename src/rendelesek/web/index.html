@@ -430,7 +430,7 @@ const huf=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 function fmtTime(t){const d=new Date(t);return d.toLocaleTimeString('hu-HU',{hour:'2-digit',minute:'2-digit'})}
 function fmtDay(t){const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?'Ma':d.toLocaleDateString('hu-HU',{month:'short',day:'numeric'})}
 function ago(t){const m=Math.max(0,Math.round((Date.now()-new Date(t))/60000));return m<1?'most':m<60?m+' perce':Math.floor(m/60)+' ó '+(m%60)+' p'}
-function toast(m){const t=$('toast');t.querySelector('span').textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2400)}
+function toast(m,bad){const t=$('toast');t.querySelector('span').textContent=m;t.querySelector('svg').style.display=bad?'none':'';t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2400)}
 const I={
   phone:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1Z"/></svg>',
   mail:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm9 7.2L4.4 7H3.9v.6L12 13.6l8.1-6V7h-.5Z"/></svg>',
@@ -705,18 +705,50 @@ function renderSettings(){
   </div>
   <div class="hint">Csere után a többi eszközön újra be kell lépni.</div>
   <button class="bigbtn ghost" onclick="savePass(this)">Jelszó módosítása</button>
+  <div class="flabel">Kétlépcsős belépés</div>
+  <div id="tfBox"></div>
+  <div class="flabel">Belépett eszközök</div>
+  <div class="hint" style="padding-top:0">Elveszett egy telefon, vagy valaki már nem dolgozik itt? Ezzel mindenhol máshol újra be kell lépni.</div>
+  <button class="bigbtn ghost red" style="margin-top:8px" onclick="logoutOthers(this)">Minden más eszköz kiléptetése</button>
   <div class="flabel">Mentés és költözés</div>
   <a class="bigbtn ghost" style="display:grid;place-items:center;text-decoration:none;margin-top:0" href="/api/backup" download>Biztonsági mentés letöltése</a>
   <input id="impFile" type="file" accept=".json,application/json" multiple hidden onchange="doImport(this)">
   <button class="bigbtn ghost" style="margin-top:10px" onclick="$('impFile').click()">Visszaállítás fájlból…</button>
-  <div class="hint">Mentésfájl, vagy a régi gép <b>beallitasok.json</b> / <b>rendelesek.json</b> fájlja. A visszaállítás felülírja a mostani adatokat, a belépési jelszó marad.</div>
+  <div class="hint">Mentésfájl, vagy a régi gép <b>beallitasok.json</b> / <b>rendelesek.json</b> fájlja. A visszaállítás felülírja a mostani adatokat, a belépési jelszó marad. A mentésben vendégek adatai és az e-mail alkalmazásjelszava is benne vannak, ezért ne küldd el senkinek.</div>
   <div class="sver">Rendeléskezelő ${esc(S.version)}${S.container?' · Umbrel':''}</div>`;
-  $('setBody').innerHTML=h;
+  $('setBody').innerHTML=h;tfLoad();
 }
+// ---- kétlépcsős belépés (kód a telefonról)
+let TF=null;
+async function tfLoad(){try{TF=await api('/api/2fa');tfRender()}catch(e){$('tfBox').innerHTML='<div class="hint">Most nem elérhető.</div>'}}
+function tfRender(){
+  $('tfBox').innerHTML=TF.on?`<div class="hint" style="padding-top:0"><span style="color:var(--green)">●</span> Bekapcsolva. Maradt <b>${TF.codes_left}</b> tartalék kód. Új eszközön, az internet felől a jelszó után a telefonon látható kódot is kéri.</div>
+    <div class="list"><div class="row"><span class="k">Jelszó</span><input id="tfPw" type="password" autocomplete="current-password"></div>${TF.remote?'<div class="row"><span class="k">Kód</span><input id="tfCode" inputmode="numeric" autocomplete="one-time-code" maxlength="14" placeholder="az appból, vagy tartalék kód"></div>':''}</div>
+    <button class="bigbtn ghost red" style="margin-top:10px" onclick="tfOff(this)">Kikapcsolás</button>`
+  :`<div class="hint" style="padding-top:0"><span style="color:var(--orange)">●</span> Nincs bekapcsolva. Ha bekapcsolod, az internet felől új eszközön a jelszó mellé egy kód is kell a telefonodról. Egy eszközön csak egyszer kéri, a helyi hálózaton egyszer sem.</div>
+    <div class="list"><div class="row"><span class="k">Jelszó</span><input id="tfPw" type="password" autocomplete="current-password" placeholder="a mostani belépési jelszó"></div></div>
+    <button class="bigbtn blue" onclick="tfStart(this)">Bekapcsolás</button>`;
+}
+function tfStart(btn){busy(btn,async()=>{const d=await api('/api/2fa/start',{password:$('tfPw').value});
+  $('tfBox').innerHTML=`<div class="list" style="padding:12px 16px"><ol class="steps"><li>Ezen a telefonon koppints a kék gombra. Más telefonnal olvasd be a képet: így több telefonra is felteheted, de csak most.</li><li>Írd be a hatjegyű számot, amit az app mutat.</li></ol></div>
+    <a class="bigbtn blue" style="display:grid;place-items:center;text-decoration:none;margin-top:12px" href="${esc(d.uri)}">Megnyitás a hitelesítő appban</a>
+    <img src="${esc(d.qr)}" alt="QR-kód a hitelesítő apphoz" style="display:block;width:min(240px,70%);margin:16px auto;border-radius:12px;image-rendering:pixelated">
+    <div class="list"><div class="urlrow"><code id="tfKey">${esc(d.secret)}</code><button class="copy" onclick="tfCopy('tfKey')">Másolás</button></div>
+    <div class="row"><span class="k">Kód</span><input id="tfCode" inputmode="numeric" autocomplete="one-time-code" maxlength="14" placeholder="000 000"></div></div>
+    <div class="hint">Jó hozzá az iPhone Jelszavak appja, a Google Authenticator vagy bármelyik hasonló.</div>
+    <button class="bigbtn blue" onclick="tfOn(this)">Kész, kapcsold be</button>`})}
+function tfOn(btn){busy(btn,async()=>{const d=await api('/api/2fa/on',{code:$('tfCode').value});TF=await api('/api/2fa');
+  $('tfBox').innerHTML=`<div class="hint" style="padding-top:0"><span style="color:var(--green)">●</span> <b>Bekapcsolva.</b> Mentsd el ezt a ${d.codes.length} tartalék kódot, például a Jegyzetekbe. Ha nincs nálad a telefon, bármelyik jó a hatjegyű kód helyett, egyszer. Többet nem mutatjuk meg őket.</div>
+    <div class="list"><div class="row"><code id="tfKeys" style="flex:1;font-size:17px;line-height:1.8;white-space:pre-line">${d.codes.map(esc).join('\n')}</code></div></div>
+    <button class="bigbtn blue" onclick="tfCopy('tfKeys')">Kódok másolása</button><button class="bigbtn ghost" style="margin-top:10px" onclick="tfRender()">Elmentettem</button>`;
+  $('tfBox').scrollIntoView({block:'nearest'})})}
+function tfOff(btn){busy(btn,async()=>{await api('/api/2fa/off',{password:$('tfPw').value,code:$('tfCode')?.value||''});toast('Kétlépcsős belépés kikapcsolva');await tfLoad()})}
+async function tfCopy(id){const e=$(id);try{await navigator.clipboard.writeText(e.textContent);toast('Kimásolva')}catch(_){const r=document.createRange();r.selectNodeContents(e);getSelection().removeAllRanges();getSelection().addRange(r);toast('Jelöld ki és másold')}}
+function logoutOthers(btn){if(!confirm('Minden más telefonon és gépen újra be kell lépni, a konyhain is. Mehet?'))return;busy(btn,async()=>{await api('/api/2fa/logout-others',{});toast('Minden más eszköz kilépett')})}
 async function copyHook(){const t=$('hookUrl').textContent;try{await navigator.clipboard.writeText(t);toast('Cím kimásolva')}catch(e){const r=document.createRange();r.selectNodeContents($('hookUrl'));getSelection().removeAllRanges();getSelection().addRange(r);toast('Jelöld ki és másold')}}
 async function saveNtfy(btn){busy(btn,async()=>{await api('/api/settings/ntfy',{topic:$('nfTopic').value.trim(),server:$('nfServer').value.trim(),token:$('nfToken').value.trim(),orders:$('nfOrders').checked,preorders:$('nfPre').checked,messages:$('nfMsg').checked});toast($('nfTopic').value.trim()?'ntfy értesítés bekapcsolva':'ntfy értesítés kikapcsolva');S=await api('/api/settings');renderSettings()})}
 async function testNtfy(btn){busy(btn,async()=>{await api('/api/settings/test-ntfy',{});toast('Próba értesítés elküldve – nézd meg a telefonod')})}
-async function busy(btn,fn){btn.disabled=true;try{await fn()}catch(e){toast(e.message||'Hiba')}finally{btn.disabled=false}}
+async function busy(btn,fn){btn.disabled=true;try{await fn()}catch(e){toast(e.message||'Hiba',1)}finally{btn.disabled=false}}
 function saveEmail(btn){busy(btn,async()=>{const addr=$('seAddr').value.trim();const r=await api('/api/settings/email',addr?{address:addr,password:$('sePass').value}:{off:true});toast(r.warning||(addr?'E-mail beállítva':'E-mail küldés kikapcsolva'));S=await api('/api/settings');renderSettings();lastSig='';load()})}
 function testEmail(btn){busy(btn,async()=>{toast('Küldés…');const r=await api('/api/settings/test-email',{});toast('Próbalevél elküldve: '+r.to)})}
 // ---- Mai nyitvatartás: nyitva / online rendelés szünetel / ma korábban bezártunk

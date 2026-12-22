@@ -41,12 +41,12 @@ func clientKey(r *http.Request) string {
 		internal = p.IsLoopback() || p.IsPrivate()
 	}
 	switch {
-	case internal && r.Header.Get("X-Vadvirag-Client") != "":
-		ip = r.Header.Get("X-Vadvirag-Client")
+	case internal && r.Header.Get("CF-Connecting-IP") != "": // ezt a Cloudflare írja felül, a többit bárki küldhetné
+		ip = r.Header.Get("CF-Connecting-IP")
 	case r.Header.Get("Tailscale-Funnel-Request") != "" && r.Header.Get("X-Forwarded-For") != "":
 		ip = strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-For"), ",")[0])
-	case internal && r.Header.Get("CF-Connecting-IP") != "":
-		ip = r.Header.Get("CF-Connecting-IP")
+	case internal && r.Header.Get("X-Vadvirag-Client") != "":
+		ip = r.Header.Get("X-Vadvirag-Client")
 	}
 	ip = strings.TrimSpace(ip)
 	// belső cím (proxy, helyi hálózat): ez nem a vendég – nem korlátozunk vele, nehogy mindenki egy kalap alá kerüljön

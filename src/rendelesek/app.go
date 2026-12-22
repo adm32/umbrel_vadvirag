@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"vadvirag/kozos"
 )
 
 // ---------------------------------------------------------------- app
@@ -20,6 +22,7 @@ type App struct {
 	dataDir   string
 	container bool // Dockerben / Umbrelen fut
 	st        *Store
+	gate      *kozos.Gate // belépés
 	feeIx     []feeEntry
 
 	wixMu     sync.Mutex
@@ -36,6 +39,7 @@ func norm(s string) string {
 
 func newApp(cfg Config, st *Store) *App {
 	a := &App{cfg: cfg, st: st, labels: map[string]map[string]string{}, labelTry: map[string]time.Time{}}
+	a.gate = a.newGate()
 	for name, fee := range cfg.Dijak {
 		a.feeIx = append(a.feeIx, feeEntry{norm(name), name, fee, cfg.Menetidok[name]})
 	}

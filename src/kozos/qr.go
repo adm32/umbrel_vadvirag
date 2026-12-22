@@ -1,7 +1,7 @@
-package main
+package kozos
 
 // QR-kód készítése külső csomag nélkül (bájt mód, M hibajavítás, 1–10. verzió) és PNG-be írása.
-// Az adventi kódokhoz kell: a vendég e-mailben és a weboldalon kapja, a személyzet a telefonjával olvassa be.
+// Az adventi kódokhoz és a kétlépcsős belépés beállításához kell; a telefon kamerája olvassa be.
 // A megvalósítás a nyilvános QR-szabvány lépéseit követi (Nayuki „QR Code generator” leírása alapján).
 
 import (
@@ -345,8 +345,8 @@ func abs(x int) int {
 	return x
 }
 
-// qrPNG: a QR-kód PNG-ként, modulonként `scale` képponttal és 4 modulnyi fehér szegéllyel.
-func qrPNG(text string, scale int) ([]byte, error) {
+// QRPNG: a QR-kód PNG-ként, modulonként `scale` képponttal és 4 modulnyi fehér szegéllyel.
+func QRPNG(text string, scale int) ([]byte, error) {
 	q, err := qrEncode(text)
 	if err != nil {
 		return nil, err

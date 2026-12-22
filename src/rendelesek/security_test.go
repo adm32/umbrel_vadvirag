@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"vadvirag/kozos"
 )
 
 func secApp(t *testing.T) *App {
@@ -43,7 +45,7 @@ func TestStaffRoutesNeedLogin(t *testing.T) {
 		}
 	}
 	for _, p := range []string{"/api/orders", "/api/orders/1/accept", "/api/orders/1/remove", "/api/orders/1/total", "/api/settings/password", "/api/settings/email",
-		"/api/import", "/api/advent/redeem", "/api/advent/draw", "/api/raffle", "/api/blocks/remove"} {
+		"/api/import", "/api/2fa/start", "/api/2fa/on", "/api/2fa/off", "/api/2fa/logout-others", "/api/advent/redeem", "/api/advent/draw", "/api/raffle", "/api/blocks/remove"} {
 		if w := req(a, "POST", p, "{}"); w.Code != 401 {
 			t.Errorf("POST %s: %d, várt 401", p, w.Code)
 		}
@@ -77,6 +79,90 @@ func TestSessionCookie(t *testing.T) {
 	sid, _, _ := strings.Cut(strings.TrimPrefix(c, "sid="), ";")
 	if w := req(a, "GET", "/api/orders", "", "Cookie", "sid="+sid); w.Code != 200 {
 		t.Errorf("belépve: %d", w.Code)
+	}
+	// a frissítés előtt belépett konyhai eszköz bent marad, és új sütit kap
+	if w := req(a, "GET", "/api/orders", "", "Cookie", "sid="+sessionToken("so")); w.Code != 200 || len(w.Result().Cookies()) != 2 {
+		t.Errorf("régi süti: %d, %d új süti", w.Code, len(w.Result().Cookies()))
+	}
+}
+
+// Kétlépcsős belépés: az internet felől a jelszó magában nem elég, a helyi hálózatról igen.
+func TestTwoStepLogin(t *testing.T) {
+	a := secApp(t)
+	a.cfg.Ketlepcsos = kozos.TwoFA{Secret: "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"}
+	form := []string{"Content-Type", "application/x-www-form-urlencoded"}
+	w := req(a, "POST", "/login", "jelszo=titkos-jelszo", append(form, "CF-Connecting-IP", "203.0.113.5")...)
+	c := w.Header().Get("Set-Cookie")
+	if len(w.Result().Cookies()) != 1 || !strings.HasPrefix(c, "sid_lepes=") {
+		t.Fatalf("internetről: %q", w.Result().Cookies())
+	}
+	step, _, _ := strings.Cut(c, ";")
+	if p := req(a, "GET", "/", "", "Cookie", step).Body.String(); !strings.Contains(p, `data-lepes="kod"`) || strings.Contains(p, "openSettings") {
+		t.Error("nem a kódot kérő lap jön")
+	}
+	if w := req(a, "GET", "/api/orders", "", "Cookie", step+"; "+strings.Replace(step, "sid_lepes", "sid", 1)); w.Code != 401 {
+		t.Errorf("a kód előtt is lát adatot: %d", w.Code)
+	}
+	if w := req(a, "POST", "/login", "jelszo=titkos-jelszo", form...); !strings.HasPrefix(w.Header().Get("Set-Cookie"), "sid=") {
+		t.Errorf("helyi hálózatról: %q", w.Header().Get("Set-Cookie"))
+	}
+}
+
+// A mentésfájllal nem lehet belépni, és a visszaállítás nem kapcsolja ki a kétlépcsős belépést.
+func TestBackupHasNoLogin(t *testing.T) {
+	a := secApp(t)
+	a.cfg.Ketlepcsos = kozos.TwoFA{Secret: "KETLEPCSOSTITOK", Codes: []string{"TARTALEK"}}
+	a.cfg.Titok = "ALAIROKULCS"
+	b := req(a, "GET", "/api/backup", "", "Cookie", "sid="+sessionToken("ALAIROKULCS")).Body.String()
+	if !strings.Contains(b, "szallitasi_dijak") {
+		t.Fatalf("nem mentés: %.200s", b)
+	}
+	for _, s := range []string{"titkos-jelszo", "ALAIROKULCS", "KETLEPCSOSTITOK", "TARTALEK"} {
+		if strings.Contains(b, s) {
+			t.Errorf("a mentésben benne van: %s", s)
+		}
+	}
+	if cfg, _, err := parseImport([]importFile{{"m.json", b}}); err != nil || cfg == nil {
+		t.Errorf("a mentés nem olvasható vissza: %v", err)
+	}
+}
+
+// A rendeléskezelő saját címén küldött hamis fejléccel sem lehet más vendégnek látszani.
+func TestForgedClientHeader(t *testing.T) {
+	key := func(hdr ...string) string {
+		r := httptest.NewRequest("POST", "/api/public/order", nil)
+		r.RemoteAddr = "172.18.0.2:4000"
+		for i := 0; i+1 < len(hdr); i += 2 {
+			r.Header.Set(hdr[i], hdr[i+1])
+		}
+		return clientKey(r)
+	}
+	real := key("CF-Connecting-IP", "203.0.113.5")
+	if real == "" || key("CF-Connecting-IP", "203.0.113.5", "X-Vadvirag-Client", "1.2.3.4") != real ||
+		key("CF-Connecting-IP", "203.0.113.5", "Tailscale-Funnel-Request", "?1", "X-Forwarded-For", "1.2.3.4, 203.0.113.5") != real {
+		t.Error("a hamis fejléc új vendégnek látszik")
+	}
+	if key("X-Vadvirag-Client", "203.0.113.5") != real {
+		t.Error("a weboldal által továbbadott cím nem számít")
+	}
+}
+
+// Más aldomainről (pl. a weboldalról) nem lehet a kezelő nevében kérést küldeni, a vendégek rendelését viszont ez nem érinti.
+func TestOtherSiteRequests(t *testing.T) {
+	a := secApp(t)
+	sid := []string{"Cookie", "sid=" + sessionToken("so"), "Sec-Fetch-Site", "same-site"}
+	if w := req(a, "POST", "/api/settings/online", `{"paused":true}`, sid...); w.Code != 403 || a.conf().OnlineSzunetel {
+		t.Errorf("más oldalról átállítható: %d", w.Code)
+	}
+	if w := req(a, "POST", "/api/public/quote", `{}`, "Sec-Fetch-Site", "same-site"); w.Code == 403 {
+		t.Error("a vendég kérését is elutasítja")
+	}
+	h := req(a, "GET", "/", "", "Cf-Visitor", `{"scheme":"https"}`).Header()
+	if h.Get("X-Robots-Tag") == "" || h.Get("Strict-Transport-Security") == "" {
+		t.Error("hiányzó fejléc a kezelő lapján")
+	}
+	if req(a, "GET", "/rendeles", "").Header().Get("X-Robots-Tag") != "" {
+		t.Error("a rendelőoldalt nem szabad elrejteni a kereső elől")
 	}
 }
 

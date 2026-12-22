@@ -564,6 +564,14 @@ code{background:var(--fill);padding:1px 6px;border-radius:6px;font-size:13px}
         <div class="btns"><button class="btn btn-blue" type="submit">Jelszó módosítása</button><a class="btn btn-gray" href="/logout" style="text-decoration:none">Kijelentkezés</a></div>
         <p class="msg" id="pwMsg" role="status"></p>
       </form>
+      <form id="tfForm" autocomplete="off" style="grid-column:1">
+        <div class="ghead">KÉTLÉPCSŐS BELÉPÉS</div>
+        <div id="tfBox"></div>
+        <p class="msg" id="tfMsg" role="status"></p>
+        <div class="ghead">BELÉPETT ESZKÖZÖK</div>
+        <div class="gfoot">Elveszett egy telefon? Ezzel mindenhol máshol újra be kell lépni.</div>
+        <div class="btns"><button class="btn btn-gray" type="button" data-tf="others">Minden más eszköz kiléptetése</button></div>
+      </form>
       <div class="card howto" style="margin-top:44px">
         <h3>Így állítsd be a telefonodon</h3>
         <ol>
@@ -1367,6 +1375,49 @@ $('pwForm').addEventListener('submit', async e => {
     if (r.ok) f.reset();
   } catch (er) { m.className = 'msg err'; m.textContent = 'Nem sikerült: ' + er.message; }
 });
+// kétlépcsős belépés (kód a telefonról)
+let TF = null;
+async function tfApi(path, body) {
+  const r = await fetch('/api/2fa' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' });
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Nem sikerült.'); return d;
+}
+const tfRow = (id, label, attrs) => `<div class="gl-row"><label for="${id}">${label}</label><input id="${id}" ${attrs}></div>`;
+const TF_CODE = 'type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="14" placeholder="000 000"';
+async function tfLoad() { try { TF = await tfApi(''); tfRender(); } catch (er) { $('tfBox').innerHTML = '<div class="gfoot">Most nem elérhető.</div>'; } }
+function tfRender() {
+  const pw = tfRow('tf_pw', 'Jelszó', 'type="password" autocomplete="current-password"');
+  $('tfBox').innerHTML = TF.on
+    ? `<div class="group">${pw}${TF.remote ? tfRow('tf_code', 'Kód', TF_CODE) : ''}</div><div class="gfoot"><b>Bekapcsolva.</b> Maradt ${TF.codes_left} tartalék kód. Új eszközön, az internet felől a jelszó után a telefonodon látható kódot is kéri.</div><div class="btns"><button class="btn btn-gray" type="button" data-tf="off">Kikapcsolás</button></div>`
+    : `<div class="group">${pw}</div><div class="gfoot"><b>Nincs bekapcsolva.</b> Ha bekapcsolod, az internet felől új eszközön a jelszó mellé egy kód is kell a telefonodról. Egy eszközön csak egyszer kéri, a helyi hálózaton egyszer sem.</div><div class="btns"><button class="btn btn-blue" type="button" data-tf="start">Bekapcsolás</button></div>`;
+}
+const tfCopy = async el => { try { await navigator.clipboard.writeText(el.textContent); return 'Kimásolva.'; } catch (er) { getSelection().selectAllChildren(el); return 'Jelöld ki és másold.'; } };
+const TF_DO = {
+  async start() {
+    const d = await tfApi('/start', { password: $('tf_pw').value });
+    $('tfBox').innerHTML = `<div class="gfoot">1. Ezen a telefonon koppints a kék gombra, másik telefonnal olvasd be a képet.<br>2. Írd be a hatjegyű számot, amit az app mutat.</div>
+      <div class="btns"><a class="btn btn-blue" style="text-decoration:none" href="${esc(d.uri)}">Megnyitás a hitelesítő appban</a></div>
+      <img src="${esc(d.qr)}" alt="QR-kód a hitelesítő apphoz" style="display:block;width:220px;max-width:70%;margin:16px auto;border-radius:12px;image-rendering:pixelated">
+      <div class="group"><div class="gl-row"><code id="tfKey" style="flex:1;word-break:break-all;font-size:14px">${esc(d.secret)}</code><button type="button" class="linkbtn" data-tf="key">Másolás</button></div>${tfRow('tf_code', 'Kód', TF_CODE)}</div>
+      <div class="gfoot">Jó hozzá az iPhone Jelszavak appja, a Google Authenticator vagy bármelyik hasonló.</div>
+      <div class="btns"><button class="btn btn-blue" type="button" data-tf="on">Kész, kapcsold be</button></div>`;
+  },
+  async on() {
+    const d = await tfApi('/on', { code: $('tf_code').value }); TF = await tfApi('');
+    $('tfBox').innerHTML = `<div class="gfoot"><b>Bekapcsolva.</b> Mentsd el ezt a ${d.codes.length} tartalék kódot, például a Jegyzetekbe. Ha nincs nálad a telefon, bármelyik jó a hatjegyű kód helyett, egyszer. Többet nem mutatjuk meg őket.</div>
+      <div class="group"><div class="gl-row"><code id="tfKeys" style="white-space:pre-line;line-height:1.8;font-size:16px">${d.codes.map(esc).join('\n')}</code></div></div>
+      <div class="btns"><button class="btn btn-blue" type="button" data-tf="keys">Kódok másolása</button><button class="btn btn-gray" type="button" data-tf="done">Elmentettem</button></div>`;
+  },
+  async off() { await tfApi('/off', { password: $('tf_pw').value, code: $('tf_code') ? $('tf_code').value : '' }); await tfLoad(); return 'Kikapcsolva.'; },
+  async others() { if (!confirm('Minden más telefonon és gépen újra be kell lépni. Mehet?')) return ''; await tfApi('/logout-others', {}); return 'Minden más eszköz kilépett.'; },
+  key: () => tfCopy($('tfKey')), keys: () => tfCopy($('tfKeys')), async done() { tfRender(); },
+};
+$('tfForm').addEventListener('click', async e => {
+  const b = e.target.closest('[data-tf]'); if (!b) return; const m = $('tfMsg'); b.disabled = true; m.textContent = '';
+  try { m.textContent = await TF_DO[b.dataset.tf]() || ''; m.className = 'msg ok'; } catch (er) { m.className = 'msg err'; m.textContent = er.message; }
+  b.disabled = false;
+});
+$('tfForm').addEventListener('submit', e => { e.preventDefault(); const b = $('tfBox').querySelector('button.btn[data-tf]'); if (b) b.click(); });
+tfLoad();
 $('testBtn').addEventListener('click', async () => {
   const m = $('setMsg'); m.className = 'msg'; m.textContent = 'Küldés…';
   try {

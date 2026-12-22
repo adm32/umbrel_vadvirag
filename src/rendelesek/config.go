@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"log"
 	"os"
+
+	"vadvirag/kozos"
 )
 
 // ---------------------------------------------------------------- beállítások
@@ -57,6 +59,8 @@ type Config struct {
 	// Saját telefonszámok kódja (ownKey): az innen jövő rendelések tesztnek számítanak
 	SajatTelefonok []string `json:"sajat_telefonok,omitempty"`
 	OnlineUzenet   string   `json:"online_uzenet,omitempty"`
+	// Kétlépcsős belépés (kód a telefonról); a mentésfájlba nem kerül bele
+	Ketlepcsos kozos.TwoFA `json:"ketlepcsos"`
 }
 
 func randStr(n int, alphabet string) string {
@@ -69,13 +73,16 @@ func randStr(n int, alphabet string) string {
 	return string(out)
 }
 
+// newTitok: a belépő sütik aláíró kulcsa.
+func newTitok() string { return randStr(40, "abcdef0123456789") }
+
 func defaultConfig() Config {
 	return Config{
 		Port:           8080,
 		Jelszo:         randStr(8, "abcdefghjkmnpqrstuvwxyz23456789"),
 		EtteremNeve:    "Vadvirág Étterem",
 		EtteremTelefon: "+36 20 339 5099",
-		Titok:          randStr(40, "abcdef0123456789"),
+		Titok:          newTitok(),
 		WebhookKulcs:   randStr(24, "abcdefghjkmnpqrstuvwxyz23456789"),
 		SMTP:           SMTPConf{Szerver: "", Port: 587, FeladoNev: "Vadvirág Étterem"},
 		Wix: WixConf{
@@ -121,7 +128,7 @@ func loadConfig(path string) (Config, error) {
 		cfg.Wix.APICim = "https://www.wixapis.com"
 	}
 	if cfg.Titok == "" {
-		cfg.Titok = randStr(40, "abcdef0123456789")
+		cfg.Titok = newTitok()
 	}
 	if cfg.DijakVerzio < feeTableVersion || len(cfg.Dijak) == 0 {
 		log.Printf("Szállítási díjak frissítése: %d település (tábla v%d)", len(defaultFees()), feeTableVersion)

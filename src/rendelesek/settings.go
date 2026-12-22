@@ -4,7 +4,6 @@ package main
 // hogy Umbrelen ne kelljen fájlokat szerkeszteni.
 
 import (
-	"crypto/subtle"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -14,14 +13,11 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"vadvirag/kozos"
 )
 
-const appVersion = "4.11.0"
-
-// viaInternet: a kérés a nyilvános interneten (Tailscale Funnel vagy Cloudflare) keresztül érkezett.
-func viaInternet(r *http.Request) bool {
-	return r.Header.Get("Tailscale-Funnel-Request") != "" || r.Header.Get("CF-Connecting-IP") != ""
-}
+const appVersion = "4.12.0"
 
 const minPassword = 8 // ennyi karakter kell egy új jelszóhoz (a régi, rövidebb jelszó is működik tovább)
 
@@ -100,7 +96,7 @@ func normalizeConfig(c *Config) {
 		c.Wix.APICim = "https://www.wixapis.com"
 	}
 	if c.Titok == "" {
-		c.Titok = randStr(40, "abcdef0123456789")
+		c.Titok = newTitok()
 	}
 	if c.WebhookKulcs == "" {
 		c.WebhookKulcs = randStr(24, "abcdefghjkmnpqrstuvwxyz23456789")
@@ -135,7 +131,6 @@ func (a *App) commitAndRestart(w http.ResponseWriter, r *http.Request, cfg Confi
 			return
 		}
 	}
-	a.setSession(w, r, sessionToken(cfg.Titok))
 	writeJSON(w, 200, map[string]any{"ok": true, "restart": true})
 	if f, ok := w.(http.Flusher); ok {
 		f.Flush()
@@ -160,7 +155,7 @@ func (a *App) handleSetup(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 409, map[string]string{"error": "a program már be van állítva"})
 		return
 	}
-	if viaInternet(r) {
+	if kozos.ViaInternet(r) {
 		writeJSON(w, 403, map[string]string{"error": "Az első beállítást a helyi hálózatról végezd el (pl. http://umbrel.local)."})
 		return
 	}
@@ -186,9 +181,10 @@ func (a *App) handleSetup(w http.ResponseWriter, r *http.Request) {
 		cfg = *imp
 	}
 	cfg.Jelszo = in.Password
-	cfg.Titok = randStr(40, "abcdef0123456789")
+	cfg.Titok, cfg.Ketlepcsos = newTitok(), kozos.TwoFA{}
 	ensureVapid(&cfg)
 	log.Printf("Első beállítás kész (régi beállítások: %v, régi rendelések: %v)", imp != nil, st != nil)
+	a.gate.Enter(w, r, cfg.Titok)
 	a.commitAndRestart(w, r, cfg, st)
 }
 
@@ -212,16 +208,18 @@ func (a *App) handleImport(w http.ResponseWriter, r *http.Request) {
 	cfg := cur
 	if imp != nil {
 		cfg = *imp
-		cfg.Port, cfg.Jelszo, cfg.Titok = cur.Port, cur.Jelszo, cur.Titok
+		cfg.Port, cfg.Jelszo, cfg.Titok, cfg.Ketlepcsos = cur.Port, cur.Jelszo, cur.Titok, cur.Ketlepcsos
 		ensureVapid(&cfg)
 	}
 	log.Printf("Visszaállítás (beállítások: %v, rendelések: %v)", imp != nil, st != nil)
 	a.commitAndRestart(w, r, cfg, st)
 }
 
-// GET /api/backup – minden adat egy fájlban (beállítások + rendelések).
+// GET /api/backup – minden adat egy fájlban (beállítások + rendelések). A belépés titkai nélkül: aki a fájlt
+// megszerzi, ne tudjon vele belépni (visszaállításkor a mostani jelszó marad).
 func (a *App) handleBackup(w http.ResponseWriter, r *http.Request) {
 	cfg := a.conf()
+	cfg.Jelszo, cfg.Titok, cfg.Ketlepcsos = "", "", kozos.TwoFA{}
 	a.st.mu.Lock()
 	ord, _ := json.Marshal(a.st)
 	a.st.mu.Unlock()
@@ -352,8 +350,7 @@ func (a *App) handleSettingsPassword(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 400, map[string]string{"error": "hibás kérés"})
 		return
 	}
-	if subtle.ConstantTimeCompare([]byte(in.Current), []byte(a.conf().Jelszo)) != 1 {
-		time.Sleep(1200 * time.Millisecond)
+	if !a.gate.Confirm(r, in.Current) {
 		writeJSON(w, 403, map[string]string{"error": "A jelenlegi jelszó nem jó."})
 		return
 	}
@@ -362,16 +359,12 @@ func (a *App) handleSettingsPassword(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 400, map[string]string{"error": "Az új jelszó legalább 8 karakter legyen."})
 		return
 	}
-	var tok string
-	err := a.updateConf(func(c *Config) {
-		c.Jelszo = in.New
-		c.Titok = randStr(40, "abcdef0123456789")
-		tok = sessionToken(c.Titok)
+	err := a.gate.Rekey(w, r, func() error {
+		return a.updateConf(func(c *Config) { c.Jelszo, c.Titok = in.New, newTitok() })
 	})
 	if err != nil {
 		writeJSON(w, 500, map[string]string{"error": err.Error()})
 		return
 	}
-	a.setSession(w, r, tok)
 	writeJSON(w, 200, map[string]any{"ok": true})
 }

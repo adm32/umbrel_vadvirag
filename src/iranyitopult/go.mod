@@ -1,3 +1,7 @@
 module vadvirag/iranyitopult
 
 go 1.22
+
+require vadvirag/kozos v0.0.0
+
+replace vadvirag/kozos => ../kozos

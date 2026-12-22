@@ -26,13 +26,32 @@ button:active{transform:scale(.98);filter:brightness(.92)}
 .err{color:var(--red);margin-top:14px;font-size:15px;display:none}
 .shake{animation:shake .4s}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
-</style></head><body>
-<form method="post" action="/login" id="f">
+body{grid-template-columns:minmax(0,1fr)}
+.l2,[data-lepes=kod] .l1{display:none}[data-lepes=kod] .l2{display:block}
+.code{text-align:center;font-size:26px;letter-spacing:.12em;font-variant-numeric:tabular-nums}
+.keep{display:flex;align-items:center;gap:12px;min-height:48px;margin-top:8px;text-align:left;font-size:16px;cursor:pointer}
+.keep input{flex:none;width:24px;height:24px;padding:0;accent-color:var(--blue)}
+.l2 .help{margin:18px 0 0}.back{display:inline-block;padding:12px 16px;color:var(--blue);text-decoration:none}
+</style></head><body data-lepes="jelszo">
+<form method="post" action="/login" class="l1">
 <img class="ic" src="/icon-192.png" alt="">
 <h1>Rendelések</h1><p>Vadvirág Étterem · rendeléskezelő</p>
-<div class="field"><input type="password" name="jelszo" autofocus autocomplete="current-password" placeholder="Jelszó"></div>
+<div class="field"><input type="password" name="jelszo" autocomplete="current-password" placeholder="Jelszó"></div>
 <button>Belépés</button>
-<div class="err" id="e">Hibás jelszó. Próbáld újra.</div>
+<div class="err" role="alert"></div>
 </form>
-<script>if(location.search.includes('hiba')){const e=document.getElementById('e');if(location.search.includes('hiba=2'))e.textContent='Túl sok hibás próbálkozás. Próbáld újra 15 perc múlva.';e.style.display='block';document.querySelector('.field').classList.add('shake')}</script>
+<form method="post" action="/login" class="l2">
+<img class="ic" src="/icon-192.png" alt="">
+<h1>Írd be a kódot</h1><p>A telefonodon, a hitelesítő appban keresd ezt: <b>Vadvirág Rendelések</b>. A hatjegyű szám kell.</p>
+<div class="field"><input class="code" name="kod" inputmode="numeric" autocomplete="one-time-code" maxlength="14" placeholder="000 000" aria-label="Hatjegyű kód"></div>
+<label class="keep"><input type="checkbox" name="megjegyez" value="1" checked>Ezen az eszközön legközelebb ne kérje</label>
+<button>Belépés</button>
+<div class="err" role="alert"></div>
+<p class="help">Nincs nálad a telefon? Ide egy tartalék kódot is beírhatsz.</p>
+<a class="back" href="/logout">Vissza</a>
+</form>
+<script>{const f=document.querySelector(document.body.dataset.lepes==='kod'?'.l2':'.l1'),h=(location.search.match(/hiba=(\d)/)||[])[1],
+t={1:'Hibás jelszó. Próbáld újra.',2:'Túl sok hibás próbálkozás. Próbáld újra 15 perc múlva.',3:'Ez a kód nem jó. Írd be azt, amit most mutat az app.',4:'Lejárt az idő. Add meg újra a jelszót.'}[h];
+if(t){const e=f.querySelector('.err');e.textContent=t;e.style.display='block';f.querySelector('.field').classList.add('shake')}
+f.querySelector('.field input').focus()}</script>
 </body></html>

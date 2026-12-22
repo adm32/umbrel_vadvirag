@@ -1,4 +1,4 @@
-package main
+package kozos
 
 import (
 	"fmt"
@@ -25,7 +25,7 @@ func TestQR(t *testing.T) {
 	dir := os.Getenv("QR_OUT")
 	for _, n := range []int{5, 42, 62, 84, 106, 122, 152, 180, 213} {
 		s := "https://vadviragetterem.com/" + strings.Repeat("Ab3_k9Zq-", 30)[:max(0, n-28)]
-		b, err := qrPNG(s, 6)
+		b, err := QRPNG(s, 6)
 		if err != nil {
 			t.Fatal(n, err)
 		}

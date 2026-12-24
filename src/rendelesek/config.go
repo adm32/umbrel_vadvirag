@@ -34,7 +34,8 @@ type WixConf struct {
 
 type Config struct {
 	Port           int            `json:"port"`
-	Jelszo         string         `json:"jelszo"`
+	Jelszo         string         `json:"jelszo,omitempty"` // csak megadáshoz: induláskor lenyomat lesz belőle, lásd jelszo.go
+	JelszoLenyomat string         `json:"jelszo_lenyomat,omitempty"`
 	EtteremNeve    string         `json:"etterem_neve"`
 	EtteremTelefon string         `json:"etterem_telefon"`
 	Titok          string         `json:"belso_titok"`
@@ -115,6 +116,7 @@ func loadConfig(path string) (Config, error) {
 	}
 	// a mentett tábla ne keveredjen a beépítettel, és a régi (verzió nélküli) fájl frissüljön
 	cfg.Dijak, cfg.DijakVerzio, cfg.Menetidok = nil, 0, nil
+	cfg.Jelszo = "" // a véletlen első jelszó csak új fájlhoz való
 	if err := json.Unmarshal(data, &cfg); err != nil {
 		return cfg, fmt.Errorf("a beallitasok.json hibás (%v) – javítsd, vagy töröld, hogy újra létrejöjjön", err)
 	}

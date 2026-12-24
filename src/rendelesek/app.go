@@ -70,7 +70,7 @@ func (a *App) updateConf(fn func(c *Config)) error {
 	return nil
 }
 
-func (a *App) needsSetup() bool { return a.conf().Jelszo == "" }
+func (a *App) needsSetup() bool { return a.conf().JelszoLenyomat == "" }
 
 // ingest: új rendelés felvétele. Visszatér: felvettük-e (false = már megvolt).
 func (a *App) ingest(o *Order) bool {

@@ -79,6 +79,12 @@ func main() {
 			fatal(container, err)
 		}
 	}
+	shown := cfg.Jelszo // a windowsos változat az ablakában egyszer kiírja
+	if cfg.hidePassword() {
+		if err := saveConfig(cfgPath, cfg); err != nil {
+			fatal(container, err)
+		}
+	}
 	if p, err := strconv.Atoi(os.Getenv("PORT")); err == nil && p > 0 {
 		cfg.Port = p
 	}
@@ -117,8 +123,8 @@ func main() {
 		}
 		if app.needsSetup() {
 			fmt.Println("  Első indítás: nyisd meg a fenti címet, és add meg a jelszót.")
-		} else {
-			fmt.Println("  Belépési jelszó:", cfg.Jelszo, "  (módosítható a program Beállítások menüjében)")
+		} else if shown != "" {
+			fmt.Println("  Belépési jelszó:", shown, "  (jegyezd fel, többször nem látszik; a Beállítások menüben módosítható)")
 		}
 		if existed != nil {
 			fmt.Println("  (Első indítás – létrejött a beallitasok.json)")

@@ -95,6 +95,7 @@ Then press Update on both Umbrels.
 | `privacy.go` | Personal data: orders, messages, pre-orders and raffles lose it after 400 days, advent players 30 days after the prize expires. `alertItems` keeps names and free text out of ntfy alerts |
 | `guard.go` | Flood protection: per-guest limits (phone, e-mail, browser, IP), blocking unwanted guests, ntfy alert |
 | `http.go` + `web/index.html` | The kitchen's app: login, order list, accept/reject, API routes |
+| `jelszo.go` | The staff password is stored as a salted hash; how to set a forgotten one |
 | `settings.go` + `web/setup.html` | First setup, settings menu, backup and migration |
 | `push.go`, `ntfy.go`, `mail.go` | Web push, ntfy and e-mail notifications |
 | `dash.go` | Internal :9091 data for the Irányítópult |

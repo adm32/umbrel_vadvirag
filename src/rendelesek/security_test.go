@@ -16,7 +16,7 @@ import (
 func secApp(t *testing.T) *App {
 	t.Helper()
 	dir := t.TempDir()
-	a := newApp(Config{Jelszo: "titkos-jelszo", Titok: "so", WebhookKulcs: "kulcs", Dijak: defaultFees(), Menetidok: defaultDriveTimes()}, &Store{NextID: 1})
+	a := newApp(Config{JelszoLenyomat: testHash, Titok: "so", WebhookKulcs: "kulcs", Dijak: defaultFees(), Menetidok: defaultDriveTimes()}, &Store{NextID: 1})
 	a.dataDir, a.cfgPath = dir, filepath.Join(dir, "beallitasok.json")
 	lim = &limiter{hits: map[string][]time.Time{}}
 	rlMu.Lock()
@@ -387,5 +387,45 @@ func BenchmarkQuote(b *testing.B) {
 	text := quickPrefix + "\n" + strings.Repeat("2 adag rántott csirkemell rizzsel és 1 pizza maffia, ", 28)
 	for i := 0; i < b.N; i++ {
 		priceItems(text, time.Now())
+	}
+}
+
+var testHash = func() string { c := Config{}; c.setPassword("titkos-jelszo"); return c.JelszoLenyomat }()
+
+// A régi, olvasható jelszóból indításkor lenyomat lesz, a jelszó ugyanaz marad, és újraindításkor sem változik.
+func TestPasswordIsHashed(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "beallitasok.json")
+	if err := os.WriteFile(p, []byte(`{"port":8080,"jelszo":"konyha-jelszo 7","belso_titok":"abc","szallitasi_dijak_verzio":999,"szallitasi_dijak":{"Sénye":1}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var first string
+	for i := 0; i < 3; i++ { // három indítás
+		c, err := loadConfig(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if c.hidePassword() != (i == 0) {
+			t.Fatalf("%d. indítás: a lenyomatot csak egyszer kell elkészíteni", i+1)
+		}
+		if err := saveConfig(p, c); err != nil {
+			t.Fatal(err)
+		}
+		if i == 0 {
+			first = c.JelszoLenyomat
+		}
+		if c.JelszoLenyomat != first || c.Titok != "abc" || !c.goodPassword("konyha-jelszo 7") || c.goodPassword("konyha-jelszo 8") || c.goodPassword("") {
+			t.Fatalf("%d. indítás: %+v", i+1, c.JelszoLenyomat)
+		}
+		b, _ := os.ReadFile(p)
+		if strings.Contains(string(b), "konyha-jelszo") {
+			t.Fatal("a jelszó olvasható a fájlban")
+		}
+		fi, _ := os.Stat(p)
+		if fi.Mode().Perm()&0o077 != 0 {
+			t.Fatalf("más is olvashatja a beállításokat: %v", fi.Mode())
+		}
+	}
+	if (Config{}).goodPassword("") || (Config{JelszoLenyomat: "1$$"}).goodPassword("x") {
+		t.Fatal("üres vagy hibás lenyomat nem engedhet be")
 	}
 }

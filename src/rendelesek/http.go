@@ -40,7 +40,7 @@ func (a *App) newGate() *kozos.Gate {
 			return a.conf().Titok
 		},
 		CheckPassword: func(pw string) bool {
-			return !a.needsSetup() && subtle.ConstantTimeCompare([]byte(pw), []byte(a.conf().Jelszo)) == 1
+			return a.conf().goodPassword(pw)
 		},
 		Load:   func() kozos.TwoFA { return a.conf().Ketlepcsos },
 		Save:   func(t kozos.TwoFA) error { return a.updateConf(func(c *Config) { c.Ketlepcsos = t }) },

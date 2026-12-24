@@ -17,7 +17,7 @@ import (
 	"vadvirag/kozos"
 )
 
-const appVersion = "4.12.0"
+const appVersion = "4.12.1"
 
 const minPassword = 8 // ennyi karakter kell egy új jelszóhoz (a régi, rövidebb jelszó is működik tovább)
 
@@ -180,7 +180,7 @@ func (a *App) handleSetup(w http.ResponseWriter, r *http.Request) {
 		imp.Dijak, imp.DijakVerzio, imp.Menetidok = cfg.Dijak, cfg.DijakVerzio, cfg.Menetidok // költözéskor az új, beépített szállítási díjak érvényesek
 		cfg = *imp
 	}
-	cfg.Jelszo = in.Password
+	cfg.setPassword(in.Password)
 	cfg.Titok, cfg.Ketlepcsos = newTitok(), kozos.TwoFA{}
 	ensureVapid(&cfg)
 	log.Printf("Első beállítás kész (régi beállítások: %v, régi rendelések: %v)", imp != nil, st != nil)
@@ -208,7 +208,7 @@ func (a *App) handleImport(w http.ResponseWriter, r *http.Request) {
 	cfg := cur
 	if imp != nil {
 		cfg = *imp
-		cfg.Port, cfg.Jelszo, cfg.Titok, cfg.Ketlepcsos = cur.Port, cur.Jelszo, cur.Titok, cur.Ketlepcsos
+		cfg.Port, cfg.Jelszo, cfg.JelszoLenyomat, cfg.Titok, cfg.Ketlepcsos = cur.Port, "", cur.JelszoLenyomat, cur.Titok, cur.Ketlepcsos
 		ensureVapid(&cfg)
 	}
 	log.Printf("Visszaállítás (beállítások: %v, rendelések: %v)", imp != nil, st != nil)
@@ -219,7 +219,7 @@ func (a *App) handleImport(w http.ResponseWriter, r *http.Request) {
 // megszerzi, ne tudjon vele belépni (visszaállításkor a mostani jelszó marad).
 func (a *App) handleBackup(w http.ResponseWriter, r *http.Request) {
 	cfg := a.conf()
-	cfg.Jelszo, cfg.Titok, cfg.Ketlepcsos = "", "", kozos.TwoFA{}
+	cfg.Jelszo, cfg.JelszoLenyomat, cfg.Titok, cfg.Ketlepcsos = "", "", "", kozos.TwoFA{}
 	a.st.mu.Lock()
 	ord, _ := json.Marshal(a.st)
 	a.st.mu.Unlock()
@@ -360,7 +360,7 @@ func (a *App) handleSettingsPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err := a.gate.Rekey(w, r, func() error {
-		return a.updateConf(func(c *Config) { c.Jelszo, c.Titok = in.New, newTitok() })
+		return a.updateConf(func(c *Config) { c.setPassword(in.New); c.Titok = newTitok() })
 	})
 	if err != nil {
 		writeJSON(w, 500, map[string]string{"error": err.Error()})

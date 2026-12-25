@@ -70,7 +70,7 @@ h3{font:600 22px/1.25 var(--serif)}
 .langs .globe{width:18px;height:18px;margin:0 3px 0 7px;fill:none;stroke:var(--ink2);stroke-width:1.7;flex:none}
 .langs button{font-size:14px;font-weight:600;color:var(--ink2);min-width:38px;height:34px;padding:0 9px;border-radius:999px;transition:background var(--t-hover) var(--e-out),color var(--t-hover) var(--e-out)}
 .langs button[aria-pressed=true]{background:var(--ink);color:#fff}
-.btn-order{height:42px;padding:0 18px}
+.btn-order{height:42px;padding:0 18px}.btn-order[hidden]{display:none}
 .burger{display:none;width:44px;height:44px;border-radius:50%;place-items:center;align-content:center;gap:5px;background:var(--card);border:1px solid var(--line)}
 .burger span{display:block;width:18px;height:2px;background:var(--ink);border-radius:2px;transition:transform var(--t-move) var(--e-out)}
 .burger[aria-expanded=true] span:first-child{transform:translateY(3.5px) rotate(45deg)}
@@ -93,9 +93,10 @@ h3{font:600 22px/1.25 var(--serif)}
 .hero-sub{margin-top:8px;font-size:clamp(16.5px,1.5vw,19px);line-height:1.45;color:var(--ink2);max-width:38ch}
 .season-note:not([hidden])+.hero-title{margin-top:6px}
 .status{display:flex;align-items:center;gap:9px;margin-top:16px;font-weight:600;font-size:15px;color:var(--ink2)}
-.status .dot{width:9px;height:9px;border-radius:50%;background:var(--ink3)}
+.status .dot{width:9px;height:9px;flex:none;border-radius:50%;background:var(--ink3)}
 .status.open .dot{background:#2f9e58;box-shadow:0 0 0 0 #2f9e5866;animation:ping 2.2s infinite}
 .status.closed .dot{background:var(--red)}
+.status.party{align-items:flex-start;text-align:left}.status.party .dot{background:#8e3bb8;margin-top:8px}.status.party b{display:block;font-size:18px;line-height:1.35;color:var(--ink)}.status.party small{font-size:15px}
 @keyframes ping{70%{box-shadow:0 0 0 8px #2f9e5800}100%{box-shadow:0 0 0 0 #2f9e5800}}
 .hero-cta{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap}
 .hero-list{margin-top:22px;max-width:460px;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--sh-1);overflow:hidden}

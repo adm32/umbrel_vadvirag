@@ -511,6 +511,8 @@
    {
     "id": "rony",
     "date": "2026-12-25",
+    "open_from": "20:00",
+    "open_to": "03:00",
     "star": "Rony",
     "n": 1,
     "title": {
@@ -525,6 +527,8 @@
    {
     "id": "mr-rick",
     "date": "2026-12-31",
+    "open_from": "20:00",
+    "open_to": "03:00",
     "star": "Mr. Rick",
     "n": 2,
     "title": {

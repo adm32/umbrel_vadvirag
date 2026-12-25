@@ -252,7 +252,34 @@ func TestDisco(t *testing.T) {
 	if d, ok := at("2026-12-26 10:00"); !ok || len(d.Parties) != 1 || d.Parties[0].Star != "Mr. Rick" {
 		t.Errorf("after Christmas only Mr. Rick should stay: %+v", d)
 	}
-	if _, ok := at("2027-01-01 00:10"); ok {
-		t.Error("disco shown after New Year's Eve")
+	if d, ok := at("2027-01-01 00:10"); !ok || len(d.Parties) != 1 || d.Parties[0].DaysLeft != 0 {
+		t.Errorf("szilveszter éjjel még tart a buli: %+v", d)
+	}
+	if _, ok := at("2027-01-01 03:01"); ok {
+		t.Error("disco shown after the New Year's party")
+	}
+}
+
+func TestPartyNow(t *testing.T) {
+	offers2026(t)
+	at := func(s string) *partyNow {
+		tm, _ := time.ParseInLocation("2006-01-02 15:04", s, budapestTZ)
+		return partyAt(tm)
+	}
+	for s, want := range map[string][2]int{"2026-12-25 12:00": {480, 900}, "2026-12-25 20:50": {-50, 370}, "2026-12-26 02:59": {-419, 1}} {
+		if p := at(s); p == nil || p.StartsIn != want[0] || p.EndsIn != want[1] || p.To != "03:00" {
+			t.Errorf("%s: %+v, várt %v", s, p, want)
+		}
+	}
+	for _, s := range []string{"2026-12-24 23:59", "2026-12-26 03:00", "2026-12-26 20:30", "2027-01-01 12:00"} {
+		if p := at(s); p != nil {
+			t.Errorf("%s: nincs buli, mégis: %+v", s, p)
+		}
+	}
+	if _, end, ok := partyWindow("2026-11-21", "18:00", "23:30"); !ok || end.Day() != 21 {
+		t.Errorf("éjfél előtti vége: %v", end)
+	}
+	if _, _, ok := partyWindow("2026-11-21", "este", ""); ok {
+		t.Error("a hibás időpont átcsúszott")
 	}
 }

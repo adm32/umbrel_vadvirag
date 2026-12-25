@@ -11,6 +11,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"log"
+	"math"
 	"net/http"
 	"sort"
 	"time"
@@ -66,6 +67,7 @@ type event struct {
 	Date     string `json:"date"`
 	ShowFrom string `json:"show_from,omitempty"`
 	Time     string `json:"time,omitempty"`
+	OpenTo   string `json:"open_to,omitempty"` // meddig tart (alapból 03:00), lásd partyWindow
 	Title    L10n   `json:"title"`
 	Lead     L10n   `json:"lead,omitempty"`
 	Facts    []struct {
@@ -137,7 +139,7 @@ type holidayOffer struct {
 	} `json:"preorder"`
 }
 
-// Vadvirág Disco: a "show_from" naptól az "until" napig látszik; minden buli a saját napja után eltűnik.
+// Vadvirág Disco: a "show_from" naptól az "until" napig látszik; minden buli a végén (hajnalban) tűnik el.
 type discoParty struct {
 	ID         string `json:"id"`
 	Date       string `json:"date"`
@@ -146,7 +148,9 @@ type discoParty struct {
 	Title      L10n   `json:"title"`
 	Poster     string `json:"poster"`
 	PosterFull string `json:"poster_full"`
-	Event      string `json:"event,omitempty"` // a Facebook-esemény címe (az Infó gomb ide visz)
+	Event      string `json:"event,omitempty"`     // a Facebook-esemény címe (az Infó gomb ide visz)
+	OpenFrom   string `json:"open_from,omitempty"` // mettől meddig írja ki az oldal, hogy buli van (alapból 20:00–03:00)
+	OpenTo     string `json:"open_to,omitempty"`
 	DaysLeft   int    `json:"days_left"`
 }
 
@@ -208,11 +212,62 @@ func day(s string) (time.Time, bool) {
 	return t, err == nil
 }
 
+// partyWindow: mettől meddig tart egy buli. Ha a vége nem későbbi a kezdeténél, akkor másnap hajnalban van.
+func partyWindow(date, from, to string) (start, end time.Time, ok bool) {
+	if from == "" {
+		from = "20:00"
+	}
+	if to == "" {
+		to = "03:00"
+	}
+	start, e1 := time.ParseInLocation("2006-01-02 15:04", date+" "+from, budapestTZ)
+	end, e2 := time.ParseInLocation("2006-01-02 15:04", date+" "+to, budapestTZ)
+	if !end.After(start) {
+		end = end.AddDate(0, 0, 1)
+	}
+	return start, end, e1 == nil && e2 == nil
+}
+
+// partyNow: a mai (vagy a tegnap este óta tartó) buli. Ilyenkor a nyitvatartás helyén ez látszik, hogy
+// senki ne akarjon rendelni vagy enni jönni. Percben adjuk meg, így a vendég órája nem számít.
+type partyNow struct {
+	Kind     string `json:"kind"` // disco | event
+	Title    L10n   `json:"title"`
+	To       string `json:"to"`
+	StartsIn int    `json:"starts_in"` // <= 0: már tart
+	EndsIn   int    `json:"ends_in"`
+}
+
+func partyAt(now time.Time) *partyNow {
+	var best *partyNow
+	add := func(kind string, title L10n, date, from, to string) {
+		start, end, ok := partyWindow(date, from, to)
+		if !ok || !now.Before(end) || now.Before(start) && now.Format("2006-01-02") != date {
+			return
+		}
+		if p := (partyNow{kind, title, end.Format("15:04"), int(math.Ceil(start.Sub(now).Minutes())), int(math.Ceil(end.Sub(now).Minutes()))}); best == nil || p.StartsIn < best.StartsIn {
+			best = &p
+		}
+	}
+	if offers.Disco != nil {
+		for _, p := range offers.Disco.Parties {
+			add("disco", p.Title, p.Date, p.OpenFrom, p.OpenTo)
+		}
+	}
+	for _, e := range offers.Events {
+		add("event", e.Title, e.Date, e.Time, e.OpenTo)
+	}
+	return best
+}
+
 // activeOffers: ami az adott pillanatban látszik (a kézi kapcsolókkal együtt, lásd schedule.go).
 func activeOffers(now time.Time) map[string]any {
 	now = now.In(budapestTZ)
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, budapestTZ)
 	out := map[string]any{"today": today.Format("2006-01-02"), "now_min": now.Hour()*60 + now.Minute()}
+	if p := partyAt(now); p != nil {
+		out["party"] = p
+	}
 	sw := getSwitches()
 	if w := offers.Weekend; w != nil && sw.WeekendHidden != w.From {
 		from, ok1 := day(w.From)
@@ -270,12 +325,14 @@ func activeOffers(now time.Time) map[string]any {
 	if dc := offers.Disco; dc != nil {
 		from, ok1 := day(dc.ShowFrom)
 		until, ok2 := day(dc.Until)
-		if ok1 && ok2 && !today.Before(from) && !today.After(until) {
+		pn := partyAt(now)
+		if ok1 && ok2 && !today.Before(from) && (!today.After(until) || pn != nil && pn.Kind == "disco") {
 			cp := *dc
 			cp.Parties = nil
 			for _, p := range dc.Parties {
-				if d, ok := day(p.Date); ok && !today.After(d) {
-					p.DaysLeft = int(d.Sub(today).Hours()/24 + 0.5)
+				_, end, _ := partyWindow(p.Date, p.OpenFrom, p.OpenTo)
+				if d, ok := day(p.Date); ok && now.Before(end) { // éjfél után is, amíg tart
+					p.DaysLeft = max(0, int(d.Sub(today).Hours()/24+0.5))
 					cp.Parties = append(cp.Parties, p)
 				}
 			}

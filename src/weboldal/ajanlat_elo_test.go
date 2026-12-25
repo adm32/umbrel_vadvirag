@@ -70,6 +70,9 @@ func TestLiveOffers(t *testing.T) {
 				t.Errorf("disco %s: rossz dátum (%q), vagy a Disco vége (%s) előbb van", p.ID, p.Date, f.Disco.Until)
 			}
 			full("disco "+p.ID, p.Title)
+			if _, _, ok := partyWindow(p.Date, p.OpenFrom, p.OpenTo); !ok {
+				t.Errorf("disco %s: hibás kezdés vagy vége (%q–%q), így kell: 20:00", p.ID, p.OpenFrom, p.OpenTo)
+			}
 			if p.Event != "" && !strings.HasPrefix(p.Event, "https://www.facebook.com/events/") {
 				t.Errorf("disco %s: hibás Facebook-esemény: %q", p.ID, p.Event)
 			}

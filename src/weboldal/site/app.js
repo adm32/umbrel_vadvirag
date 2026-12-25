@@ -93,13 +93,39 @@ function budapestNow() {
   return { wd, min: (+p.hour) * 60 + (+p.minute) };
 }
 const hh = h => String(h).padStart(2, '0') + ':00';
+// buli (Disco, bál): a szerver mondja meg, hány perc múlva kezdődik és meddig tart ('soon' = ma este lesz)
+const partyState = () => { const p = OFF && OFF.party; if (!p) return ''; const m = (Date.now() - OFF._t) / 6e4; return m < p.starts_in ? 'soon' : m < p.ends_in ? 'on' : ''; };
+function tillTxt(t) {
+  const [h, m] = t.split(':').map(Number), mm = m ? ':' + String(m).padStart(2, '0') : '';
+  if (lang === 'hu') return !h && !m ? 'éjfélig' : h > 0 && h < 6 ? `hajnali ${h}${mm}-ig` : t + '-ig';
+  if (lang === 'de') return !h && !m ? 'Mitternacht' : `${h}${mm} Uhr${h < 6 ? ' früh' : ''}`;
+  return !h && !m ? 'midnight' : `${h % 12 || 12}${mm} ${h < 12 ? 'am' : 'pm'}`;
+}
+// amíg tart a buli, a rendelésgombok helyén a buli infója van
+function partyButtons(on) {
+  $$('a.btn-red[href="/rendeles"],a.btn-red[data-buli]').forEach(a => {
+    if (a.id === 'wheelOrder') return;
+    if (a.classList.contains('btn-order')) { a.hidden = on; return; }
+    if (on === !!a.dataset.buli) { if (on) a.href = OFF.party.kind === 'event' ? '#esemenyek' : dcHref(); return; }
+    if (on) a.dataset.buli = '1'; else delete a.dataset.buli;
+    a.dataset.t = on ? 'partyCta' : 'orderOnline'; a.textContent = T(a.dataset.t);
+    a.href = !on ? '/rendeles' : OFF.party.kind === 'event' ? '#esemenyek' : dcHref();
+  });
+}
 function renderStatus() {
   const el = $('status'), tx = $('statusText'); if (!el) return;
   const { min } = budapestNow(), o = HOURS.open * 60, c = HOURS.close * 60;
-  el.classList.remove('open', 'closed');
+  const ps = partyState();
+  el.classList.remove('open', 'closed'); el.classList.toggle('party', ps === 'on'); partyButtons(ps === 'on');
+  if (ps === 'on') {
+    tx.innerHTML = `<b>${esc(T('partyOn', { t: tillTxt(OFF.party.to) }))}</b><small>${esc(T('partyNote'))}</small>`;
+    if ($('hoursToday')) $('hoursToday').textContent = T('partyOn', { t: tillTxt(OFF.party.to) }) + ' ' + T('partyNote');
+    return;
+  }
   if (M && M.closed_today) { el.classList.add('closed'); tx.textContent = T('closedEarly', { t: hh(HOURS.open) }); }
   else if (min >= o && min < c) { el.classList.add('open'); tx.textContent = c - min <= 45 ? T('closingSoon', { t: hh(HOURS.close) }) : T('openNow', { t: hh(HOURS.close) }); }
   else { el.classList.add('closed'); tx.textContent = min < o ? T('closedNow', { t: hh(HOURS.open) }) : T('closedTomorrow', { t: hh(HOURS.open) }); }
+  if (ps === 'soon') tx.textContent = el.classList.contains('open') ? T('partySoon') : tx.textContent + ' · ' + T('partyTonight');
   if (M && M.open === false && el.classList.contains('open')) tx.textContent += ' · ' + T('orderPaused');
   if ($('hoursToday')) $('hoursToday').textContent = tx.textContent;
 }
@@ -137,7 +163,7 @@ async function loadOffers() {
 let wkeMain = 0; // hétvégi ajánlat: melyik főételt választotta (ha több van)
 function renderOffers() {
   if (!OFF) return;
-  renderEvents(); renderHoliday(); renderDisco(); renderTease(); renderHeroNap();
+  renderStatus(); renderEvents(); renderHoliday(); renderDisco(); renderTease(); renderHeroNap();
   const w = OFF.weekend, el = $('offWeekend');
   if (w) {
     const tag = w.days_left <= 0 ? T('wkendToday') : w.days_left === 1 ? T('wkendTomorrow') : T('wkendSunday');
@@ -590,7 +616,7 @@ new MutationObserver(() => { if (!tidyQ) tidyQ = requestAnimationFrame(() => { t
   // gépelés közben (nyitott billentyűzetnél) ne takarja a mezőket
   document.addEventListener('focusin', e => { typing = !!tgt(e)?.matches('input,textarea,select'); upd(); });
   document.addEventListener('focusout', () => { typing = false; upd(); });
-  bar.addEventListener('click', e => { const a = tgt(e)?.closest('a'); if (a) track('ev', { n: a.classList.contains('mbar-call') ? 'bar_call' : 'bar_order' }); });
+  bar.addEventListener('click', e => { const a = tgt(e)?.closest('a'); if (a && !a.dataset.buli) track('ev', { n: a.classList.contains('mbar-call') ? 'bar_call' : 'bar_order' }); });
 })();
 addEventListener('hashchange', () => { if (location.hash === '#disco' && !$('disco').hidden) $('disco').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); });
 function renderEvents() {

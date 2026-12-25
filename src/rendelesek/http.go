@@ -420,6 +420,10 @@ func (a *App) routes() http.Handler {
 	mux.HandleFunc("POST /api/giveaway/notify", a.requireAuth(a.handleGiveawayNotify))
 	mux.HandleFunc("GET /api/backup", a.requireAuth(a.handleBackup))
 	mux.HandleFunc("POST /api/import", a.requireAuth(a.handleImport))
+	mux.HandleFunc("GET /pult", a.servePult)
+	mux.HandleFunc("GET /api/pult", a.requireAuth(a.handlePult))
+	mux.HandleFunc("POST /api/pult/blokk", a.requireAuth(a.handlePultSale))
+	mux.HandleFunc("POST /api/pult/italok", a.requireAuth(a.handlePultItems))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) })
 	mux.HandleFunc("GET /rendeles", a.servePublicPage)
 	mux.HandleFunc("GET /api/public/menu", a.handlePublicMenu)
@@ -448,7 +452,7 @@ func (a *App) routes() http.Handler {
 	mux.HandleFunc("GET /api/messages", a.requireAuth(a.handleMessages))
 	mux.HandleFunc("POST /api/messages/{id}/done", a.requireAuth(a.handleMessageDone))
 	// a vendégek telefonjára tehető rendelő alkalmazás (a weboldal ezeket is továbbítja)
-	for _, f := range []string{"rendeles-app.webmanifest", "rendeles-sw.js"} {
+	for _, f := range []string{"rendeles-app.webmanifest", "rendeles-sw.js", "pult-sw.js"} {
 		f := f
 		mux.HandleFunc("GET /"+f, func(w http.ResponseWriter, r *http.Request) {
 			data, _ := webFS.ReadFile("web/" + f)

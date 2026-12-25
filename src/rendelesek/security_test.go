@@ -39,7 +39,7 @@ func req(a *App, method, path, body string, hdr ...string) *httptest.ResponseRec
 func TestStaffRoutesNeedLogin(t *testing.T) {
 	a := secApp(t)
 	for _, p := range []string{"/api/orders", "/api/messages", "/api/preorders", "/api/blocks", "/api/settings", "/api/backup", "/api/raffle",
-		"/api/giveaway", "/api/advent", "/api/advent/code", "/api/push/key", "/api/raffle/preset"} {
+		"/api/giveaway", "/api/advent", "/api/advent/code", "/api/push/key", "/api/raffle/preset", "/api/pult"} {
 		if w := req(a, "GET", p, ""); w.Code != 401 {
 			t.Errorf("GET %s: %d, várt 401", p, w.Code)
 		}

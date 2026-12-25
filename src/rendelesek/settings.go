@@ -17,7 +17,7 @@ import (
 	"vadvirag/kozos"
 )
 
-const appVersion = "4.12.1"
+const appVersion = "4.13.0"
 
 const minPassword = 8 // ennyi karakter kell egy új jelszóhoz (a régi, rövidebb jelszó is működik tovább)
 
@@ -223,6 +223,9 @@ func (a *App) handleBackup(w http.ResponseWriter, r *http.Request) {
 	a.st.mu.Lock()
 	ord, _ := json.Marshal(a.st)
 	a.st.mu.Unlock()
+	pultMu.Lock()
+	pult, _ := a.loadPult()
+	pultMu.Unlock()
 	out, _ := json.MarshalIndent(map[string]any{
 		"tipus":         "vadvirag-rendeleskezelo-mentes",
 		"verzio":        appVersion,
@@ -231,6 +234,7 @@ func (a *App) handleBackup(w http.ResponseWriter, r *http.Request) {
 		"rendelesek":    json.RawMessage(ord),
 		"uzenetek":      a.loadMessages(),
 		"elorendelesek": a.loadPreorders(),
+		"pult":          pult,
 	}, "", " ")
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="vadvirag-mentes-%s.json"`, time.Now().Format("2006-01-02")))

@@ -57,6 +57,16 @@ func TestPult(t *testing.T) {
 	if l := list().Blokkok; l[0].V != 1 {
 		t.Error("a sztornó elveszett")
 	}
+	// törlés, majd visszaállítás: a frissebb változat nyer, a régi példány nem ír felül
+	ver := func(v, r int) {
+		pultReq(a.handlePultSale, strings.Replace(sale("abcdefgh01", v), `"v":`, fmt.Sprintf(`"r":%d,"v":`, r), 1))
+	}
+	for _, c := range [][3]int{{2, 1, 2}, {0, 2, 0}, {2, 1, 0}, {2, 3, 2}} {
+		ver(c[0], c[1])
+		if l := list().Blokkok; len(l) != 1 || l[0].V != c[2] {
+			t.Errorf("%v: %+v", c, l)
+		}
+	}
 	for _, bad := range []string{`{`, `{"id":"x"}`, `{"id":"abcdefgh02","l":[]}`, `{"id":"abcdefgh02","l":[{"n":"","p":1,"q":1}]}`, `{"id":"abcdefgh02","l":[{"n":"a","p":-5,"q":1}]}`, `{"id":"../../etc/x","l":[{"n":"a","p":5,"q":1}]}`} {
 		if w := pultReq(a.handlePultSale, bad); w.Code != 400 {
 			t.Errorf("%s: %d", bad, w.Code)

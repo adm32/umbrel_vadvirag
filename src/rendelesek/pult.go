@@ -36,7 +36,8 @@ type pultSale struct {
 	Sum int        `json:"s"`
 	Pay string     `json:"p"`           // kp | kartya
 	Got int        `json:"g,omitempty"` // kapott készpénz
-	V   int        `json:"v,omitempty"` // 1 = sztornó
+	V   int        `json:"v,omitempty"` // 1 = sztornó, 2 = törölt (a listán visszaállítható)
+	R   int        `json:"r,omitempty"` // hányszor módosult: a két gép közül a frissebb változat nyer
 }
 
 // pultItem: a gyári listától (web/pult.html) eltérő vagy új ital; Off = levették a listáról.
@@ -158,6 +159,7 @@ func (a *App) handlePultSale(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.No, s.Bar, s.Sum = clip(s.No, 20), clip(s.Bar, 40), 0
+	s.V, s.R = min(max(s.V, 0), 2), min(max(s.R, 0), 1<<20)
 	if s.Pay != "kartya" {
 		s.Pay = "kp"
 	}
@@ -171,8 +173,13 @@ func (a *App) handlePultSale(w http.ResponseWriter, r *http.Request) {
 		s.Sum += l.P * l.Q
 	}
 	a.changePult(w, func(d *pultData) {
-		if d.Sales[s.ID].V == 1 { // a sztornó végleges
-			s.V = 1
+		if old, ok := d.Sales[s.ID]; ok {
+			if old.R > s.R {
+				return // későn érkező régi példány
+			}
+			if old.R == s.R {
+				s.V = max(s.V, old.V)
+			}
 		}
 		d.Sales[s.ID] = s
 	})

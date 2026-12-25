@@ -52,7 +52,12 @@ type pultItem struct {
 type pultData struct {
 	Sales map[string]pultSale `json:"blokkok"`
 	Items map[string]pultItem `json:"italok"`
+	Lista int                 `json:"lista"` // melyik gyári listához készültek az Items módosításai
 }
+
+// pultLista: ha a web/pult.html gyári listája teljesen lecserélődik, növeld (ott is): a régi, kézzel
+// felvett italok ekkor törlődnek. Az eladásokhoz nem nyúl.
+const pultLista = 2
 
 var (
 	pultMu sync.Mutex
@@ -76,6 +81,9 @@ func (a *App) loadPult() (pultData, error) {
 	}
 	if d.Items == nil {
 		d.Items = map[string]pultItem{}
+	}
+	if d.Lista < pultLista {
+		d.Items, d.Lista = map[string]pultItem{}, pultLista
 	}
 	return d, err
 }

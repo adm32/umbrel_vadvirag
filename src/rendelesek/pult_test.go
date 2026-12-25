@@ -88,6 +88,13 @@ func TestPult(t *testing.T) {
 	if it := list().Italok; len(it) != 2 || it["Unicum"].P != 1200 {
 		t.Errorf("%+v", it)
 	}
+	// új gyári listánál a régi italok törlődnek, az eladások maradnak
+	n := len(list().Blokkok)
+	b, _ := os.ReadFile(a.pultPath())
+	os.WriteFile(a.pultPath(), []byte(strings.Replace(string(b), fmt.Sprintf(`"lista":%d`, pultLista), `"lista":1`, 1)), 0o600)
+	if l := list(); len(l.Italok) != 0 || len(l.Blokkok) != n {
+		t.Errorf("%d ital, %d blokk (várt 0 és %d)", len(l.Italok), len(l.Blokkok), n)
+	}
 	// sérült adatfájlt nem írunk felül
 	os.WriteFile(a.pultPath(), []byte(`{"blokkok":{"a`), 0o600)
 	if w := pultReq(a.handlePultSale, sale("abcdefgh09", 0)); w.Code != 500 {

@@ -17,7 +17,7 @@ import (
 	"vadvirag/kozos"
 )
 
-const appVersion = "4.15.0"
+const appVersion = "4.16.0"
 
 const minPassword = 8 // ennyi karakter kell egy új jelszóhoz (a régi, rövidebb jelszó is működik tovább)
 

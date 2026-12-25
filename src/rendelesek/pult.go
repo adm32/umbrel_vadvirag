@@ -49,10 +49,27 @@ type pultItem struct {
 	Off int    `json:"off,omitempty"`
 }
 
+// pultClose: egy pult napi zárása. Nem töröl semmit; V = 1: újranyitották.
+type pultClose struct {
+	Day   string `json:"d"` // a nap reggel 6-tól tart
+	Bar   string `json:"b"`
+	T     int64  `json:"t"`
+	N     int    `json:"n"` // blokkok száma
+	Sum   int    `json:"s"`
+	Cash  int    `json:"kp"`
+	Card  int    `json:"ka"`
+	Float int    `json:"f,omitempty"` // váltópénz a nap elején
+	Count *int   `json:"c,omitempty"` // megszámolt készpénz, ha beírták
+	V     int    `json:"v,omitempty"`
+	R     int    `json:"r,omitempty"` // a frissebb változat nyer
+}
+
 type pultData struct {
-	Sales map[string]pultSale `json:"blokkok"`
-	Items map[string]pultItem `json:"italok"`
-	Lista int                 `json:"lista"` // melyik gyári listához készültek az Items módosításai
+	Sales map[string]pultSale  `json:"blokkok"`
+	Items map[string]pultItem  `json:"italok"`
+	Lista int                  `json:"lista"`             // melyik gyári listához készültek az Items módosításai
+	Order map[string][]string  `json:"sorrend,omitempty"` // fülenként az italok sorrendje
+	Close map[string]pultClose `json:"zarasok,omitempty"` // "2026-12-25|Kinti pult"
 }
 
 // pultLista: ha a web/pult.html gyári listája teljesen lecserélődik, növeld (ott is): a régi, kézzel
@@ -60,19 +77,21 @@ type pultData struct {
 const pultLista = 2
 
 var (
-	pultMu sync.Mutex
-	pultID = regexp.MustCompile(`^[a-z0-9]{8,40}$`)
+	pultMu  sync.Mutex
+	pultID  = regexp.MustCompile(`^[a-z0-9]{8,40}$`)
+	pultDay = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
 )
 
 func (a *App) pultPath() string { return filepath.Join(a.dataDir, "pult.json") }
 
 // loadPult: hibás fájlnál hibát ad, nehogy egy üres listával felülírjuk az eladásokat.
 func (a *App) loadPult() (pultData, error) {
-	d := pultData{Sales: map[string]pultSale{}, Items: map[string]pultItem{}}
+	d := pultData{Sales: map[string]pultSale{}, Items: map[string]pultItem{}, Order: map[string][]string{}, Close: map[string]pultClose{}, Lista: pultLista}
 	b, err := os.ReadFile(a.pultPath())
 	if errors.Is(err, fs.ErrNotExist) {
 		return d, nil
 	}
+	d.Lista = 0 // a régi fájlokban nincs benne
 	if err == nil {
 		err = json.Unmarshal(b, &d)
 	}
@@ -81,6 +100,12 @@ func (a *App) loadPult() (pultData, error) {
 	}
 	if d.Items == nil {
 		d.Items = map[string]pultItem{}
+	}
+	if d.Order == nil {
+		d.Order = map[string][]string{}
+	}
+	if d.Close == nil {
+		d.Close = map[string]pultClose{}
 	}
 	if d.Lista < pultLista {
 		d.Items, d.Lista = map[string]pultItem{}, pultLista
@@ -155,8 +180,14 @@ func (a *App) handlePult(w http.ResponseWriter, r *http.Request) {
 			out = append(out, s)
 		}
 	}
+	zar := map[string]pultClose{}
+	for k, z := range d.Close {
+		if z.T >= since {
+			zar[k] = z
+		}
+	}
 	sort.Slice(out, func(i, j int) bool { return out[i].T < out[j].T })
-	writeJSON(w, 200, map[string]any{"blokkok": out, "italok": d.Items})
+	writeJSON(w, 200, map[string]any{"blokkok": out, "italok": d.Items, "sorrend": d.Order, "zarasok": zar})
 }
 
 // POST /api/pult/blokk – egy blokk mentése; ugyanaz az azonosító kétszer se számít duplán.
@@ -212,5 +243,49 @@ func (a *App) handlePultItems(w http.ResponseWriter, r *http.Request) {
 		for id, it := range in {
 			d.Items[id] = it
 		}
+	})
+}
+
+// POST /api/pult/sorrend {"Sör":["ital",…]} – csak a megváltozott fülek jönnek; üres lista = eredeti sorrend.
+func (a *App) handlePultOrder(w http.ResponseWriter, r *http.Request) {
+	in := map[string][]string{}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 256<<10)).Decode(&in); err != nil || len(in) > 60 {
+		writeJSON(w, 400, map[string]string{"error": "hibás sorrend"})
+		return
+	}
+	for c, ids := range in {
+		if c == "" || len(c) > 120 || len(ids) > 500 {
+			writeJSON(w, 400, map[string]string{"error": "hibás sorrend"})
+			return
+		}
+	}
+	a.changePult(w, func(d *pultData) {
+		for c, ids := range in {
+			if len(ids) == 0 {
+				delete(d.Order, c)
+			} else {
+				d.Order[c] = ids
+			}
+		}
+	})
+}
+
+// POST /api/pult/zaras – egy pult napi zárása vagy újranyitása.
+func (a *App) handlePultClose(w http.ResponseWriter, r *http.Request) {
+	var z pultClose
+	const top = 1_000_000_000
+	bad := func(n int) bool { return n < 0 || n > top }
+	if err := json.NewDecoder(io.LimitReader(r.Body, 8<<10)).Decode(&z); err != nil || !pultDay.MatchString(z.Day) || z.Bar == "" || len(z.Bar) > 80 ||
+		z.T <= 0 || bad(z.N) || bad(z.Sum) || bad(z.Cash) || bad(z.Card) || bad(z.Float) || z.Count != nil && bad(*z.Count) {
+		writeJSON(w, 400, map[string]string{"error": "hibás zárás"})
+		return
+	}
+	z.V, z.R = min(max(z.V, 0), 1), min(max(z.R, 0), 1<<20)
+	a.changePult(w, func(d *pultData) {
+		k := z.Day + "|" + z.Bar
+		if old, ok := d.Close[k]; ok && old.R > z.R {
+			return
+		}
+		d.Close[k] = z
 	})
 }

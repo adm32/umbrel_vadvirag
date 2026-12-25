@@ -24,7 +24,7 @@ func TestPult(t *testing.T) {
 	if w := req(a, "GET", "/pult", ""); w.Code != http.StatusSeeOther {
 		t.Errorf("belépés nélkül /pult: %d", w.Code)
 	}
-	for _, p := range []string{"/api/pult/blokk", "/api/pult/italok"} {
+	for _, p := range []string{"/api/pult/blokk", "/api/pult/italok", "/api/pult/sorrend", "/api/pult/zaras"} {
 		if w := req(a, "POST", p, "{}"); w.Code != 401 {
 			t.Errorf("%s belépés nélkül: %d", p, w.Code)
 		}
@@ -88,6 +88,16 @@ func TestPult(t *testing.T) {
 	if it := list().Italok; len(it) != 2 || it["Unicum"].P != 1200 {
 		t.Errorf("%+v", it)
 	}
+	// sorrend fülenként; a másik fül marad, az üres lista visszaállítja az eredetit
+	order := func() map[string][]string { d, _ := a.loadPult(); return d.Order }
+	pultReq(a.handlePultOrder, `{"Sör":["b","a"],"Koktél":["x"]}`)
+	pultReq(a.handlePultOrder, `{"Koktél":[]}`)
+	if o := order(); len(o) != 1 || strings.Join(o["Sör"], ",") != "b,a" {
+		t.Errorf("%v", o)
+	}
+	if w := pultReq(a.handlePultOrder, `{"":["a"]}`); w.Code != 400 {
+		t.Error("név nélküli fül átment")
+	}
 	// új gyári listánál a régi italok törlődnek, az eladások maradnak
 	n := len(list().Blokkok)
 	b, _ := os.ReadFile(a.pultPath())
@@ -102,5 +112,54 @@ func TestPult(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(a.pultPath()); string(b) != `{"blokkok":{"a` {
 		t.Error("a sérült fájl felülíródott")
+	}
+}
+
+// Üres telepítésen az első mentés egy ital vagy egy sorrend is lehet, és meg is marad.
+func TestPultFirstSave(t *testing.T) {
+	for name, f := range map[string]func(a *App) *httptest.ResponseRecorder{
+		"ital": func(a *App) *httptest.ResponseRecorder {
+			return pultReq(a.handlePultItems, `{"X":{"n":"X","p":5,"c":"Sör"}}`)
+		},
+		"sorrend": func(a *App) *httptest.ResponseRecorder { return pultReq(a.handlePultOrder, `{"Sör":["a"]}`) },
+	} {
+		a := secApp(t)
+		a.dataDir = t.TempDir()
+		if w := f(a); w.Code != 200 {
+			t.Errorf("%s: %d", name, w.Code)
+		}
+		if d, err := a.loadPult(); err != nil || len(d.Items)+len(d.Order) != 1 {
+			t.Errorf("%s: %+v %v", name, d, err)
+		}
+	}
+}
+
+// A napi zárás semmit nem töröl, pultonként él, és a frissebb változat (újranyitás) nyer.
+func TestPultClose(t *testing.T) {
+	a := secApp(t)
+	a.dataDir = t.TempDir()
+	now := time.Now().UnixMilli()
+	z := func(bar string, v, r int) string {
+		return fmt.Sprintf(`{"d":"2026-12-25","b":%q,"t":%d,"n":1,"s":500,"kp":500,"ka":0,"c":700,"f":200,"v":%d,"r":%d}`, bar, now, v, r)
+	}
+	if w := pultReq(a.handlePultSale, fmt.Sprintf(`{"id":"abcdefgh1","no":"K-001","b":"Kinti pult","t":%d,"l":[{"n":"X","p":500,"q":1}],"p":"kp"}`, now)); w.Code != 200 {
+		t.Fatal(w.Code)
+	}
+	for _, b := range []string{z("Kinti pult", 0, 1), z("Benti pult", 0, 1), z("Kinti pult", 1, 2), z("Kinti pult", 0, 1)} {
+		if w := pultReq(a.handlePultClose, b); w.Code != 200 {
+			t.Fatal(w.Code, w.Body)
+		}
+	}
+	d, err := a.loadPult()
+	if err != nil || len(d.Sales) != 1 || len(d.Close) != 2 || d.Close["2026-12-25|Kinti pult"].V != 1 || d.Close["2026-12-25|Benti pult"].V != 0 || *d.Close["2026-12-25|Benti pult"].Count != 700 {
+		t.Errorf("%+v %v", d, err)
+	}
+	for _, b := range []string{`{}`, `{"d":"x","b":"Kinti pult","t":1}`, `{"d":"2026-12-25","b":"","t":1}`, `{"d":"2026-12-25","b":"K","t":1,"s":-5}`} {
+		if w := pultReq(a.handlePultClose, b); w.Code != 400 {
+			t.Errorf("%s: %d", b, w.Code)
+		}
+	}
+	if w := pultReq(a.handlePult, ""); !strings.Contains(w.Body.String(), `"zarasok":{"2026-12-25|Benti pult"`) {
+		t.Error(w.Body)
 	}
 }

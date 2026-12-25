@@ -424,6 +424,8 @@ func (a *App) routes() http.Handler {
 	mux.HandleFunc("GET /api/pult", a.requireAuth(a.handlePult))
 	mux.HandleFunc("POST /api/pult/blokk", a.requireAuth(a.handlePultSale))
 	mux.HandleFunc("POST /api/pult/italok", a.requireAuth(a.handlePultItems))
+	mux.HandleFunc("POST /api/pult/sorrend", a.requireAuth(a.handlePultOrder))
+	mux.HandleFunc("POST /api/pult/zaras", a.requireAuth(a.handlePultClose))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) })
 	mux.HandleFunc("GET /rendeles", a.servePublicPage)
 	mux.HandleFunc("GET /api/public/menu", a.handlePublicMenu)

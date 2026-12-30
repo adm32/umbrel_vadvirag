@@ -107,17 +107,24 @@ type event struct {
 // online nem rendelhető (telefonon vagy személyesen).
 type holidayPlatter struct {
 	Name      L10n   `json:"name"`
-	P2        int    `json:"p2"`
-	P4        int    `json:"p4"`
+	P2        int    `json:"p2,omitempty"`
+	P4        int    `json:"p4,omitempty"`
+	P1        int    `json:"p1,omitempty"` // egyetlen méret ára (a "serves" mondja meg, hány főre)
+	Serves    L10n   `json:"serves,omitempty"`
 	Items     []L10n `json:"items"`
 	SideLabel L10n   `json:"side_label"`
-	Side      L10n   `json:"side"`
+	Side      L10n   `json:"side,omitempty"`  // egy sorban…
+	Sides     []L10n `json:"sides,omitempty"` // …vagy külön felsorolva
+	Extra     L10n   `json:"extra,omitempty"`
 }
 
 type holidayOffer struct {
 	ID        string           `json:"id"`
+	Kind      string           `json:"kind,omitempty"` // "" = karácsony (/karacsony), "newyear" = szilveszter (/szilveszter)
 	ShowFrom  string           `json:"show_from"`
 	Until     string           `json:"until"`
+	Tag       L10n             `json:"tag,omitempty"`
+	Sum       L10n             `json:"sum,omitempty"`
 	Title     L10n             `json:"title"`
 	When      L10n             `json:"when"`
 	OrderNote L10n             `json:"order_note"`
@@ -129,14 +136,14 @@ type holidayOffer struct {
 		Price int  `json:"price"`
 		Unit  L10n `json:"unit"`
 	} `json:"special,omitempty"`
-	ClassicsTitle L10n             `json:"classics_title"`
-	Classics      []holidayPlatter `json:"classics"`
-	PreorderTitle L10n             `json:"preorder_title"`
+	ClassicsTitle L10n             `json:"classics_title,omitempty"`
+	Classics      []holidayPlatter `json:"classics,omitempty"`
+	PreorderTitle L10n             `json:"preorder_title,omitempty"`
 	Preorder      []struct {
 		Name  L10n `json:"name"`
 		Price int  `json:"price"`
 		Unit  L10n `json:"unit,omitempty"`
-	} `json:"preorder"`
+	} `json:"preorder,omitempty"`
 }
 
 // Vadvirág Disco: a "show_from" naptól az "until" napig látszik; minden buli a végén (hajnalban) tűnik el.

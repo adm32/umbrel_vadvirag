@@ -42,14 +42,15 @@ function pickLang() {
 }
 // /karacsony és /disco: külön oldalak ugyanabból a lapból (a szerver a <html>-re teszi a pg-xm / pg-dc osztályt)
 const XMPAGE = document.documentElement.classList.contains('pg-xm'), DCPAGE = document.documentElement.classList.contains('pg-dc');
-const SUBPAGE = XMPAGE ? 'karacsony' : DCPAGE ? 'disco' : '';
+const NYPAGE = document.documentElement.classList.contains('pg-ny'); // /szilveszter
+const SUBPAGE = NYPAGE ? 'szilveszter' : XMPAGE ? 'karacsony' : DCPAGE ? 'disco' : '';
 const subHref = p => '/' + p + (lang === 'hu' ? '' : '?lang=' + lang);
-const xmHref = () => subHref('karacsony'), dcHref = () => subHref('disco');
+const xmHref = () => subHref(OFF?.holiday?.kind === 'newyear' ? 'szilveszter' : 'karacsony'), dcHref = () => subHref('disco');
 const homeHref = () => lang === 'hu' ? '/' : '/' + lang;
 function setLang(l, push) {
   lang = LANGS.includes(l) ? l : 'hu';
   document.documentElement.lang = lang;
-  document.title = T(XMPAGE ? 'xmPageTitle' : DCPAGE ? 'dcPageTitle' : 'title');
+  document.title = T(NYPAGE ? 'nyPageTitle' : XMPAGE ? 'xmPageTitle' : DCPAGE ? 'dcPageTitle' : 'title');
   // az aloldalon a menü a főoldal részeire visz
   if (SUBPAGE) $$('a[href^="#"], a[data-h]').forEach(a => { const h = a.dataset.h ?? a.getAttribute('href'); a.dataset.h = h; a.href = (lang === 'hu' ? '/' : '/' + lang) + (h === '#' ? '' : h); });
   document.querySelector('meta[name=description]').setAttribute('content', T('desc'));
@@ -236,30 +237,36 @@ let evShown = false;
 // Ünnepi (karácsonyi) ajánlat: csak tájékoztat, online nem rendelhető – telefonon vagy személyesen.
 const XM_STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3.1 7 7.6.7-5.8 5 1.8 7.4L12 17.7l-6.7 3.9 1.8-7.4-5.8-5 7.6-.7z"/></svg>';
 const XM_PHONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3h3l1.5 4.5-2 1.4a12 12 0 0 0 6 6l1.4-2 4.5 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.4 5.2 2 2 0 0 1 6.6 3Z"/></svg>';
+// szilveszter: a tányér egy óra, a villa és a kés öt perccel éjfél előtt áll meg; koppintásra éjfélt üt
+const NY_CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 12V6.2M12 12 9.1 7"/></svg>';
+const nyPlate = () => `<button type="button" class="ny-pl" aria-label="${esc(T('nyWish'))}"><img src="/img/szilveszter-tanyer.webp" alt="" width="640" height="640" decoding="async"><svg viewBox="-268 -268 536 536" aria-hidden="true"><defs><linearGradient id="nyG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe7ae"/><stop offset=".45" stop-color="#d2a044"/><stop offset=".6" stop-color="#f7dd9c"/><stop offset="1" stop-color="#b98432"/></linearGradient></defs>
+  <g class="ny-h"><path d="M-5 30C-7 8-4-40-4-78-4-92-18-98-18-118L-19-168C-19-172-14-172-14-168L-12.5-128C-12.5-124-8.6-124-8.6-128L-8-169C-8-173-3-173-3-169L-2.4-128C-2.4-124 2.4-124 2.4-128L3-169C3-173 8-173 8-169L8.6-128C8.6-124 12.5-124 12.5-128L14-168C14-172 19-172 19-168L18-118C18-98 4-92 4-78 4-40 7 8 5 30 4 38-4 38-5 30Z" transform="scale(.76)"/></g><g class="ny-m"><path d="M-6 34C-8 10-6-36-6-62L-7-70C-9-120-6-176 6-204 13-206 13-170 11-120L8-70 6-62C6-36 8 10 6 34 4 42-4 42-6 34Z" transform="scale(.74)"/></g><circle r="11"/></svg></button>`;
 function xmPlatter(p, small) {
-  const open = matchMedia('(min-width:760px)').matches ? ' open' : '';
+  const open = p.p1 || matchMedia('(min-width:760px)').matches ? ' open' : '';
   return `<details class="xm-pl${small ? ' sm' : ''}"${open}><summary><span class="xm-nm">${esc(L10(p.name))}</span>
-    <span class="xm-pp"><span><small>${esc(T('xmFor2'))}</small><b>${huf(p.p2)} Ft</b></span><span><small>${esc(T('xmFor4'))}</small><b>${huf(p.p4)} Ft</b></span></span>
+    <span class="xm-pp">${p.p1 ? `<span><small>${esc(L10(p.serves))}</small><b>${huf(p.p1)} Ft</b></span>` : `<span><small>${esc(T('xmFor2'))}</small><b>${huf(p.p2)} Ft</b></span><span><small>${esc(T('xmFor4'))}</small><b>${huf(p.p4)} Ft</b></span>`}</span>
     <span class="xm-more">${esc(T('xmItems'))}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></summary>
-    <ul>${p.items.map(i => `<li>${esc(L10(i))}</li>`).join('')}</ul><p class="xm-side"><b>${esc(L10(p.side_label))}:</b> ${esc(L10(p.side))}</p></details>`;
+    <ul>${p.items.map(i => `<li>${esc(L10(i))}</li>`).join('')}</ul>${p.sides ? `<div class="xm-side"><b>${esc(L10(p.side_label))}</b><ul>${p.sides.map(i => `<li>${esc(L10(i))}</li>`).join('')}</ul>${p.extra ? `<p><b>${esc(T('nyExtra'))}:</b> ${esc(L10(p.extra))}</p>` : ''}</div>` : `<p class="xm-side"><b>${esc(L10(p.side_label))}:</b> ${esc(L10(p.side))}</p>`}</details>`;
 }
 function renderHoliday() {
   const h = OFF && OFF.holiday, el = $('karacsony'), hp = $('heroXm');
   // a főoldalon csak a gomb látszik, a tálak a /karacsony oldalon vannak
   el.hidden = !h || !XMPAGE; hp.hidden = !h || XMPAGE;
   if (!h) { if (XMPAGE && OFF) location.replace(homeHref()); return; }
-  hp.href = xmHref();
+  const ny = h.kind === 'newyear';
+  if (XMPAGE && ny !== NYPAGE) return location.replace(xmHref());
+  hp.href = xmHref(); hp.classList.toggle('ny', ny); el.classList.toggle('ny', ny);
   if (!XMPAGE && location.hash === '#karacsony') return location.replace(xmHref());
   // a karácsonyi tálakat időben kell megrendelni: a nyitó részen egy héttel a nap előtt számít
   if (h.until) { const d = isoDay(h.until); d.setDate(d.getDate() - 8); hp.dataset.when = d.toISOString().slice(0, 10); }
-  hp.innerHTML = `<span class="gi">${XM_STAR}</span><span><b>${esc(L10(h.title))}</b><small>${esc(T('xmHeroSub'))}</small></span><span class="go">›</span>`;
-  const call = `<div class="xm-cta"><a class="btn btn-gold btn-lg" href="tel:+36203395099" aria-label="${esc(T('xmCall'))}: 06 20 339 5099">${XM_PHONE}<span><span class="xm-cl">${esc(T('xmCall'))}: </span>06 20 339 5099</span></a><small>${esc(T('xmOnlyHere'))}</small></div>`;
+  hp.innerHTML = `<span class="gi">${ny ? NY_CLOCK : XM_STAR}</span><span><b>${esc(L10(h.title))}</b><small>${esc(ny ? L10(h.when) + ' · ' + T('nyPhone') : T('xmHeroSub'))}</small></span><span class="go">›</span>`;
+  const call = `<div class="xm-cta"><a class="btn btn-gold btn-lg" href="tel:+36203395099" aria-label="${esc(T('xmCall'))}: 06 20 339 5099">${XM_PHONE}<span><span class="xm-cl">${esc(T('xmCall'))}: </span>06 20 339 5099</span></a><small>${esc(ny ? L10(h.order_note) : T('xmOnlyHere'))}</small></div>`;
   const sp = h.special;
-  const from = Math.min(...h.platters.map(p => p.p2));
-  el.innerHTML = `<img class="xm-ag" src="/img/karacsony-ag.webp" alt="" width="360" height="552" loading="lazy" decoding="async">
-    <div class="xm-head"><span class="off-tag">${esc(T('xmTag'))}</span>
+  const from = Math.min(...h.platters.map(p => p.p1 || p.p2));
+  el.innerHTML = `${ny ? nyPlate() : '<img class="xm-ag" src="/img/karacsony-ag.webp" alt="" width="360" height="552" loading="lazy" decoding="async">'}
+    <div class="xm-head"><span class="off-tag">${esc(L10(h.tag) || T('xmTag'))}</span>
       <h3>${esc(L10(h.title))}</h3><p class="xm-when">${XM_STAR}<span>${esc(L10(h.when))}</span>${XM_STAR}</p>
-      <p class="xm-sum">${esc(T('xmSum', { n: h.platters.length, p: huf(from) }))}</p>
+      <p class="xm-sum">${esc(L10(h.sum) || T('xmSum', { n: h.platters.length, p: huf(from) }))}</p>
       ${call}
       <button type="button" class="xm-tog" aria-expanded="${xmOpen}" aria-controls="xmBody"><span>${esc(T(xmOpen ? 'xmLess' : 'xmMore'))}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
     <div class="xm-body${xmOpen ? ' open' : ''}" id="xmBody"><div class="xm-in"${xmOpen ? '' : ' inert'}>
@@ -267,7 +274,7 @@ function renderHoliday() {
     ${sp ? `<div class="xm-sp"><div><span class="xm-k">${esc(L10(sp.tag))}</span><b>${esc(L10(sp.name))}</b><p>${esc(L10(sp.desc))}</p></div><strong>${huf(sp.price)} Ft<small>${esc(L10(sp.unit))}</small></strong></div>` : ''}
     ${(h.classics || []).length ? `<h4 class="xm-h4">${esc(L10(h.classics_title))}</h4><div class="xm-grid">${h.classics.map(p => xmPlatter(p, true)).join('')}</div>` : ''}
     ${(h.preorder || []).length ? `<div class="xm-pre"><h4>${esc(L10(h.preorder_title))}</h4><ul>${h.preorder.map(x => `<li><span>${esc(L10(x.name))}${L10(x.unit) ? ` <small>(${esc(L10(x.unit))})</small>` : ''}</span><i></i><b>${huf(x.price)} Ft</b></li>`).join('')}</ul></div>` : ''}
-    <div class="xm-foot">${call}</div></div></div>`;
+    ${ny ? '' : `<div class="xm-foot">${call}</div>`}</div></div>`;
   if (XMPAGE) xmToggle(true);
 }
 // „Bővebben”: a tálak és árak lenyitható részben vannak, hogy az ajánlat ne foglaljon sok helyet
@@ -281,6 +288,8 @@ $('heroXm').addEventListener('click', () => track('ev', { n: 'xmas_hero' }));
 $('karacsony').addEventListener('click', e => {
   const t = tgt(e); if (!t) return;
   if (t.closest('a[href^="tel:"]')) track('ev', { n: 'xmas_call' });
+  const pl = t.closest('.ny-pl');
+  if (pl) { const r = pl.getBoundingClientRect(); pl.classList.add('mid'); if (!reduced) setTimeout(() => miniBurst(r.left + r.width / 2, r.top + r.height / 2, 46), 220); toast(T('nyWish')); clearTimeout(pl._h); pl._h = setTimeout(() => pl.classList.remove('mid'), 3200); }
   if (t.closest('.xm-tog')) { const o = !xmOpen; xmToggle(o); if (o) track('ev', { n: 'xmas_more' }); else $('karacsony').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' }); }
 });
 addEventListener('hashchange', () => {

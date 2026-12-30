@@ -8,6 +8,7 @@ and `playwright install chromium`. Every script works from its own folder; outpu
 |---|---|---|
 | `heti-menu/` | Weekly menu image for Facebook, Hungarian + German, 2160×2700 (4:5), on a watercolor background (`hatter.webp`, made with Gemini) | `python3 tools/heti.py --kepek [2026-12-21]` (the week's `from` date; default: last week in the file) → `kesz/*.jpg` and `*.txt` |
 | `disco-plakat/` | Disco star-guest posters: portrait 1080×1350 (website + Facebook post) and landscape 1920×1005 (Facebook event cover) | `sh fetch_fonts.sh` once, then `python3 bg.py && python3 seq.py && python3 make.py && python3 grade.py` → `final-*.png` |
+| `szilveszter-tal/` | New Year’s Eve cold platters poster, 2160×2700 (4:5): the plate is a clock (stuffed eggs as numbers, fork and knife at five to midnight). Texts and prices come from `holiday` in `ajanlatok.json` | `python3 make.py` → `kesz/*.jpg`; `--web` also makes the website’s plate image |
 | `profilkep/` | Round-safe 1080×1080 profile pictures with the Vadvirág Disco logo: `lila.py` (purple, the one chosen for the "Vadvirág Rendezvények" page), `piros.py` (red-gold, with and without "RENDEZVÉNYEK") | `python3 lila.py` |
 | `archiv/` | Older one-off scripts kept for reference (Facebook cover, narrated Disco TikTok video, advent TikTok story, earlier weekly-menu designs). Their inputs (videos, audio, Gemini pictures) are not in the repo and their paths point to the old session's `/tmp`. | read, adapt |
 

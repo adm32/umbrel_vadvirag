@@ -283,3 +283,31 @@ func TestPartyNow(t *testing.T) {
 		t.Error("a hibás időpont átcsúszott")
 	}
 }
+
+// A most élő fájl szilveszteri ajánlata: dec. 30–31-én látszik, minden ár és fordítás megvan.
+func TestNewYearOffer(t *testing.T) {
+	b, err := os.ReadFile("ajanlatok.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f offersFile
+	if err := json.Unmarshal(b, &f); err != nil {
+		t.Fatal(err)
+	}
+	h := f.Holiday
+	if h == nil || h.Kind != "newyear" {
+		t.Skip("most nincs szilveszteri ajánlat")
+	}
+	if len(h.Platters) != 2 || h.Platters[0].P1 != 11900 || h.Platters[1].P1 != 13500 {
+		t.Errorf("rossz ár: %+v", h.Platters)
+	}
+	all := []L10n{h.Title, h.When, h.Tag, h.Sum, h.OrderNote, h.Platters[1].Extra}
+	for _, p := range h.Platters {
+		all = append(append(append(all, p.Name, p.Serves, p.SideLabel), p.Items...), p.Sides...)
+	}
+	for _, x := range all {
+		if x["hu"] == "" || x["en"] == "" || x["de"] == "" {
+			t.Errorf("hiányzó fordítás: %v", x)
+		}
+	}
+}

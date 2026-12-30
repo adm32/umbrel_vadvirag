@@ -37,7 +37,7 @@ var siteRoot embed.FS
 //go:embed menu-fallback.json
 var fallbackMenu []byte
 
-const version = "3.21.0"
+const version = "3.22.0"
 
 var (
 	site    fs.FS
@@ -145,7 +145,7 @@ func routes() http.Handler {
 		for _, p := range []string{"/", "/en", "/de"} {
 			b.WriteString("<url><loc>" + siteURL + p + "</loc>" + alts + "</url>")
 		}
-		b.WriteString(`<url><loc>` + siteURL + `/karacsony</loc></url><url><loc>` + siteURL + `/disco</loc></url><url><loc>` + siteURL + `/rendeles</loc></url></urlset>`)
+		b.WriteString(`<url><loc>` + siteURL + `/karacsony</loc></url><url><loc>` + siteURL + `/szilveszter</loc></url><url><loc>` + siteURL + `/disco</loc></url><url><loc>` + siteURL + `/rendeles</loc></url></urlset>`)
 		io.WriteString(w, b.String())
 	})
 
@@ -228,8 +228,8 @@ func serveStatic(w http.ResponseWriter, r *http.Request) {
 		sendFile(w, r, "index.html", "no-cache")
 		return
 	}
-	if p == "/karacsony" || p == "/disco" {
-		sendFile(w, r, subPages[p], "no-cache")
+	if f, ok := subPages[p]; ok {
+		sendFile(w, r, f, "no-cache")
 		return
 	}
 	if l, ok := shortLinkFor(p); ok {
@@ -293,14 +293,15 @@ func fingerprintHTML() {
 	// a karácsonyi tálak és a Disco külön oldala: ugyanaz a lap, a <html> elemen „pg-xm”/„pg-dc” osztállyal (így nincs villanás)
 	if b, ok := htmlMap["index.html"]; ok {
 		htmlMap[xmPage] = bytes.Replace(b, []byte(`<html lang="hu">`), []byte(`<html lang="hu" class="pg-xm">`), 1)
+		htmlMap[nyPage] = bytes.Replace(b, []byte(`<html lang="hu">`), []byte(`<html lang="hu" class="pg-xm pg-ny">`), 1)
 		htmlMap[dcPage] = bytes.Replace(b, []byte(`<html lang="hu">`), []byte(`<html lang="hu" class="pg-dc">`), 1)
 	}
 }
 
-// xmPage, dcPage: a /karacsony és a /disco cím tartalma (nincs ilyen fájl, a főoldalból készül)
-const xmPage, dcPage = "karacsony-oldal.html", "disco-oldal.html"
+// xmPage, nyPage, dcPage: a /karacsony, a /szilveszter és a /disco cím tartalma (nincs ilyen fájl, a főoldalból készül)
+const xmPage, nyPage, dcPage = "karacsony-oldal.html", "szilveszter-oldal.html", "disco-oldal.html"
 
-var subPages = map[string]string{"/karacsony": xmPage, "/disco": dcPage}
+var subPages = map[string]string{"/karacsony": xmPage, "/szilveszter": nyPage, "/disco": dcPage}
 
 func fileData(name string) ([]byte, bool) {
 	htmlOnce.Do(fingerprintHTML)

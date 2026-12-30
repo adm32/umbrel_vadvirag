@@ -21,7 +21,7 @@ import (
 	"vadvirag/kozos"
 )
 
-const version = "3.3.0"
+const version = "3.3.1"
 
 //go:embed web
 var webRoot embed.FS

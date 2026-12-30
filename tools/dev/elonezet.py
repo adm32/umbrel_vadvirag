@@ -33,7 +33,7 @@ async def main():
             await g.wait_for_timeout(500)
         for name, w, h in (('telefon', 390, 844), ('gep', 1280, 800)):
             g = await page(w, h, 2 if w < 800 else 1)
-            for u in ('/', '/de', '/karacsony', '/disco', '/rendeles'):
+            for u in ('/', '/de', '/karacsony', '/szilveszter', '/disco', '/rendeles'):
                 await g.goto(W + u, wait_until='networkidle'); await reveal(g)
                 await shot(g, f'{name}{u.replace("/", "-").rstrip("-")}', full_page=True)
             await g.goto(W + '/', wait_until='networkidle')
